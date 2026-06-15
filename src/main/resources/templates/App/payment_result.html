@@ -1,0 +1,12 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head><meta charset="utf-8"><title>Kết quả thanh toán</title></head>
+<body>
+<h2 th:text="${success} ? 'Đã nhận tiền ✔' : 'Thanh toán không thành công'"></h2>
+<p>Mã đơn: <b th:text="${invoiceId}">0</b></p>
+<p>vnp_ResponseCode: <span th:text="${resp}">--</span>,
+    vnp_TransactionStatus: <span th:text="${stat}">--</span></p>
+<p><a th:href="@{'/invoice/' + ${invoiceId}}">Xem đơn</a></p>
+</body>
+</html>
+

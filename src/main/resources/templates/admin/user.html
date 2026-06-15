@@ -1,0 +1,2975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Thông Tin Người Dùng</title>
+    <meta th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:content="${_csrf.token}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+      /* Ensure backdrop cleanup */
+      .modal-backdrop {
+        z-index: 1050 !important;
+      }
+      
+      /* Ensure body is scrollable when modal is closed */
+      body:not(.modal-open) {
+        overflow: auto !important;
+        padding-right: 0 !important;
+      }
+      
+      /* Remove any stuck backdrop */
+      body.modal-open:not(:has(.modal.show)) {
+        overflow: auto !important;
+        padding-right: 0 !important;
+      }
+
+      /* ===== ANIMATIONS ===== */
+      @keyframes fadeInUp {
+          from {
+              opacity: 0;
+              transform: translateY(30px);
+          }
+          to {
+              opacity: 1;
+              transform: translateY(0);
+          }
+      }
+
+      @keyframes shimmer {
+          0% {
+              background-position: -1000px 0;
+          }
+          100% {
+              background-position: 1000px 0;
+          }
+      }
+
+      /* ===== GLOBAL IMPROVEMENTS ===== */
+      body {
+          background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+          min-height: 100vh;
+          animation: fadeInUp 0.6s ease-out;
+      }
+
+      /* Page Title Enhancement */
+      h1.h3 {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          font-weight: 700;
+          font-size: 2rem;
+          animation: fadeInUp 0.8s ease-out;
+          padding-bottom: 0.5rem;
+          border-bottom: 3px solid transparent;
+          border-image: linear-gradient(135deg, #667eea 0%, #764ba2 100%) 1;
+      }
+
+      /* ===== CARD STYLING ===== */
+      .card {
+          border-radius: 16px;
+          border: 1px solid rgba(102, 126, 234, 0.2);
+          box-shadow: 0 4px 16px rgba(102, 126, 234, 0.1);
+          transition: all 0.3s ease;
+          animation: fadeInUp 0.6s ease-out;
+          background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+      }
+
+      .card:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 8px 24px rgba(102, 126, 234, 0.2);
+          border-color: rgba(102, 126, 234, 0.4);
+      }
+
+      .card-body {
+          padding: 1.5rem;
+      }
+
+      /* ===== BUTTON STYLING WITH RIPPLE EFFECT ===== */
+      .btn {
+          position: relative;
+          overflow: hidden;
+          transition: all 0.3s ease;
+          border-radius: 10px;
+          font-weight: 600;
+      }
+
+      .btn::before {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 0;
+          height: 0;
+          border-radius: 50%;
+          background: rgba(255, 255, 255, 0.3);
+          transform: translate(-50%, -50%);
+          transition: width 0.6s, height 0.6s;
+      }
+
+      .btn:active::before {
+          width: 300px;
+          height: 300px;
+      }
+
+      .btn-primary {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          border: none;
+          box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+      }
+
+      .btn-primary:hover {
+          background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-outline-secondary {
+          border: 2px solid rgba(108, 117, 125, 0.3);
+          color: #495057;
+          background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+      }
+
+      .btn-outline-secondary:hover {
+          background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+          color: #fff;
+          border-color: transparent;
+          transform: translateY(-2px);
+      }
+
+      .btn-sm {
+          padding: 6px 12px;
+          font-size: 0.85rem;
+          border-radius: 8px;
+      }
+
+      .btn-success {
+          background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+          border: none;
+          box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+      }
+
+      .btn-success:hover {
+          background: linear-gradient(135deg, #20c997 0%, #28a745 100%);
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+      }
+
+      .btn-info {
+          background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+          border: none;
+          box-shadow: 0 4px 15px rgba(23, 162, 184, 0.3);
+      }
+
+      .btn-info:hover {
+          background: linear-gradient(135deg, #138496 0%, #17a2b8 100%);
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(23, 162, 184, 0.4);
+      }
+
+      .btn-secondary {
+          background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+          border: none;
+          box-shadow: 0 4px 15px rgba(108, 117, 125, 0.3);
+      }
+
+      .btn-secondary:hover {
+          background: linear-gradient(135deg, #5a6268 0%, #6c757d 100%);
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(108, 117, 125, 0.4);
+      }
+
+      /* ===== FORM CONTROLS ===== */
+      .form-control, .form-select {
+          border: 2px solid rgba(102, 126, 234, 0.2);
+          border-radius: 10px;
+          padding: 10px 14px;
+          transition: all 0.3s ease;
+          background: #ffffff;
+      }
+
+      .form-control:focus, .form-select:focus {
+          border-color: #667eea;
+          box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.15);
+          transform: translateY(-1px);
+      }
+
+      .form-control:hover, .form-select:hover {
+          border-color: rgba(102, 126, 234, 0.4);
+      }
+
+      /* Ensure date input is editable */
+      input[type="date"] {
+          cursor: pointer;
+          pointer-events: auto;
+      }
+
+      input[type="date"]:not(:disabled):not([readonly]) {
+          background-color: #ffffff;
+          cursor: pointer;
+      }
+
+      .form-label {
+          font-weight: 600;
+          color: #495057;
+          margin-bottom: 8px;
+          font-size: 0.95rem;
+      }
+
+      /* ===== TABLE ENHANCEMENTS ===== */
+      .table {
+          background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+          border-radius: 12px;
+          overflow: visible;
+          box-shadow: 0 4px 16px rgba(102, 126, 234, 0.1);
+          border: 1px solid rgba(102, 126, 234, 0.1);
+          animation: fadeInUp 0.8s ease-out;
+          width: 100%;
+          table-layout: auto;
+      }
+
+      .form-group {
+          overflow-x: visible !important;
+          overflow-y: visible;
+      }
+
+      .form-group .table {
+          margin-bottom: 0;
+      }
+
+      .table thead th {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+          color: #ffffff !important;
+          border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+          font-weight: 600;
+          padding: 0.5rem 0.4rem;
+          text-align: center;
+          vertical-align: middle;
+          position: sticky;
+          top: 0;
+          z-index: 10;
+          font-size: 0.85rem;
+      }
+
+      .table tbody tr {
+          transition: all 0.2s ease;
+      }
+
+      .table tbody tr:hover {
+          background: linear-gradient(135deg, #f8f9fa 0%, #f0f4ff 100%);
+          transform: scale(1.01);
+      }
+
+      .table td {
+          padding: 0.5rem 0.4rem;
+          vertical-align: middle;
+          text-align: center;
+          font-size: 0.85rem;
+          word-wrap: break-word;
+          overflow-wrap: break-word;
+      }
+
+      /* Column width optimization - compact layout */
+      .table th:nth-child(1),
+      .table td:nth-child(1) {
+          width: 50px;
+          min-width: 50px;
+          max-width: 50px;
+          text-align: center;
+      }
+
+      .table th:nth-child(2),
+      .table td:nth-child(2) {
+          width: 120px;
+          min-width: 120px;
+          text-align: left;
+          padding-left: 0.5rem;
+      }
+
+      .table th:nth-child(3),
+      .table td:nth-child(3) {
+          width: 160px;
+          min-width: 160px;
+          text-align: left;
+          padding-left: 0.5rem;
+          word-break: break-all;
+      }
+
+      .table th:nth-child(4),
+      .table td:nth-child(4) {
+          width: 100px;
+          min-width: 100px;
+          text-align: center;
+      }
+
+      .table th:nth-child(5),
+      .table td:nth-child(5) {
+          width: auto;
+          min-width: 180px;
+          text-align: left;
+          padding-left: 0.5rem;
+          white-space: pre-line;
+          line-height: 1.5;
+      }
+
+      .table th:nth-child(6),
+      .table td:nth-child(6) {
+          width: 110px;
+          min-width: 110px;
+          text-align: center;
+      }
+
+      /* ===== ACTION COLUMN STYLING ===== */
+      .table th:last-child,
+      .table td:last-child {
+          min-width: 105px !important;
+          width: 105px !important;
+          max-width: 105px !important;
+          white-space: nowrap;
+          position: relative;
+          text-align: center;
+      }
+
+      .table td:last-child {
+          text-align: center;
+          padding: 0.4rem 0.1rem !important;
+      }
+
+      .table td:last-child .btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0 1px !important;
+          min-width: 30px;
+          width: 30px;
+          height: 30px;
+          padding: 0 !important;
+          flex-shrink: 0;
+      }
+
+      .table td:last-child .btn i {
+          font-size: 0.85rem;
+      }
+
+      /* Ensure table container doesn't clip content */
+      .table-responsive,
+      .form-group {
+          overflow-x: visible !important;
+          overflow-y: visible !important;
+      }
+
+      /* Ensure action column is always visible */
+      .table th:last-child,
+      .table td:last-child {
+          overflow: visible !important;
+      }
+
+      /* ===== BADGE ENHANCEMENTS ===== */
+      .badge {
+          padding: 8px 14px;
+          border-radius: 20px;
+          font-weight: 600;
+          font-size: 0.85rem;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+          transition: all 0.3s ease;
+      }
+
+      .badge:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      }
+
+      .badge.bg-success {
+          background: linear-gradient(135deg, #28a745 0%, #20c997 100%) !important;
+      }
+
+      .badge.bg-danger {
+          background: linear-gradient(135deg, #dc3545 0%, #c82333 100%) !important;
+      }
+
+      .badge.bg-primary {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+      }
+
+      .badge.bg-info {
+          background: linear-gradient(135deg, #17a2b8 0%, #138496 100%) !important;
+      }
+
+      .badge.bg-warning {
+          background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%) !important;
+      }
+
+      /* ===== MODAL ENHANCEMENTS ===== */
+      .modal-content {
+          border-radius: 16px;
+          border: none;
+          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+          animation: fadeInUp 0.4s ease-out;
+      }
+
+      .modal-header {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: white;
+          border-radius: 16px 16px 0 0;
+          border-bottom: none;
+          padding: 1.5rem;
+      }
+
+      .modal-header .modal-title {
+          font-weight: 700;
+          font-size: 1.3rem;
+      }
+
+      .modal-header .btn-close {
+          filter: invert(1);
+          opacity: 0.9;
+      }
+
+      .modal-header .btn-close:hover {
+          opacity: 1;
+          transform: rotate(90deg);
+      }
+
+      .modal-body {
+          padding: 2rem;
+          background: #ffffff;
+      }
+
+      .modal-footer {
+          border-top: 1px solid rgba(102, 126, 234, 0.1);
+          padding: 1.5rem;
+          background: #f8f9fa;
+          border-radius: 0 0 16px 16px;
+      }
+
+      /* ===== CUSTOM SCROLLBARS ===== */
+      ::-webkit-scrollbar {
+          width: 10px;
+          height: 10px;
+      }
+
+      ::-webkit-scrollbar-track {
+          background: #f1f1f1;
+          border-radius: 5px;
+      }
+
+      ::-webkit-scrollbar-thumb {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          border-radius: 5px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+          background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+      }
+
+      /* ===== ALERT ENHANCEMENTS ===== */
+      .alert {
+          border-radius: 12px;
+          border: none;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+          animation: fadeInUp 0.4s ease-out;
+      }
+
+      .alert-success {
+          background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+          color: #155724;
+          border-left: 4px solid #28a745;
+      }
+
+      /* ===== CONFIRM MODAL ENHANCEMENTS ===== */
+      #confirmModal .modal-content {
+          border-radius: 16px;
+      }
+
+      #confirmModal .modal-body {
+          padding: 2rem;
+      }
+
+      #confirmModal .d-inline-flex {
+          background: linear-gradient(135deg, #fff3cd 0%, #ffe69c 100%) !important;
+      }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div th:if="${message}" class="alert alert-success" role="alert">
+        <span th:text="${message}"></span>
+    </div>
+    <div class="row g-0">
+        <!-- Sidebar -->
+        <div th:replace="Layout/dashsitebar :: dashsitebar(${fullName != null ? fullName : ''})"></div>
+
+        <!-- Main -->
+        <main class="col-12 col-md-9">
+            <div th:replace="Layout/dashheader :: dashheader(fullName=${fullName != null ? fullName : ''})"></div>
+
+            <div class="p-3">
+                <!-- Thanh tiêu đề -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1 class="h3 m-0">Quản Lý Khách Hàng</h1>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createUserModal">
+                        <i class="bi bi-plus-circle me-1"></i>Thêm khách hàng
+                    </button>
+                </div>
+
+                <!-- Thanh tìm kiếm và lọc -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body">
+                        <form th:action="@{/admin/user-info}" method="get" id="filterForm">
+                            <div class="row g-3 align-items-end">
+                                <!-- Ô tìm kiếm -->
+                                <div class="col-12 col-md-4">
+                                    <label for="searchInput" class="form-label small text-muted mb-1">
+                                        <i class="bi bi-search me-1"></i>Tìm kiếm
+                                    </label>
+                                    <input type="search" 
+                                           class="form-control" 
+                                           id="searchInput"
+                                           name="q" 
+                                           th:value="${q}" 
+                                           placeholder="Tên, email, số điện thoại...">
+                                </div>
+                                
+                                <!-- Filter Giới tính -->
+                                <div class="col-12 col-md-3">
+                                    <label for="genderFilter" class="form-label small text-muted mb-1">
+                                        <i class="bi bi-gender-ambiguous me-1"></i>Giới tính
+                                    </label>
+                                    <select class="form-select" name="gender" id="genderFilter">
+                                        <option value="">-- Tất cả --</option>
+                                        <option value="male" th:selected="${gender == 'male'}">Nam</option>
+                                        <option value="female" th:selected="${gender == 'female'}">Nữ</option>
+                                        <option value="other" th:selected="${gender == 'other'}">Khác</option>
+                            </select>
+                        </div>
+
+                                <!-- Filter Trạng thái -->
+                                <div class="col-12 col-md-3">
+                                    <label for="statusFilter" class="form-label small text-muted mb-1">
+                                        <i class="bi bi-toggle-on me-1"></i>Trạng thái
+                                    </label>
+                                    <select class="form-select" name="status" id="statusFilter">
+                                        <option value="">-- Tất cả --</option>
+                                        <option value="active" th:selected="${status == 'active'}">Hoạt động</option>
+                                        <option value="inactive" th:selected="${status == 'inactive'}">Không hoạt động</option>
+                                    </select>
+                        </div>
+
+                                <!-- Nút Xóa lọc -->
+                                <div class="col-12 col-md-2">
+                                    <button type="button" class="btn btn-outline-secondary w-100" id="clearFilterBtn">
+                                        <i class="bi bi-x-circle me-1"></i>Xóa lọc
+                                    </button>
+                                </div>
+                        </div>
+                    </form>
+                    </div>
+                </div>
+
+                <!-- Bảng danh sách khách hàng -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <table class="table">
+                            <thead>
+                            <tr>
+                                <th scope="col">STT</th>
+                                <th scope="col">Họ Và Tên</th>
+                                <th scope="col">Email</th>
+                                <th scope="col">Số Điện Thoại</th>
+                                <th scope="col">Địa Chỉ</th>
+                                <th scope="col">Trạng Thái</th>
+                                <th scope="col">Hành Động</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="u, iterStat : ${users}" th:with="userAddress=${addressMap != null ? addressMap.get(u.userId) : null}, userStatus=${statusMap != null ? statusMap.get(u.userId) : 'active'}" th:attr="data-user-id=${u.userId}">
+
+                                <td th:text="${((currentPage != null ? currentPage : 0) * 15) + iterStat.count}"></td>
+                                <td class="user-fullname" th:text="${u.fullName}"></td>
+                                <td class="user-email" th:text="${u.email ?: '-'}"></td>
+                                <td class="user-phone" th:text="${u.phoneNumber ?: '-'}"></td>
+                                <td class="user-address" th:utext="${userAddress ?: (u.address ?: '-')}"></td>
+                                <td>
+                                    <span class="badge" th:classappend="${userStatus == 'active' ? 'bg-success' : 'bg-danger'}" th:text="${userStatus == 'active' ? 'Hoạt động' : 'Không hoạt động'}">Hoạt động</span>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-primary edit-user-btn me-1" th:data-user-id="${u.userId}" th:onclick="'editUser(' + ${u.userId} + ')'" title="Sửa thông tin">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-info text-white edit-address-btn me-1" th:data-user-id="${u.userId}" th:onclick="'editAddress(' + ${u.userId} + ')'" title="Sửa địa chỉ">
+                                        <i class="bi bi-geo-alt"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm toggle-status-btn" 
+                                            th:data-user-id="${u.userId}" 
+                                            th:classappend="${userStatus == 'active' ? 'btn-success' : 'btn-secondary'}"
+                                            th:title="${userStatus == 'active' ? 'Vô hiệu hóa' : 'Kích hoạt'}">
+                                        <i class="bi" th:classappend="${userStatus == 'active' ? 'bi-toggle-on' : 'bi-toggle-off'}"></i>
+                                    </button>
+                                </td>
+
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Phân trang -->
+                    <div th:if="${userPage != null and userPage.totalPages > 1}" class="mt-4">
+                        <nav>
+                            <ul class="pagination justify-content-center">
+                                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                    <a class="page-link" th:href="@{|/admin/user-info?page=${currentPage - 1}&q=${q}&gender=${gender}&status=${status}|}" th:if="${currentPage > 0}">
+                                        <i class="bi bi-chevron-left"></i> Trước
+                                    </a>
+                                    <span class="page-link" th:if="${currentPage == 0}"><i class="bi bi-chevron-left"></i> Trước</span>
+                                </li>
+                                <li class="page-item" th:each="p : ${pageNumbers}" th:classappend="${p == currentPage} ? 'active'">
+                                    <a class="page-link" th:href="@{|/admin/user-info?page=${p}&q=${q}&gender=${gender}&status=${status}|}" th:text="${p + 1}">1</a>
+                                </li>
+                                <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
+                                    <a class="page-link" th:href="@{|/admin/user-info?page=${currentPage + 1}&q=${q}&gender=${gender}&status=${status}|}" th:if="${currentPage < totalPages - 1}">
+                                        Sau <i class="bi bi-chevron-right"></i>
+                                    </a>
+                                    <span class="page-link" th:if="${currentPage >= totalPages - 1}">Sau <i class="bi bi-chevron-right"></i></span>
+                                </li>
+                            </ul>
+                            <div class="text-center mt-2">
+                                <small class="text-muted">
+                                    Trang <span th:text="${currentPage + 1}">1</span> / <span th:text="${totalPages}">1</span>
+                                    (<span th:text="${userPage.totalElements}">0</span> khách hàng)
+                                </small>
+                            </div>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Create User Modal -->
+<div class="modal fade" id="createUserModal" tabindex="-1" data-bs-backdrop="true" data-bs-keyboard="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-person-plus me-2"></i>Thêm khách hàng mới
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Alert Messages -->
+        <div id="createUserAlert" class="alert d-none" role="alert">
+          <i class="bi me-2" id="createUserAlertIcon"></i>
+          <span id="createUserAlertMessage"></span>
+        </div>
+        
+        <form id="createUserForm">
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="createUserFullName" class="form-label">Họ và Tên <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="createUserFullName" name="fullName" required>
+            </div>
+          </div>
+          
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="createUserEmail" class="form-label">Email <span class="text-danger">*</span></label>
+              <input type="email" class="form-control" id="createUserEmail" name="email" required>
+            </div>
+            <div class="col-md-6">
+              <label for="createUserPhoneNumber" class="form-label">Số điện thoại</label>
+              <input type="text" class="form-control" id="createUserPhoneNumber" name="phoneNumber" 
+                     placeholder="VD: 0912345678" maxlength="10"
+                     oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10); validatePhoneInput(this);">
+              <div class="invalid-feedback" id="createUserPhoneError">Số điện thoại phải bắt đầu bằng số 0 và đủ 10 chữ số</div>
+              <div class="form-text text-muted">Bắt đầu bằng số 0, đúng 10 chữ số</div>
+            </div>
+          </div>
+          
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="createUserGender" class="form-label">Giới tính</label>
+              <select class="form-select" id="createUserGender" name="gender">
+                <option value="">-- Chọn giới tính --</option>
+                <option value="male">Nam</option>
+                <option value="female">Nữ</option>
+                <option value="other">Khác</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="createUserDateOfBirth" class="form-label">Ngày sinh</label>
+              <input type="date" class="form-control" id="createUserDateOfBirth" name="dateOfBirth">
+            </div>
+          </div>
+          
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="createUserAddress" class="form-label">Địa chỉ</label>
+              <input type="text" class="form-control" id="createUserAddress" name="address" placeholder="Nhập địa chỉ">
+            </div>
+          </div>
+          
+          <div class="alert alert-info d-flex align-items-center mb-0" role="alert">
+            <i class="bi bi-info-circle-fill me-2"></i>
+            <small>Mật khẩu sẽ được tự động tạo và gửi qua email cho khách hàng.</small>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="button" class="btn btn-primary" onclick="createUser()">
+          <i class="bi bi-check-lg me-1"></i>Tạo khách hàng
+        </button>
+      </div>
+    </div>
+    </div>
+</div>
+
+<!-- Address Edit Modal - Simple modal chỉ để sửa địa chỉ -->
+<div class="modal fade" id="editAddressModal" tabindex="-1" data-bs-backdrop="true" data-bs-keyboard="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-geo-alt me-2"></i>Sửa địa chỉ khách hàng
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Thông tin khách hàng (readonly) -->
+        <div class="mb-3">
+          <div class="small text-muted mb-2">Thông tin khách hàng:</div>
+          <div class="d-flex align-items-center mb-2">
+            <span class="badge bg-primary me-2"><i class="bi bi-person-badge"></i></span>
+            <span class="text-muted small me-2">ID:</span>
+            <strong id="addressEditUserId"></strong>
+          </div>
+          <div class="d-flex align-items-center mb-2">
+            <span class="badge bg-info me-2"><i class="bi bi-person"></i></span>
+            <span class="text-muted small me-2">Tên:</span>
+            <strong id="addressEditUserName"></strong>
+          </div>
+          <div class="d-flex align-items-center">
+            <span class="badge bg-success me-2"><i class="bi bi-envelope"></i></span>
+            <span class="text-muted small me-2">Email:</span>
+            <span id="addressEditUserEmail"></span>
+          </div>
+        </div>
+        
+        <hr>
+        
+        <!-- Form chỉ để sửa địa chỉ -->
+        <form id="editAddressForm">
+          <input type="hidden" id="addressEditUserIdHidden" name="userId">
+          
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="addressEditCity" class="form-label">
+                <i class="bi bi-building me-1"></i>Thành phố/Tỉnh <span class="text-danger">*</span>
+              </label>
+              <select class="form-select" id="addressEditCity" name="city" required style="max-height: 200px; overflow-y: auto;">
+                <option value="">-- Chọn Thành phố/Tỉnh --</option>
+              </select>
+              <input type="hidden" id="addressEditCityCode" name="cityCode">
+            </div>
+          </div>
+          
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="addressEditDistrict" class="form-label">
+                <i class="bi bi-geo me-1"></i>Huyện/Quận <span class="text-danger">*</span>
+              </label>
+              <select class="form-select" id="addressEditDistrict" name="district" required disabled style="max-height: 200px; overflow-y: auto;">
+                <option value="">-- Chọn Huyện/Quận --</option>
+              </select>
+              <input type="hidden" id="addressEditDistrictCode" name="districtCode">
+            </div>
+            <div class="col-md-6">
+              <label for="addressEditWard" class="form-label">
+                <i class="bi bi-geo-alt me-1"></i>Xã/Phường <span class="text-danger">*</span>
+              </label>
+              <select class="form-select" id="addressEditWard" name="ward" required disabled style="max-height: 200px; overflow-y: auto;">
+                <option value="">-- Chọn Xã/Phường --</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="addressEditStreet" class="form-label">
+                <i class="bi bi-house me-1"></i>Số nhà, tên đường <span class="text-danger">*</span>
+              </label>
+              <input type="text" 
+                     class="form-control" 
+                     id="addressEditStreet" 
+                     name="street" 
+                     placeholder="VD: Số 51, Nguyên Xá, Minh Khai..."
+                     required>
+              <small class="text-muted">Nhập địa chỉ cụ thể (số nhà, tên đường, ngõ, ngách...)</small>
+            </div>
+          </div>
+        </form>
+        
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="button" class="btn btn-primary" onclick="saveAddress()">
+          <i class="bi bi-check-lg me-1"></i>Lưu địa chỉ
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div class="modal fade" id="confirmModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" style="z-index: 10060;">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center py-4">
+        <div class="mb-3">
+          <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning bg-opacity-10" style="width: 64px; height: 64px;">
+            <i class="bi bi-exclamation-triangle-fill text-warning" style="font-size: 32px;"></i>
+          </div>
+        </div>
+        <h5 class="modal-title mb-3" id="confirmModalTitle">Xác nhận</h5>
+        <p class="text-muted mb-0" id="confirmModalMessage">Bạn có chắc chắn muốn thực hiện hành động này?</p>
+      </div>
+      <div class="modal-footer border-0 justify-content-center pb-4">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          <i class="bi bi-x-lg me-1"></i>Hủy
+        </button>
+        <button type="button" class="btn btn-primary" id="confirmModalOkBtn">
+          <i class="bi bi-check-lg me-1"></i>Xác nhận
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- User Details Modal -->
+<div class="modal fade" id="userDetailsModal" tabindex="-1" data-bs-backdrop="true" data-bs-keyboard="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="userDetailsModalLabel">Chi tiết khách hàng</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <!-- User Info Header -->
+        <div class="card bg-light mb-4 border-0 shadow-sm">
+          <div class="card-body">
+            <div class="row align-items-center">
+              <div class="col-md-12">
+                <h4 id="detailUserName" class="mb-3 text-dark fw-bold"></h4>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <div class="d-flex align-items-center mb-2">
+                      <span class="badge bg-primary me-2"><i class="bi bi-person-badge"></i></span>
+                      <span class="text-muted small me-2">ID:</span>
+                      <strong class="text-dark" id="detailUserId"></strong>
+                    </div>
+                    <div class="d-flex align-items-center mb-2">
+                      <span class="badge bg-info me-2"><i class="bi bi-envelope"></i></span>
+                      <span class="text-muted small me-2">Email:</span>
+                      <span class="text-dark" id="detailUserEmail"></span>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <div class="d-flex align-items-center mb-2">
+                      <span class="badge bg-success me-2"><i class="bi bi-phone"></i></span>
+                      <span class="text-muted small me-2">Số điện thoại:</span>
+                      <span class="text-dark" id="detailUserPhone"></span>
+                    </div>
+                    <div class="d-flex align-items-center mb-2">
+                      <span class="badge bg-warning me-2"><i class="bi bi-geo-alt"></i></span>
+                      <span class="text-muted small me-2">Địa chỉ:</span>
+                      <span class="text-dark" id="detailUserAddress"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- User Edit Form -->
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-light border-bottom">
+            <h6 class="mb-0 fw-bold">
+              <i class="bi bi-pencil-square me-2"></i>Chỉnh sửa thông tin
+            </h6>
+          </div>
+          <div class="card-body">
+            <!-- Alert Messages -->
+            <div id="editUserAlert" class="alert d-none" role="alert">
+              <i class="bi me-2" id="editUserAlertIcon"></i>
+              <span id="editUserAlertMessage"></span>
+            </div>
+            
+            <form id="editUserForm">
+              <input type="hidden" id="editUserId" name="userId">
+              
+              <div class="row mb-3">
+                <div class="col-md-12">
+                  <label for="editFullName" class="form-label">Họ và Tên <span class="text-danger">*</span></label>
+                  <input type="text" class="form-control" id="editFullName" name="fullName" required>
+                </div>
+              </div>
+
+              <div class="row mb-3">
+                <div class="col-md-6">
+                  <label for="editPhoneNumber" class="form-label">Số Điện Thoại</label>
+                  <input type="text" class="form-control" id="editPhoneNumber" name="phoneNumber" 
+                         maxlength="10"
+                         oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10); validatePhoneInput(this);">
+                  <div class="invalid-feedback">Số điện thoại phải bắt đầu bằng số 0 và đủ 10 chữ số</div>
+                  <div class="form-text text-muted">Bắt đầu bằng số 0, đúng 10 chữ số</div>
+                </div>
+                <div class="col-md-6">
+                  <label for="editGender" class="form-label">Giới tính</label>
+                  <select class="form-select" id="editGender" name="gender">
+                    <option value="">-- Chọn giới tính --</option>
+                    <option value="male">Nam</option>
+                    <option value="female">Nữ</option>
+                    <option value="other">Khác</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row mb-3">
+                <div class="col-md-6">
+                  <label for="editDateOfBirth" class="form-label">Ngày sinh</label>
+                  <input type="date" class="form-control" id="editDateOfBirth" name="dateOfBirth">
+                </div>
+                <div class="col-md-6">
+                  <label for="editRole" class="form-label">Vai trò</label>
+                  <select class="form-select" id="editRole" name="role" disabled>
+                    <option value="USER">USER</option>
+                    <option value="STAFF">STAFF</option>
+                    <option value="ADMIN">ADMIN</option>
+                  </select>
+                  <small class="text-muted">Vai trò không thể thay đổi từ trang này</small>
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  console.log('Script loaded');
+  
+  // Function to edit address only - must be in global scope
+  window.editAddress = async function(userId) {
+    console.log('editAddress called with userId:', userId);
+    if (!userId) {
+      console.error('No userId provided');
+      alert('Lỗi: Không tìm thấy ID khách hàng');
+      return;
+    }
+    
+    try {
+      console.log('Fetching user data from:', `/admin/user/${userId}/api`);
+      // Fetch user data
+      const response = await fetch(`/admin/user/${userId}/api`);
+      console.log('Response status:', response.status);
+      
+      if (!response.ok) {
+        console.error('Failed to fetch user:', response.status);
+        alert('Không thể tải thông tin khách hàng');
+        return;
+      }
+      
+      const user = await response.json();
+      console.log('User data received:', user);
+      
+      // Set user info in address modal (readonly)
+      document.getElementById('addressEditUserId').textContent = user.userId;
+      document.getElementById('addressEditUserName').textContent = user.fullName || 'Chưa có tên';
+      document.getElementById('addressEditUserEmail').textContent = user.email || '-';
+      document.getElementById('addressEditUserIdHidden').value = user.userId;
+      
+      // Load address data for dropdowns
+      await loadAddressData(user.address || '', user.addressDetails);
+      
+      // Show address modal
+      console.log('Showing address modal');
+      const modalElement = document.getElementById('editAddressModal');
+      if (!modalElement) {
+        console.error('Address modal element not found!');
+        alert('Lỗi: Không tìm thấy modal');
+        return;
+      }
+      
+      // Reset flag to ensure we only reload if form was saved
+      modalElement.dataset.addressSaved = 'false';
+      
+      const modal = new bootstrap.Modal(modalElement);
+      modal.show();
+      
+      // Focus on city field after modal is shown
+      modalElement.addEventListener('shown.bs.modal', function focusCity() {
+        const cityField = document.getElementById('addressEditCity');
+        if (cityField) {
+          cityField.focus();
+        }
+        // Remove event listener after first use
+        modalElement.removeEventListener('shown.bs.modal', focusCity);
+      });
+      
+      console.log('Address modal shown');
+      
+    } catch (error) {
+      console.error('Error loading user:', error);
+      alert('Có lỗi xảy ra khi tải thông tin khách hàng: ' + error.message);
+    }
+  }
+  
+  // Load address data for dropdowns
+  let addressData = null;
+  let provinces = [];
+  let districts = [];
+  let wards = [];
+  let districtNameByCode = {};
+  
+  async function loadAddressData(currentAddress, addressDetails = null) {
+    const JSON_PATH = '/hanhchinh/vn-keyed.json';
+    
+    try {
+      const response = await fetch(JSON_PATH, { headers: { 'Accept': 'application/json' } });
+      if (!response.ok) throw new Error(response.status + ' ' + response.statusText);
+      addressData = await response.json();
+      
+      // Load provinces
+      provinces = Object.entries(addressData).map(([pCode, pArr]) => {
+        let pName = pArr[0];
+        // Handle case where pName might be an array
+        if (Array.isArray(pName)) {
+          pName = pName[0] || pName;
+        }
+        return { 
+          code: pCode, 
+          name: String(pName || '') 
+        };
+      });
+      
+      // Build districts and wards maps
+      wards = [];
+      districtNameByCode = {};
+      Object.entries(addressData).forEach(([pCode, pArr]) => {
+        const districtsObj = pArr[1] || {};
+        Object.entries(districtsObj).forEach(([dCode, dArr]) => {
+          let dName = dArr[0];
+          // Handle case where dName might be an array
+          if (Array.isArray(dName)) {
+            dName = dName[0] || dName;
+          }
+          districtNameByCode[dCode] = String(dName || '');
+          districts.push({ provinceCode: pCode, code: dCode, name: String(dName || '') });
+          
+          const wardsObj = dArr[1] || {};
+          Object.entries(wardsObj).forEach(([wCode, wArr]) => {
+            const raw = wArr[0];
+            let wName = Array.isArray(raw) ? raw[0] : raw;
+            // Ensure wName is a string
+            wName = String(wName || '');
+            wards.push({ 
+              provinceCode: pCode, 
+              districtCode: dCode, 
+              code: wCode, 
+              name: wName 
+            });
+          });
+        });
+      });
+      
+      // Setup autocomplete for city, district, ward
+      setupAddressAutocomplete();
+      
+      // Try to prefill if we have address details or current address
+      if (addressDetails) {
+        // Use addressDetails if available (more reliable)
+        prefillAddressFromDetails(addressDetails);
+      } else if (currentAddress) {
+        // Fallback to parsing address string
+        parseAndPrefillAddress(currentAddress);
+      }
+      
+    } catch (error) {
+      console.error('Error loading address data:', error);
+      alert('Không thể tải dữ liệu địa chỉ');
+    }
+  }
+  
+  // Function to prefill address from structured details
+  function prefillAddressFromDetails(addressDetails) {
+    const citySelect = document.getElementById('addressEditCity');
+    const cityCodeInput = document.getElementById('addressEditCityCode');
+    const districtSelect = document.getElementById('addressEditDistrict');
+    const districtCodeInput = document.getElementById('addressEditDistrictCode');
+    const wardSelect = document.getElementById('addressEditWard');
+    const streetInput = document.getElementById('addressEditStreet');
+    
+    // Check if elements exist
+    if (!citySelect || !cityCodeInput || !districtSelect || !districtCodeInput || !wardSelect || !streetInput) {
+      console.warn('Some address form elements not found, skipping prefilling');
+      return;
+    }
+    
+    const city = String(addressDetails.city || '').trim();
+    const district = String(addressDetails.district || '').trim();
+    const ward = String(addressDetails.ward || '').trim();
+    const street = String(addressDetails.street || '').trim();
+    
+    console.log('Prefilling address from details:', { city, district, ward, street });
+    
+    // Set street first (no dependency)
+    if (street) {
+      streetInput.value = street;
+    }
+    
+    // Find and set city
+    if (city) {
+      const foundProvince = provinces.find(p => 
+        String(p.name).toLowerCase().includes(city.toLowerCase()) ||
+        city.toLowerCase().includes(String(p.name).toLowerCase())
+      );
+      
+      if (foundProvince) {
+        citySelect.value = foundProvince.name;
+        cityCodeInput.value = foundProvince.code;
+        citySelect.dispatchEvent(new Event('change'));
+        
+        // Wait for districts to load, then set district
+        setTimeout(() => {
+          if (district) {
+            const foundDistrict = districts.find(d => 
+              d.provinceCode === foundProvince.code && (
+                String(d.name).toLowerCase().includes(district.toLowerCase()) ||
+                district.toLowerCase().includes(String(d.name).toLowerCase())
+              )
+            );
+            
+            if (foundDistrict) {
+              districtSelect.disabled = false;
+              districtSelect.value = foundDistrict.name;
+              districtCodeInput.value = foundDistrict.code;
+              districtSelect.dispatchEvent(new Event('change'));
+              
+              // Wait for wards to load, then set ward
+              setTimeout(() => {
+                if (ward) {
+                  const foundWard = wards.find(w => 
+                    w.provinceCode === foundProvince.code && 
+                    w.districtCode === foundDistrict.code && (
+                      String(w.name).toLowerCase().includes(ward.toLowerCase()) ||
+                      ward.toLowerCase().includes(String(w.name).toLowerCase())
+                    )
+                  );
+                  
+                  if (foundWard) {
+                    wardSelect.disabled = false;
+                    wardSelect.value = foundWard.name;
+                  }
+                }
+              }, 300);
+            }
+          }
+        }, 300);
+      }
+    }
+  }
+  
+  // Setup autocomplete for address fields - Searchable dropdown
+  function setupAddressAutocomplete() {
+    const citySelect = document.getElementById('addressEditCity');
+    const cityCodeInput = document.getElementById('addressEditCityCode');
+    const districtSelect = document.getElementById('addressEditDistrict');
+    const districtCodeInput = document.getElementById('addressEditDistrictCode');
+    const wardSelect = document.getElementById('addressEditWard');
+    
+    // Store all options for filtering
+    let allCityOptions = [];
+    let allDistrictOptions = [];
+    let allWardOptions = [];
+    
+    // Search buffers for each select
+    let citySearchBuffer = '';
+    let districtSearchBuffer = '';
+    let wardSearchBuffer = '';
+    let citySearchTimeout = null;
+    let districtSearchTimeout = null;
+    let wardSearchTimeout = null;
+    
+    // Populate city dropdown
+    provinces.forEach(p => {
+      const option = document.createElement('option');
+      option.value = p.name;
+      option.textContent = p.name;
+      option.setAttribute('data-code', p.code);
+      citySelect.appendChild(option);
+      allCityOptions.push({ element: option, name: p.name, code: p.code });
+    });
+    
+    // City search functionality - type to search
+    citySelect.addEventListener('keydown', function(e) {
+      // Ignore special keys
+      if (['ArrowDown', 'ArrowUp', 'Enter', 'Escape', 'Tab'].includes(e.key)) {
+        if (e.key === 'Enter' && citySearchBuffer) {
+          // Try to select first matching option
+          const matching = allCityOptions.filter(opt => 
+            opt.name.toLowerCase().startsWith(citySearchBuffer.toLowerCase())
+          );
+          if (matching.length > 0) {
+            citySelect.value = matching[0].name;
+            citySelect.dispatchEvent(new Event('change'));
+            citySearchBuffer = '';
+          }
+          e.preventDefault();
+          return;
+        }
+        if (e.key === 'Escape') {
+          citySearchBuffer = '';
+          filterSelectOptions(citySelect, allCityOptions, '');
+        }
+        return;
+      }
+      
+      // Handle typing
+      if (e.key.length === 1) {
+        e.preventDefault();
+        citySearchBuffer += e.key.toLowerCase();
+        
+        // Clear previous timeout
+        if (citySearchTimeout) clearTimeout(citySearchTimeout);
+        
+        // Filter options
+        filterSelectOptions(citySelect, allCityOptions, citySearchBuffer);
+        
+        // Auto-select first matching option after 500ms of no typing
+        citySearchTimeout = setTimeout(() => {
+          const matching = allCityOptions.filter(opt => 
+            opt.name.toLowerCase().startsWith(citySearchBuffer.toLowerCase())
+          );
+          if (matching.length > 0) {
+            citySelect.value = matching[0].name;
+            citySelect.dispatchEvent(new Event('change'));
+          }
+          citySearchBuffer = '';
+        }, 500);
+        
+        // Reset buffer after 1 second of no typing
+        setTimeout(() => {
+          citySearchBuffer = '';
+        }, 1000);
+      }
+    });
+    
+    citySelect.addEventListener('change', function() {
+      const selectedOption = this.options[this.selectedIndex];
+      if (selectedOption && selectedOption.value) {
+        cityCodeInput.value = selectedOption.getAttribute('data-code') || '';
+        // Enable and reset district
+        districtSelect.disabled = false;
+        districtSelect.innerHTML = '<option value="">-- Chọn Huyện/Quận --</option>';
+        allDistrictOptions = [];
+        districtCodeInput.value = '';
+        // Enable and reset ward
+        wardSelect.disabled = false;
+        wardSelect.innerHTML = '<option value="">-- Chọn Xã/Phường --</option>';
+        allWardOptions = [];
+        
+        // Load districts for selected city
+        const pCode = cityCodeInput.value;
+        const provinceDistricts = districts.filter(d => d.provinceCode === pCode);
+        provinceDistricts.forEach(d => {
+          const option = document.createElement('option');
+          option.value = d.name;
+          option.textContent = d.name;
+          option.setAttribute('data-code', d.code);
+          districtSelect.appendChild(option);
+          allDistrictOptions.push({ element: option, name: d.name, code: d.code });
+        });
+      }
+    });
+    
+    // District search functionality - type to search
+    districtSelect.addEventListener('keydown', function(e) {
+      if (this.disabled) return;
+      
+      if (['ArrowDown', 'ArrowUp', 'Enter', 'Escape', 'Tab'].includes(e.key)) {
+        if (e.key === 'Enter' && districtSearchBuffer) {
+          const matching = allDistrictOptions.filter(opt => 
+            opt.name.toLowerCase().startsWith(districtSearchBuffer.toLowerCase())
+          );
+          if (matching.length > 0) {
+            districtSelect.value = matching[0].name;
+            districtSelect.dispatchEvent(new Event('change'));
+            districtSearchBuffer = '';
+          }
+          e.preventDefault();
+          return;
+        }
+        if (e.key === 'Escape') {
+          districtSearchBuffer = '';
+          filterSelectOptions(districtSelect, allDistrictOptions, '');
+        }
+        return;
+      }
+      
+      if (e.key.length === 1) {
+        e.preventDefault();
+        districtSearchBuffer += e.key.toLowerCase();
+        
+        if (districtSearchTimeout) clearTimeout(districtSearchTimeout);
+        
+        filterSelectOptions(districtSelect, allDistrictOptions, districtSearchBuffer);
+        
+        districtSearchTimeout = setTimeout(() => {
+          const matching = allDistrictOptions.filter(opt => 
+            opt.name.toLowerCase().startsWith(districtSearchBuffer.toLowerCase())
+          );
+          if (matching.length > 0) {
+            districtSelect.value = matching[0].name;
+            districtSelect.dispatchEvent(new Event('change'));
+          }
+          districtSearchBuffer = '';
+        }, 500);
+        
+        setTimeout(() => {
+          districtSearchBuffer = '';
+        }, 1000);
+      }
+    });
+    
+    districtSelect.addEventListener('change', function() {
+      const selectedOption = this.options[this.selectedIndex];
+      if (selectedOption && selectedOption.value) {
+        districtCodeInput.value = selectedOption.getAttribute('data-code') || '';
+        // Enable and reset ward
+        wardSelect.disabled = false;
+        wardSelect.innerHTML = '<option value="">-- Chọn Xã/Phường --</option>';
+        allWardOptions = [];
+        
+        // Load wards for selected district
+        const pCode = cityCodeInput.value;
+        const dCode = districtCodeInput.value;
+        const districtWards = wards.filter(w => 
+          w.provinceCode === pCode && w.districtCode === dCode
+        );
+        districtWards.forEach(w => {
+          const option = document.createElement('option');
+          option.value = w.name;
+          option.textContent = w.name;
+          wardSelect.appendChild(option);
+          allWardOptions.push({ element: option, name: w.name });
+        });
+      }
+    });
+    
+    // Ward search functionality - type to search
+    wardSelect.addEventListener('keydown', function(e) {
+      if (this.disabled) return;
+      
+      if (['ArrowDown', 'ArrowUp', 'Enter', 'Escape', 'Tab'].includes(e.key)) {
+        if (e.key === 'Enter' && wardSearchBuffer) {
+          const matching = allWardOptions.filter(opt => 
+            opt.name.toLowerCase().startsWith(wardSearchBuffer.toLowerCase())
+          );
+          if (matching.length > 0) {
+            wardSelect.value = matching[0].name;
+            wardSearchBuffer = '';
+          }
+          e.preventDefault();
+          return;
+        }
+        if (e.key === 'Escape') {
+          wardSearchBuffer = '';
+          filterSelectOptions(wardSelect, allWardOptions, '');
+        }
+        return;
+      }
+      
+      if (e.key.length === 1) {
+        e.preventDefault();
+        wardSearchBuffer += e.key.toLowerCase();
+        
+        if (wardSearchTimeout) clearTimeout(wardSearchTimeout);
+        
+        filterSelectOptions(wardSelect, allWardOptions, wardSearchBuffer);
+        
+        wardSearchTimeout = setTimeout(() => {
+          const matching = allWardOptions.filter(opt => 
+            opt.name.toLowerCase().startsWith(wardSearchBuffer.toLowerCase())
+          );
+          if (matching.length > 0) {
+            wardSelect.value = matching[0].name;
+          }
+          wardSearchBuffer = '';
+        }, 500);
+        
+        setTimeout(() => {
+          wardSearchBuffer = '';
+        }, 1000);
+      }
+    });
+    
+    // Helper function to filter select options
+    function filterSelectOptions(select, options, query) {
+      if (!query) {
+        // Show all options
+        options.forEach(opt => {
+          opt.element.style.display = '';
+        });
+        return;
+      }
+      
+      // Filter options - show only those that start with query
+      let hasMatch = false;
+      options.forEach(opt => {
+        if (opt.name.toLowerCase().startsWith(query)) {
+          opt.element.style.display = '';
+          if (!hasMatch) {
+            hasMatch = true;
+            // Scroll to first matching option
+            opt.element.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+        } else {
+          opt.element.style.display = 'none';
+        }
+      });
+    }
+  }
+  
+  function parseAndPrefillAddress(addressText) {
+    // Try to parse address and prefill selects
+    const citySelect = document.getElementById('addressEditCity');
+    const cityCodeInput = document.getElementById('addressEditCityCode');
+    const districtSelect = document.getElementById('addressEditDistrict');
+    const districtCodeInput = document.getElementById('addressEditDistrictCode');
+    const wardSelect = document.getElementById('addressEditWard');
+    const streetInput = document.getElementById('addressEditStreet');
+    
+    // Check if elements exist
+    if (!citySelect || !cityCodeInput || !districtSelect || !districtCodeInput || !wardSelect || !streetInput) {
+      console.warn('Some address form elements not found, skipping prefilling');
+      return;
+    }
+    
+    if (!addressText) return;
+    
+    // Try to find city in address
+    provinces.forEach(p => {
+      if (addressText.includes(p.name)) {
+        citySelect.value = p.name;
+        if (cityCodeInput) {
+          cityCodeInput.value = p.code;
+        }
+        
+        // Trigger change event to load districts
+        citySelect.dispatchEvent(new Event('change'));
+        
+        // Enable district (wait for districts to load)
+        setTimeout(() => {
+          if (districtSelect) {
+            districtSelect.disabled = false;
+          }
+          
+          // Try to find district
+          districts.forEach(d => {
+            if (d.provinceCode === p.code && addressText.includes(d.name)) {
+              if (districtSelect) {
+                districtSelect.value = d.name;
+              }
+              if (districtCodeInput) {
+                districtCodeInput.value = d.code;
+              }
+              
+              // Trigger change event to load wards
+              if (districtSelect) {
+                districtSelect.dispatchEvent(new Event('change'));
+              }
+              
+              // Enable ward (wait for wards to load)
+              setTimeout(() => {
+                if (wardSelect) {
+                  wardSelect.disabled = false;
+                }
+                
+                // Try to find ward
+                wards.forEach(w => {
+                  if (w.provinceCode === p.code && w.districtCode === d.code && addressText.includes(w.name)) {
+                    if (wardSelect) {
+                      wardSelect.value = w.name;
+                    }
+                  }
+                });
+              }, 200);
+            }
+          });
+        }, 200);
+      }
+    });
+    
+    // Extract street (everything before the last comma-separated parts)
+    const parts = addressText.split(',').map(s => s.trim());
+    if (parts.length > 0 && streetInput) {
+      // Remove city, district, ward from parts to get street
+      let streetParts = parts.filter(part => {
+        const lowerPart = String(part).toLowerCase();
+        return !provinces.some(p => {
+          const pName = String(p.name || '').toLowerCase();
+          return pName && pName.includes(lowerPart);
+        }) &&
+        !districts.some(d => {
+          const dName = String(d.name || '').toLowerCase();
+          return dName && dName.includes(lowerPart);
+        }) &&
+        !wards.some(w => {
+          const wName = String(w.name || '').toLowerCase();
+          return wName && wName.includes(lowerPart);
+        });
+      });
+      streetInput.value = streetParts.join(', ') || parts[0] || '';
+    }
+  }
+  
+  // Custom confirmation dialog function
+  function showConfirm(title, message) {
+    return new Promise((resolve) => {
+      const modalElement = document.getElementById('confirmModal');
+      const titleElement = document.getElementById('confirmModalTitle');
+      const messageElement = document.getElementById('confirmModalMessage');
+      const okBtn = document.getElementById('confirmModalOkBtn');
+      
+      if (!modalElement || !titleElement || !messageElement || !okBtn) {
+        // Fallback to browser confirm if modal not found
+        resolve(confirm(message));
+        return;
+      }
+      
+      // Set content
+      titleElement.textContent = title || 'Xác nhận';
+      messageElement.textContent = message || 'Bạn có chắc chắn muốn thực hiện hành động này?';
+      
+      // Ensure modal is on top by setting z-index
+      modalElement.style.zIndex = '10060';
+      
+      let resolved = false;
+      let cancelBtnHandler = null;
+      let closeBtnHandler = null;
+      
+      // Cleanup function
+      const cleanup = () => {
+        modalElement.removeEventListener('hidden.bs.modal', onHidden);
+        okBtn.removeEventListener('click', onOk);
+        if (cancelBtnHandler) {
+          const cancelBtn = modalElement.querySelector('[data-bs-dismiss="modal"]');
+          if (cancelBtn) {
+            cancelBtn.removeEventListener('click', cancelBtnHandler);
+          }
+        }
+        if (closeBtnHandler) {
+          const closeBtn = modalElement.querySelector('.btn-close');
+          if (closeBtn) {
+            closeBtn.removeEventListener('click', closeBtnHandler);
+          }
+        }
+      };
+      
+      // Handle OK button click
+      const onOk = () => {
+        if (resolved) return;
+        resolved = true;
+        cleanup();
+        const modal = bootstrap.Modal.getInstance(modalElement);
+        if (modal) {
+          modal.hide();
+        }
+        resolve(true);
+      };
+      
+      // Handle Cancel button click specifically
+      const cancelBtn = modalElement.querySelector('.btn-secondary[data-bs-dismiss="modal"]');
+      if (cancelBtn) {
+        cancelBtnHandler = (e) => {
+          if (resolved) return;
+          resolved = true;
+          
+          // Show notification when user clicks cancel
+          notify('info', 'Đã hủy xác nhận');
+          
+          cleanup();
+          
+          // Prevent default dismiss behavior and manually hide
+          e.preventDefault();
+          e.stopPropagation();
+          
+          const modalInstance = bootstrap.Modal.getInstance(modalElement);
+          if (modalInstance) {
+            modalInstance.hide();
+          }
+          
+          // Resolve after a short delay to ensure notification is shown
+          setTimeout(() => {
+            resolve(false);
+          }, 100);
+        };
+        
+        // Remove old listeners by cloning
+        const newCancelBtn = cancelBtn.cloneNode(true);
+        cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+        newCancelBtn.addEventListener('click', cancelBtnHandler);
+      }
+      
+      // Also handle close button (X) in header
+      const closeBtn = modalElement.querySelector('.btn-close');
+      if (closeBtn) {
+        closeBtnHandler = (e) => {
+          if (resolved) return;
+          resolved = true;
+          
+          // Show notification when user clicks close button
+          notify('info', 'Đã hủy xác nhận');
+          
+          cleanup();
+          
+          // Prevent default dismiss behavior and manually hide
+          e.preventDefault();
+          e.stopPropagation();
+          
+          const modalInstance = bootstrap.Modal.getInstance(modalElement);
+          if (modalInstance) {
+            modalInstance.hide();
+          }
+          
+          // Resolve after a short delay to ensure notification is shown
+          setTimeout(() => {
+            resolve(false);
+          }, 100);
+        };
+        
+        // Remove old listeners by cloning
+        const newCloseBtn = closeBtn.cloneNode(true);
+        closeBtn.parentNode.replaceChild(newCloseBtn, closeBtn);
+        newCloseBtn.addEventListener('click', closeBtnHandler);
+      }
+      
+      // Also handle hidden event to catch ESC key or backdrop clicks
+      const onHidden = () => {
+        if (resolved) return;
+        resolved = true;
+        
+        // Show notification when modal is hidden without confirmation
+        notify('info', 'Đã hủy xác nhận');
+        
+        cleanup();
+        resolve(false);
+      };
+      
+      // Attach event listeners
+      okBtn.addEventListener('click', onOk);
+      modalElement.addEventListener('hidden.bs.modal', onHidden);
+      
+      // Show modal - ensure it appears on top
+      const modal = new bootstrap.Modal(modalElement, {
+        backdrop: 'static',
+        keyboard: false
+      });
+      
+      // Set z-index before showing
+      modalElement.style.zIndex = '10060';
+      
+      modal.show();
+      
+      // Ensure backdrop is also on top
+      setTimeout(() => {
+        const backdrops = document.querySelectorAll('.modal-backdrop');
+        backdrops.forEach(backdrop => {
+          if (backdrop.style.zIndex < 10050) {
+            backdrop.style.zIndex = '10050';
+          }
+        });
+      }, 100);
+    });
+  }
+  
+  // Notification function (top-right corner)
+  function notify(type, message) {
+    // type: 'success' | 'error' | 'warning' | 'info'
+    let stack = document.getElementById('toastStack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.id = 'toastStack';
+      stack.style.position = 'fixed';
+      stack.style.top = '16px';
+      stack.style.right = '16px';
+      stack.style.zIndex = '9999';
+      stack.style.display = 'flex';
+      stack.style.flexDirection = 'column';
+      stack.style.gap = '10px';
+      document.body.appendChild(stack);
+    }
+    
+    const card = document.createElement('div');
+    card.style.minWidth = '280px';
+    card.style.maxWidth = '380px';
+    card.style.borderRadius = '10px';
+    card.style.boxShadow = '0 6px 20px rgba(0,0,0,0.08)';
+    card.style.padding = '12px 16px';
+    card.style.display = 'flex';
+    card.style.alignItems = 'center';
+    card.style.justifyContent = 'space-between';
+    card.style.color = '#111827';
+    card.style.background = '#ffffff';
+    card.style.borderLeft = '4px solid';
+    card.style.animation = 'slideInRight 0.3s ease-out';
+    
+    const left = document.createElement('div');
+    left.style.display = 'flex';
+    left.style.alignItems = 'center';
+    left.style.flex = '1';
+    
+    const icon = document.createElement('span');
+    icon.style.display = 'inline-flex';
+    icon.style.width = '28px';
+    icon.style.height = '28px';
+    icon.style.borderRadius = '50%';
+    icon.style.alignItems = 'center';
+    icon.style.justifyContent = 'center';
+    icon.style.marginRight = '12px';
+    icon.style.fontWeight = 'bold';
+    
+    if (type === 'success') {
+      icon.textContent = '✓';
+      icon.style.background = '#DCFCE7';
+      icon.style.color = '#166534';
+      card.style.borderLeftColor = '#166534';
+    } else if (type === 'warning') {
+      icon.textContent = '!';
+      icon.style.background = '#FEF9C3';
+      icon.style.color = '#854D0E';
+      card.style.borderLeftColor = '#854D0E';
+    } else if (type === 'info') {
+      icon.textContent = 'i';
+      icon.style.background = '#DBEAFE';
+      icon.style.color = '#1E40AF';
+      card.style.borderLeftColor = '#1E40AF';
+    } else {
+      icon.textContent = '✕';
+      icon.style.background = '#FEE2E2';
+      icon.style.color = '#991B1B';
+      card.style.borderLeftColor = '#991B1B';
+    }
+    
+    const msg = document.createElement('div');
+    msg.textContent = message;
+    msg.style.fontSize = '14px';
+    msg.style.lineHeight = '1.5';
+    
+    left.appendChild(icon);
+    left.appendChild(msg);
+    
+    const close = document.createElement('button');
+    close.textContent = '×';
+    close.style.background = 'transparent';
+    close.style.border = 'none';
+    close.style.fontSize = '24px';
+    close.style.color = '#6B7280';
+    close.style.cursor = 'pointer';
+    close.style.marginLeft = '12px';
+    close.style.padding = '0';
+    close.style.width = '24px';
+    close.style.height = '24px';
+    close.style.display = 'flex';
+    close.style.alignItems = 'center';
+    close.style.justifyContent = 'center';
+    close.onmouseover = function() { this.style.color = '#111827'; };
+    close.onmouseout = function() { this.style.color = '#6B7280'; };
+    close.onclick = function() {
+      card.style.animation = 'slideOutRight 0.3s ease-in';
+      setTimeout(() => card.remove(), 300);
+    };
+    
+    card.appendChild(left);
+    card.appendChild(close);
+    stack.appendChild(card);
+    
+    // Auto remove after timeout
+    // Success/Warning/Error: 3 seconds, Info: 4 seconds
+    const timeout = type === 'info' ? 4000 : 3000;
+    setTimeout(() => {
+      if (card.parentNode) {
+        card.style.animation = 'slideOutRight 0.3s ease-in';
+        setTimeout(() => card.remove(), 300);
+      }
+    }, timeout);
+  }
+  
+  // Add CSS animations
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes slideInRight {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+    @keyframes slideOutRight {
+      from {
+        transform: translateX(0);
+        opacity: 1;
+      }
+      to {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+  
+  // Function to save address only
+  window.saveAddress = async function() {
+    console.log('saveAddress called');
+    
+    const userId = document.getElementById('addressEditUserIdHidden').value;
+    const city = document.getElementById('addressEditCity').value.trim();
+    const district = document.getElementById('addressEditDistrict').value.trim();
+    const ward = document.getElementById('addressEditWard').value.trim();
+    const street = document.getElementById('addressEditStreet').value.trim();
+    
+    console.log('Address data:', { userId, city, district, ward, street });
+    
+    if (!userId) {
+      notify('error', 'Lỗi: Không tìm thấy ID khách hàng');
+      return;
+    }
+    
+    if (!city || !district || !ward || !street) {
+      notify('warning', 'Vui lòng điền đầy đủ thông tin địa chỉ');
+      // Highlight missing fields
+      if (!city) document.getElementById('addressEditCity').focus();
+      else if (!district) document.getElementById('addressEditDistrict').focus();
+      else if (!ward) document.getElementById('addressEditWard').focus();
+      else if (!street) document.getElementById('addressEditStreet').focus();
+      return;
+    }
+    
+    // Custom confirmation dialog
+    const confirmed = await showConfirm('Xác nhận lưu địa chỉ', 'Bạn có chắc chắn muốn lưu địa chỉ này không?');
+    if (!confirmed) {
+      return;
+    }
+    
+    try {
+      // Get CSRF token
+      const csrfToken = document.querySelector('meta[name="_csrf"]');
+      const csrfValue = csrfToken ? csrfToken.getAttribute('content') : '';
+      console.log('CSRF token:', csrfValue ? 'found' : 'not found');
+      
+      // Build address string: street, ward, district, city
+      const addressString = `${street}, ${ward}, ${district}, ${city}`;
+      console.log('Address string:', addressString);
+      
+      // Use fetch instead of form submit to handle response
+      const formData = new FormData();
+      formData.append('_method', 'PUT');
+      formData.append('address', addressString);
+      formData.append('userId', userId);
+      if (csrfValue) {
+        formData.append('_csrf', csrfValue);
+      }
+      
+      // Close modal before submit
+      const modalElement = document.getElementById('editAddressModal');
+      if (modalElement) {
+        // Set flag to prevent reload on modal close
+        modalElement.dataset.addressSaved = 'true';
+        
+        const modal = bootstrap.Modal.getInstance(modalElement);
+        if (modal) {
+          modal.hide();
+        }
+      }
+      
+      // Submit using fetch
+      const response = await fetch(`/admin/user/${userId}`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+      
+      if (response.ok || response.redirected) {
+        // Success - show notification and update table
+        notify('success', 'Đã lưu địa chỉ thành công!');
+        
+        // Update table row data dynamically instead of reloading page
+        await updateTableRow(userId);
+      } else {
+        throw new Error('Failed to save address');
+      }
+      
+    } catch (error) {
+      console.error('Error saving address:', error);
+      notify('error', 'Có lỗi xảy ra khi lưu địa chỉ: ' + error.message);
+    }
+  }
+  
+  // Function to validate phone number input in real-time
+  function validatePhoneInput(input) {
+    const value = input.value;
+    if (value.length === 0) {
+      input.classList.remove('is-invalid', 'is-valid');
+      return;
+    }
+    if (value.length === 10 && /^0[0-9]{9}$/.test(value)) {
+      input.classList.remove('is-invalid');
+      input.classList.add('is-valid');
+    } else if (value.length > 0 && (value[0] !== '0' || value.length !== 10)) {
+      input.classList.add('is-invalid');
+      input.classList.remove('is-valid');
+    }
+  }
+  
+  // Function to edit user details - must be in global scope
+  window.editUser = async function(userId) {
+    console.log('editUser called with userId:', userId);
+    if (!userId) {
+      console.error('No userId provided');
+      alert('Lỗi: Không tìm thấy ID khách hàng');
+      return;
+    }
+    
+    try {
+      console.log('Fetching user data from:', `/admin/user/${userId}/api`);
+      // Fetch user data
+      const response = await fetch(`/admin/user/${userId}/api`);
+      console.log('Response status:', response.status);
+      
+      if (!response.ok) {
+        console.error('Failed to fetch user:', response.status);
+        alert('Không thể tải thông tin khách hàng');
+        return;
+      }
+      
+      const user = await response.json();
+      console.log('User data received:', user);
+      
+      // Set modal title
+      document.getElementById('userDetailsModalLabel').textContent = 'Chi tiết khách hàng';
+      
+      // Set user info header
+      document.getElementById('detailUserId').textContent = user.userId;
+      document.getElementById('detailUserName').textContent = user.fullName || 'Chưa có tên';
+      document.getElementById('detailUserEmail').textContent = user.email || '-';
+      document.getElementById('detailUserPhone').textContent = user.phoneNumber || '-';
+      const addressText = user.address || '-';
+      // Loại bỏ <br> và \n trong text hiện tại, thay bằng dấu phẩy
+      const cleanText = addressText.toString().replace(/<br\s*\/?>/gi, ', ').replace(/\n/g, ', ').replace(/,+/g, ', ').trim();
+      const formattedAddress = formatAddress(cleanText);
+      document.getElementById('detailUserAddress').textContent = formattedAddress;
+      document.getElementById('detailUserAddress').style.lineHeight = '1.6';
+      
+      // Fill form fields
+      document.getElementById('editUserId').value = user.userId;
+      document.getElementById('editFullName').value = user.fullName || '';
+      document.getElementById('editPhoneNumber').value = user.phoneNumber || '';
+      document.getElementById('editGender').value = user.gender || '';
+      
+      // Format date for date input (YYYY-MM-DD)
+      if (user.dateOfBirth) {
+        // Handle both string and Date object formats
+        let date;
+        if (typeof user.dateOfBirth === 'string') {
+          // If it's a string, parse it
+          date = new Date(user.dateOfBirth);
+        } else {
+          // If it's already a Date object
+          date = new Date(user.dateOfBirth);
+        }
+        
+        // Check if date is valid
+        if (!isNaN(date.getTime())) {
+          const formattedDate = date.toISOString().split('T')[0];
+          document.getElementById('editDateOfBirth').value = formattedDate;
+          console.log('Date of birth set:', formattedDate);
+        } else {
+          console.warn('Invalid date format:', user.dateOfBirth);
+          document.getElementById('editDateOfBirth').value = '';
+        }
+      } else {
+        document.getElementById('editDateOfBirth').value = '';
+      }
+      
+      document.getElementById('editRole').value = user.role || 'USER';
+      
+      // Ensure date input is enabled and editable
+      const dateOfBirthInput = document.getElementById('editDateOfBirth');
+      if (dateOfBirthInput) {
+        dateOfBirthInput.disabled = false;
+        dateOfBirthInput.readOnly = false;
+        dateOfBirthInput.removeAttribute('readonly');
+        dateOfBirthInput.style.pointerEvents = 'auto';
+        dateOfBirthInput.style.cursor = 'pointer';
+      }
+      
+      // Hide any previous alerts
+      const alertDiv = document.getElementById('editUserAlert');
+      if (alertDiv) {
+        alertDiv.classList.add('d-none');
+      }
+      
+      // Show modal
+      console.log('Showing modal');
+      const modalElement = document.getElementById('userDetailsModal');
+      if (!modalElement) {
+        console.error('Modal element not found!');
+        alert('Lỗi: Không tìm thấy modal');
+        return;
+      }
+      
+      // Reset flag to ensure we only reload if form was saved
+      modalElement.dataset.userSaved = 'false';
+      
+      const modal = new bootstrap.Modal(modalElement);
+      modal.show();
+      console.log('Modal shown');
+      
+    } catch (error) {
+      console.error('Error loading user:', error);
+      alert('Có lỗi xảy ra khi tải thông tin khách hàng: ' + error.message);
+    }
+  }
+  
+  // Function to toggle user status - must be in global scope
+  window.toggleUserStatus = async function(userId) {
+    console.log('toggleUserStatus called with userId:', userId);
+    if (!userId) {
+      console.error('No userId provided');
+      alert('Lỗi: Không tìm thấy ID khách hàng');
+      return;
+    }
+    
+    // Custom confirmation dialog
+    const confirmed = await showConfirm('Xác nhận thay đổi trạng thái', 'Bạn có chắc chắn muốn thay đổi trạng thái của khách hàng này?');
+    if (!confirmed) {
+      return;
+    }
+    
+    try {
+      // Get CSRF token from meta tag or form
+      const csrfMeta = document.querySelector('meta[name="_csrf"]');
+      const csrfHeader = csrfMeta ? csrfMeta.getAttribute('content') : '';
+      const csrfParam = csrfMeta ? csrfMeta.getAttribute('name') : '_csrf';
+      
+      // Create form data
+      const formData = new FormData();
+      if (csrfHeader) {
+        formData.append(csrfParam, csrfHeader);
+      }
+      
+      const response = await fetch(`/admin/user/${userId}/toggle-status`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+      
+      console.log('Toggle status response status:', response.status);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Toggle status error response:', errorText);
+        throw new Error(errorText || 'Không thể thay đổi trạng thái');
+      }
+      
+      const result = await response.json();
+      console.log('Toggle status result:', result);
+      
+      if (result.success) {
+        // Show success notification
+        notify('success', 'Đã thay đổi trạng thái thành công!');
+        
+        // Update status badge in table instead of reloading
+        const tableRow = document.querySelector(`tr[data-user-id="${userId}"]`);
+        if (tableRow) {
+          const statusBadge = tableRow.querySelector('.badge');
+          if (statusBadge) {
+            if (result.status === 'active') {
+              statusBadge.className = 'badge bg-success';
+              statusBadge.textContent = 'Hoạt động';
+            } else {
+              statusBadge.className = 'badge bg-danger';
+              statusBadge.textContent = 'Không hoạt động';
+            }
+          }
+          
+          // Update toggle button
+          const toggleBtn = tableRow.querySelector('.toggle-status-btn');
+          if (toggleBtn) {
+            if (result.status === 'active') {
+              toggleBtn.className = 'btn btn-sm toggle-status-btn btn-success';
+              toggleBtn.title = 'Vô hiệu hóa';
+              const icon = toggleBtn.querySelector('i');
+              if (icon) {
+                icon.className = 'bi bi-toggle-on';
+              }
+            } else {
+              toggleBtn.className = 'btn btn-sm toggle-status-btn btn-secondary';
+              toggleBtn.title = 'Kích hoạt';
+              const icon = toggleBtn.querySelector('i');
+              if (icon) {
+                icon.className = 'bi bi-toggle-off';
+              }
+            }
+          }
+        }
+      } else {
+        throw new Error(result.message || 'Không thể thay đổi trạng thái');
+      }
+      
+    } catch (error) {
+      console.error('Error toggling user status:', error);
+      alert('Có lỗi xảy ra khi thay đổi trạng thái: ' + error.message);
+    }
+  }
+  
+  // Function to update table row after saving user data
+  async function updateTableRow(userId) {
+    try {
+      // Fetch updated user data
+      const response = await fetch(`/admin/user/${userId}/api`);
+      if (!response.ok) {
+        console.error('Failed to fetch updated user data');
+        return;
+      }
+      
+      const user = await response.json();
+      
+      // Find the table row by data-user-id
+      const tableRow = document.querySelector(`tr[data-user-id="${userId}"]`);
+      if (!tableRow) {
+        console.warn('Table row not found for user ID:', userId);
+        return;
+      }
+      
+      // Update full name
+      const fullNameCell = tableRow.querySelector('.user-fullname');
+      if (fullNameCell) {
+        fullNameCell.textContent = user.fullName || '';
+      }
+      
+      // Update email
+      const emailCell = tableRow.querySelector('.user-email');
+      if (emailCell) {
+        emailCell.textContent = user.email || '-';
+      }
+      
+      // Update phone number
+      const phoneCell = tableRow.querySelector('.user-phone');
+      if (phoneCell) {
+        phoneCell.textContent = user.phoneNumber || '-';
+      }
+      
+      // Update address
+      const addressCell = tableRow.querySelector('.user-address');
+      if (addressCell) {
+        const addressText = user.address || '-';
+        // Loại bỏ <br> và \n trong text hiện tại, thay bằng dấu phẩy
+        const cleanText = addressText.toString().replace(/<br\s*\/?>/gi, ', ').replace(/\n/g, ', ').replace(/,+/g, ', ').trim();
+        const formattedAddress = formatAddress(cleanText);
+        addressCell.textContent = formattedAddress;
+        addressCell.style.lineHeight = '1.6';
+      }
+      
+      console.log('Table row updated successfully for user ID:', userId);
+      
+    } catch (error) {
+      console.error('Error updating table row:', error);
+    }
+  }
+  
+  // Function to format address: break line after ward (xã/phường) and ensure commas
+  function formatAddress(addressText) {
+    if (!addressText || addressText === '-') return addressText;
+    
+    // Nếu địa chỉ không có dấu phẩy, thử parse từ format khác
+    if (!addressText.includes(',')) {
+      // Giả định format: street ward district city (không có dấu phẩy)
+      // Hoặc có thể là format với dấu " - "
+      const parts = addressText.split(' - ').map(s => s.trim()).filter(s => s.length > 0);
+      if (parts.length > 1) {
+        // Thêm dấu phẩy giữa các phần
+        return formatAddressParts(parts);
+      }
+      // Nếu không có dấu " - ", thử tách bằng khoảng trắng và tìm keywords
+      return formatAddressWithoutCommas(addressText);
+    }
+    
+    // Pattern để tìm xã/phường/thị trấn
+    // Địa chỉ format: street, ward, district, city
+    const parts = addressText.split(',').map(s => s.trim()).filter(s => s.length > 0);
+    
+    if (parts.length < 2) return addressText;
+    
+    // Đảm bảo tất cả các phần đều có giá trị và không rỗng
+    const validParts = parts.filter(p => p && p.trim().length > 0);
+    if (validParts.length < 2) return addressText;
+    
+    // Tìm index của phần xã/phường (thường là phần có prefix "Xã", "Phường", "Thị trấn")
+    let wardIndex = -1;
+    for (let i = 0; i < validParts.length; i++) {
+      const part = validParts[i].trim();
+      if (part.startsWith('Xã ') || part.startsWith('Phường ') || part.startsWith('Thị trấn ') ||
+          part.match(/^(Xã|Phường|Thị trấn|Phường|Xã|Thị trấn)\s/)) {
+        wardIndex = i;
+        break;
+      }
+    }
+    
+    // Nếu không tìm thấy prefix, tìm phần có "Huyện" hoặc "Quận" hoặc "Thị xã" để xác định phần trước đó là xã/phường
+    if (wardIndex === -1) {
+      for (let i = 0; i < validParts.length; i++) {
+        const part = validParts[i].trim();
+        if (part.startsWith('Huyện ') || part.startsWith('Quận ') || part.startsWith('Thị xã ') ||
+            part.match(/^(Huyện|Quận|Thị xã)\s/)) {
+          // Phần trước district là ward
+          if (i > 0) {
+            wardIndex = i - 1;
+          }
+          break;
+        }
+      }
+    }
+    
+    // Nếu vẫn không tìm thấy, giả định phần thứ 2 (index 1) là xã/phường (nếu có ít nhất 3 phần)
+    if (wardIndex === -1 && validParts.length >= 3) {
+      wardIndex = 1;
+    }
+    
+    // Chỉ dùng dấu phẩy để ngăn cách tất cả các phần
+    return validParts.join(', ');
+  }
+  
+  // Helper function to format address parts with commas
+  function formatAddressParts(parts) {
+    if (parts.length < 2) return parts.join(', ');
+    
+    // Tìm ward index
+    let wardIndex = -1;
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i].trim();
+      if (part.startsWith('Xã ') || part.startsWith('Phường ') || part.startsWith('Thị trấn ') ||
+          part.match(/^(Xã|Phường|Thị trấn)\s/)) {
+        wardIndex = i;
+        break;
+      }
+    }
+    
+    if (wardIndex === -1 && parts.length >= 3) {
+      wardIndex = 1;
+    }
+    
+    // Chỉ dùng dấu phẩy để ngăn cách tất cả các phần
+    return parts.join(', ');
+  }
+  
+  // Helper function to format address without commas
+  function formatAddressWithoutCommas(addressText) {
+    // Tách bằng khoảng trắng và tìm keywords
+    const words = addressText.trim().split(/\s+/);
+    const parts = [];
+    let currentPart = '';
+    
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      currentPart += (currentPart ? ' ' : '') + word;
+      
+      // Kiểm tra nếu gặp từ khóa chỉ định phần mới
+      if (word.match(/^(Xã|Phường|Thị trấn|Huyện|Quận|Thị xã|Tỉnh|Thành phố)$/) ||
+          (i < words.length - 1 && words[i + 1] && 
+           (words[i + 1].startsWith('Xã') || words[i + 1].startsWith('Phường') || 
+            words[i + 1].startsWith('Huyện') || words[i + 1].startsWith('Quận') ||
+            words[i + 1].startsWith('Thị xã') || words[i + 1].startsWith('Tỉnh') ||
+            words[i + 1].startsWith('Thành phố')))) {
+        if (currentPart.trim()) {
+          parts.push(currentPart.trim());
+          currentPart = '';
+        }
+      }
+    }
+    
+    if (currentPart.trim()) {
+      parts.push(currentPart.trim());
+    }
+    
+    if (parts.length > 1) {
+      return formatAddressParts(parts);
+    }
+    
+    return addressText;
+  }
+  
+  // Handle form submission - wait for DOM to be ready
+  document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM loaded, setting up event listeners');
+    
+    // Format addresses in table - đảm bảo luôn có dấu phẩy và xuống dòng
+    document.querySelectorAll('.table tbody td:nth-child(5).user-address').forEach(cell => {
+      const originalText = cell.textContent.trim();
+      if (originalText && originalText !== '-') {
+        // Loại bỏ <br> và \n trong text hiện tại
+        const cleanText = originalText.replace(/<br\s*\/?>/gi, ',').replace(/\n/g, ',');
+        const formatted = formatAddress(cleanText);
+        // Đảm bảo formatted có dấu phẩy
+        if (formatted !== originalText) {
+          cell.innerHTML = formatted;
+        }
+        cell.style.lineHeight = '1.6';
+      }
+    });
+    
+    // Format lại sau khi table được cập nhật động
+    const observer = new MutationObserver(function(mutations) {
+      mutations.forEach(function(mutation) {
+        if (mutation.type === 'childList') {
+          document.querySelectorAll('.table tbody td:nth-child(5).user-address').forEach(cell => {
+            const originalText = cell.textContent.trim();
+            if (originalText && originalText !== '-') {
+              // Loại bỏ <br> và \n trong text hiện tại, thay bằng dấu phẩy
+              const cleanText = originalText.replace(/<br\s*\/?>/gi, ', ').replace(/\n/g, ', ').replace(/,+/g, ', ').trim();
+              const formatted = formatAddress(cleanText);
+              if (formatted !== originalText) {
+                cell.textContent = formatted;
+              }
+              cell.style.lineHeight = '1.6';
+            }
+          });
+        }
+      });
+    });
+    
+    // Observe table body for changes
+    const tableBody = document.querySelector('.table tbody');
+    if (tableBody) {
+      observer.observe(tableBody, { childList: true, subtree: true });
+    }
+    
+    // Format address in detail modal (will be updated when modal opens)
+    const originalDetailAddress = document.getElementById('detailUserAddress');
+    if (originalDetailAddress && originalDetailAddress.textContent && originalDetailAddress.textContent !== '-') {
+      // Loại bỏ <br> và \n trong text hiện tại, thay bằng dấu phẩy
+      const cleanText = originalDetailAddress.textContent.replace(/<br\s*\/?>/gi, ', ').replace(/\n/g, ', ').replace(/,+/g, ', ').trim();
+      const formatted = formatAddress(cleanText);
+      originalDetailAddress.textContent = formatted;
+      originalDetailAddress.style.lineHeight = '1.6';
+    }
+    
+    // Auto-filter functionality
+    let searchTimeout = null;
+    const filterForm = document.getElementById('filterForm');
+    const searchInput = document.getElementById('searchInput');
+    const genderFilter = document.getElementById('genderFilter');
+    const statusFilter = document.getElementById('statusFilter');
+    const clearFilterBtn = document.getElementById('clearFilterBtn');
+    
+    // Reset page to 0 when filter form is submitted
+    if (filterForm) {
+      filterForm.addEventListener('submit', function(e) {
+        // Check if this is a filter change (not pagination)
+        const urlParams = new URLSearchParams(window.location.search);
+        const currentPage = urlParams.get('page');
+        // Only reset page if it's not already 0 or if it's a filter change
+        if (currentPage && currentPage !== '0') {
+          // Add hidden input to reset page to 0
+          let pageInput = filterForm.querySelector('input[name="page"]');
+          if (!pageInput) {
+            pageInput = document.createElement('input');
+            pageInput.type = 'hidden';
+            pageInput.name = 'page';
+            filterForm.appendChild(pageInput);
+          }
+          pageInput.value = '0';
+        }
+      });
+    }
+    
+    // Auto-submit on filter change
+    if (genderFilter) {
+      genderFilter.addEventListener('change', function() {
+        if (filterForm) {
+          // Reset page to 0 when filter changes
+          let pageInput = filterForm.querySelector('input[name="page"]');
+          if (!pageInput) {
+            pageInput = document.createElement('input');
+            pageInput.type = 'hidden';
+            pageInput.name = 'page';
+            filterForm.appendChild(pageInput);
+          }
+          pageInput.value = '0';
+          filterForm.submit();
+        }
+      });
+    }
+    
+    if (statusFilter) {
+      statusFilter.addEventListener('change', function() {
+        if (filterForm) {
+          // Reset page to 0 when filter changes
+          let pageInput = filterForm.querySelector('input[name="page"]');
+          if (!pageInput) {
+            pageInput = document.createElement('input');
+            pageInput.type = 'hidden';
+            pageInput.name = 'page';
+            filterForm.appendChild(pageInput);
+          }
+          pageInput.value = '0';
+          filterForm.submit();
+        }
+      });
+    }
+    
+    // Auto-submit on search input (with debounce)
+    if (searchInput) {
+      // Store cursor position before submit
+      let cursorPosition = searchInput.value.length;
+      
+      // Save cursor position when user types or selects
+      searchInput.addEventListener('input', function() {
+        cursorPosition = this.selectionStart || this.value.length;
+        
+        // Clear previous timeout
+        if (searchTimeout) {
+          clearTimeout(searchTimeout);
+        }
+        
+        // Submit after 1000ms of no typing (increased delay to reduce interruptions)
+        searchTimeout = setTimeout(() => {
+          // Save cursor position to sessionStorage before submit
+          sessionStorage.setItem('searchCursorPos', cursorPosition.toString());
+          sessionStorage.setItem('searchValue', searchInput.value);
+          
+          if (filterForm) {
+            filterForm.submit();
+          }
+        }, 1000);
+      });
+      
+      // Save cursor position on selection change
+      searchInput.addEventListener('keyup', function() {
+        cursorPosition = this.selectionStart || this.value.length;
+      });
+      
+      searchInput.addEventListener('click', function() {
+        cursorPosition = this.selectionStart || this.value.length;
+      });
+      
+      // Submit on Enter key
+      searchInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (searchTimeout) {
+            clearTimeout(searchTimeout);
+          }
+          
+          // Save cursor position
+          cursorPosition = this.selectionStart || this.value.length;
+          sessionStorage.setItem('searchCursorPos', cursorPosition.toString());
+          sessionStorage.setItem('searchValue', searchInput.value);
+          
+          if (filterForm) {
+            filterForm.submit();
+          }
+        }
+      });
+      
+      // Restore cursor position after page load
+      const savedCursorPos = sessionStorage.getItem('searchCursorPos');
+      const savedSearchValue = sessionStorage.getItem('searchValue');
+      
+      if (savedCursorPos !== null && savedSearchValue === searchInput.value) {
+        // Small delay to ensure DOM is ready
+        setTimeout(() => {
+          searchInput.focus();
+          const pos = parseInt(savedCursorPos, 10);
+          const maxPos = Math.min(pos, searchInput.value.length);
+          searchInput.setSelectionRange(maxPos, maxPos);
+          
+          // Clear saved position after restoring
+          sessionStorage.removeItem('searchCursorPos');
+          sessionStorage.removeItem('searchValue');
+        }, 100);
+      } else if (searchInput.value && searchInput.value.trim() !== '') {
+        // If there's a search value but no saved cursor, focus at end
+        setTimeout(() => {
+          searchInput.focus();
+          const len = searchInput.value.length;
+          searchInput.setSelectionRange(len, len);
+        }, 100);
+      }
+    }
+    
+    // Clear filter button
+    if (clearFilterBtn) {
+      clearFilterBtn.addEventListener('click', function() {
+        // Reset all filters
+        if (searchInput) {
+          searchInput.value = '';
+        }
+        if (genderFilter) {
+          genderFilter.value = '';
+        }
+        if (statusFilter) {
+          statusFilter.value = '';
+        }
+        
+        // Submit form to clear filters
+        if (filterForm) {
+          filterForm.submit();
+        }
+      });
+    }
+    
+    // Global cleanup function for backdrop
+    function cleanupBackdrop() {
+      console.log('Cleaning up backdrop');
+      // Remove all backdrop elements
+      const backdrops = document.querySelectorAll('.modal-backdrop');
+      console.log('Found backdrops:', backdrops.length);
+      backdrops.forEach(backdrop => {
+        console.log('Removing backdrop');
+        backdrop.remove();
+      });
+      
+      // Remove modal-open class from body
+      document.body.classList.remove('modal-open');
+      
+      // Remove inline styles that Bootstrap adds
+      document.body.style.overflow = '';
+      document.body.style.paddingRight = '';
+      
+      // Force remove any remaining backdrop
+      setTimeout(() => {
+        const remainingBackdrops = document.querySelectorAll('.modal-backdrop');
+        remainingBackdrops.forEach(backdrop => backdrop.remove());
+        document.body.classList.remove('modal-open');
+        document.body.style.overflow = '';
+        document.body.style.paddingRight = '';
+        console.log('Final cleanup complete');
+      }, 100);
+    }
+    
+    // Setup event listeners for modals (only once)
+    const addressModalElement = document.getElementById('editAddressModal');
+    const userModalElement = document.getElementById('userDetailsModal');
+    
+    // Address modal event listener (only attach once)
+    if (addressModalElement && !addressModalElement.hasAttribute('data-listener-attached')) {
+      addressModalElement.setAttribute('data-listener-attached', 'true');
+      addressModalElement.addEventListener('hidden.bs.modal', function() {
+        console.log('Address modal hidden, cleaning up backdrop');
+        // Remove all backdrop elements
+        const backdrops = document.querySelectorAll('.modal-backdrop');
+        backdrops.forEach(backdrop => backdrop.remove());
+        
+        // Remove modal-open class from body
+        document.body.classList.remove('modal-open');
+        
+        // Remove inline styles that Bootstrap adds
+        document.body.style.overflow = '';
+        document.body.style.paddingRight = '';
+        
+        console.log('Backdrop cleanup complete');
+        
+        // User closed modal - no notification or reload needed
+        // Just cleanup backdrop
+        
+        // Reset flag
+        delete addressModalElement.dataset.addressSaved;
+      });
+    }
+    
+    // User modal event listener (only attach once)
+    if (userModalElement && !userModalElement.hasAttribute('data-listener-attached')) {
+      userModalElement.setAttribute('data-listener-attached', 'true');
+      userModalElement.addEventListener('hidden.bs.modal', function() {
+        console.log('User modal hidden, cleaning up backdrop');
+        
+        // Check if confirmation modal is open - if so, don't remove backdrop
+        const confirmModalElement = document.getElementById('confirmModal');
+        const confirmModalOpen = confirmModalElement && confirmModalElement.classList.contains('show');
+        
+        if (!confirmModalOpen) {
+          // Remove all backdrop elements only if confirm modal is not open
+          const backdrops = document.querySelectorAll('.modal-backdrop');
+          backdrops.forEach(backdrop => backdrop.remove());
+          
+          // Remove modal-open class from body
+          document.body.classList.remove('modal-open');
+          
+          // Remove inline styles that Bootstrap adds
+          document.body.style.overflow = '';
+          document.body.style.paddingRight = '';
+        }
+        
+        // Reset modal z-index
+        userModalElement.style.zIndex = '';
+        
+        console.log('Backdrop cleanup complete');
+        
+        // User closed modal - no notification or reload needed
+        // Just cleanup backdrop
+        
+        // Reset flag
+        delete userModalElement.dataset.userSaved;
+      });
+    }
+    
+    // Add click handlers to all edit buttons (backup method)
+    document.querySelectorAll('.edit-user-btn').forEach(button => {
+      button.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const userId = this.getAttribute('data-user-id');
+        console.log('Button clicked (via listener), userId:', userId);
+        if (userId) {
+          editUser(userId);
+        }
+      });
+    });
+    
+    // Add click handlers to all edit address buttons
+    document.querySelectorAll('.edit-address-btn').forEach(button => {
+      button.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const userId = this.getAttribute('data-user-id');
+        console.log('Edit address button clicked, userId:', userId);
+        if (userId) {
+          editAddress(userId);
+        }
+      });
+    });
+    
+    // Add click handlers to all toggle status buttons
+    document.querySelectorAll('.toggle-status-btn').forEach(button => {
+      button.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const userId = this.getAttribute('data-user-id');
+        console.log('Toggle status button clicked, userId:', userId);
+        if (userId) {
+          toggleUserStatus(userId);
+        }
+      });
+    });
+    
+    const form = document.getElementById('editUserForm');
+    if (form) {
+      form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const userId = document.getElementById('editUserId').value;
+    const formData = new FormData(this);
+    
+    // Custom confirmation dialog
+    const confirmed = await showConfirm('Xác nhận lưu thông tin', 'Bạn có chắc chắn muốn lưu thông tin này không?');
+    if (!confirmed) {
+      return;
+    }
+    
+    // Convert FormData to object
+    const userData = {
+      fullName: formData.get('fullName'),
+      phoneNumber: formData.get('phoneNumber') || null,
+      gender: formData.get('gender') || null,
+      dateOfBirth: formData.get('dateOfBirth') || null,
+      role: formData.get('role')
+    };
+    
+    // Validate phone number - phải bắt đầu bằng 0 và đúng 10 số
+    if (userData.phoneNumber && userData.phoneNumber.length > 0) {
+      if (!/^0[0-9]{9}$/.test(userData.phoneNumber)) {
+        notify('error', '❌ Số điện thoại phải bắt đầu bằng số 0 và đủ 10 chữ số!');
+        document.getElementById('editPhoneNumber').classList.add('is-invalid');
+        return;
+      }
+    }
+    
+    try {
+      // Get CSRF token
+      const csrfToken = document.querySelector('meta[name="_csrf"]');
+      const csrfValue = csrfToken ? csrfToken.getAttribute('content') : '';
+      
+      // Create FormData for PUT request
+      const submitFormData = new FormData();
+      submitFormData.append('_method', 'PUT');
+      submitFormData.append('userId', userId);
+      if (csrfValue) {
+        submitFormData.append('_csrf', csrfValue);
+      }
+      
+      // Add form fields
+      Object.keys(userData).forEach(key => {
+        if (userData[key] !== null && userData[key] !== '') {
+          submitFormData.append(key, userData[key]);
+        }
+      });
+      
+      // Don't close modal before submit - keep it open so confirmation modal appears on top
+      const modalElement = document.getElementById('userDetailsModal');
+      if (modalElement) {
+        // Set flag to prevent reload on modal close
+        modalElement.dataset.userSaved = 'true';
+        // Keep modal open - don't close it yet
+      }
+      
+      // Submit using fetch
+      const response = await fetch(`/admin/user/${userId}`, {
+        method: 'POST',
+        body: submitFormData,
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+      
+      console.log('Response status:', response.status);
+      console.log('Response ok:', response.ok);
+      
+      // Parse JSON response
+      let result;
+      try {
+        result = await response.json();
+      } catch (e) {
+        // If response is not JSON (e.g., redirect), handle as before
+        if (!response.ok && !response.redirected) {
+          const errorText = await response.text();
+          console.error('Response error:', errorText);
+          throw new Error(`Failed to save user: ${response.status} ${response.statusText}`);
+        }
+        // Handle redirect
+        if (response.ok || response.redirected) {
+          notify('success', 'Đã lưu thông tin khách hàng thành công!');
+          if (modalElement) {
+            modalElement.dataset.userSaved = 'true';
+          }
+          await updateTableRow(userId);
+          const modal = bootstrap.Modal.getInstance(modalElement);
+          if (modal) {
+            modal.hide();
+          }
+        }
+        return;
+      }
+      
+      // Handle JSON response
+      if (result.success) {
+        // Show success notification
+        notify('success', result.message || 'Đã lưu thông tin khách hàng thành công!');
+        
+        // Set flag to indicate form was saved successfully
+        if (modalElement) {
+          modalElement.dataset.userSaved = 'true';
+        }
+        
+        // Update table row data dynamically instead of reloading page
+        await updateTableRow(userId);
+        
+        // Close modal after successful save
+        const modal = bootstrap.Modal.getInstance(modalElement);
+        if (modal) {
+          modal.hide();
+        }
+      } else {
+        // Show error message from server
+        throw new Error(result.message || 'Có lỗi xảy ra khi cập nhật thông tin');
+      }
+      
+    } catch (error) {
+      console.error('Error updating user:', error);
+      
+      // Show error in form
+      const alertDiv = document.getElementById('editUserAlert');
+      const alertIcon = document.getElementById('editUserAlertIcon');
+      const alertMessage = document.getElementById('editUserAlertMessage');
+      
+      if (alertDiv && alertIcon && alertMessage) {
+        alertDiv.className = 'alert alert-danger d-flex align-items-center';
+        alertIcon.className = 'bi bi-exclamation-triangle-fill me-2';
+        alertMessage.textContent = 'Có lỗi xảy ra khi cập nhật thông tin: ' + error.message;
+        alertDiv.classList.remove('d-none');
+        
+        // Scroll to alert
+        alertDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else {
+        // Fallback to toast notification
+        notify('error', 'Có lỗi xảy ra khi cập nhật thông tin: ' + error.message);
+      }
+    }
+      });
+    }
+  });
+
+  // Function to create new user/customer
+  window.createUser = async function() {
+    const form = document.getElementById('createUserForm');
+    const alertDiv = document.getElementById('createUserAlert');
+    const alertIcon = document.getElementById('createUserAlertIcon');
+    const alertMessage = document.getElementById('createUserAlertMessage');
+    
+    // Hide previous alerts
+    if (alertDiv) {
+      alertDiv.classList.add('d-none');
+    }
+    
+    // Validate form
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+    
+    // Get form data
+    const formData = {
+      fullName: document.getElementById('createUserFullName').value.trim(),
+      email: document.getElementById('createUserEmail').value.trim(),
+      phoneNumber: document.getElementById('createUserPhoneNumber').value.trim(),
+      gender: document.getElementById('createUserGender').value,
+      address: document.getElementById('createUserAddress').value.trim(),
+      dateOfBirth: document.getElementById('createUserDateOfBirth').value
+    };
+    
+    // Validate required fields
+    if (!formData.fullName || !formData.email) {
+      showCreateUserAlert('danger', 'Vui lòng điền đầy đủ các trường bắt buộc!');
+      return;
+    }
+    
+    // Validate phone number - phải bắt đầu bằng 0 và đúng 10 số
+    if (formData.phoneNumber && formData.phoneNumber.length > 0) {
+      if (!/^0[0-9]{9}$/.test(formData.phoneNumber)) {
+        showCreateUserAlert('danger', 'Số điện thoại phải bắt đầu bằng số 0 và đủ 10 chữ số!');
+        document.getElementById('createUserPhoneNumber').classList.add('is-invalid');
+        return;
+      }
+    }
+    
+    try {
+      // Show loading state
+      const submitBtn = document.querySelector('#createUserModal .btn-primary');
+      const originalBtnText = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang tạo...';
+      
+      // Send request
+      const response = await fetch('/admin/user/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData)
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        // Show success message in modal
+        showCreateUserAlert('success', result.message || 'Tạo khách hàng thành công! Email đã được gửi đến khách hàng.');
+        
+        // Show toast notification
+        notify('success', '✅ ' + (result.message || 'Tạo khách hàng thành công! Email đã được gửi đến khách hàng.'));
+        
+        // Reset form
+        form.reset();
+        
+        // Close modal after 2 seconds and reload page
+        setTimeout(() => {
+          const modal = bootstrap.Modal.getInstance(document.getElementById('createUserModal'));
+          if (modal) {
+            modal.hide();
+          }
+          // Reload page to show new user
+          window.location.reload();
+        }, 2000);
+      } else {
+        // Show error message in modal
+        const errorMsg = result.message || 'Có lỗi xảy ra khi tạo khách hàng!';
+        showCreateUserAlert('danger', errorMsg);
+        
+        // Show toast notification
+        notify('error', '❌ ' + errorMsg);
+        
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnText;
+      }
+    } catch (error) {
+      console.error('Error creating user:', error);
+      const errorMsg = 'Có lỗi xảy ra khi tạo khách hàng: ' + error.message;
+      
+      // Show error in modal
+      showCreateUserAlert('danger', errorMsg);
+      
+      // Show toast notification
+      notify('error', '❌ ' + errorMsg);
+      
+      const submitBtn = document.querySelector('#createUserModal .btn-primary');
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Tạo khách hàng';
+    }
+  };
+  
+  // Function to show alert in create user modal
+  function showCreateUserAlert(type, message) {
+    const alertDiv = document.getElementById('createUserAlert');
+    const alertIcon = document.getElementById('createUserAlertIcon');
+    const alertMessage = document.getElementById('createUserAlertMessage');
+    
+    if (alertDiv && alertIcon && alertMessage) {
+      alertDiv.className = `alert alert-${type} d-flex align-items-center`;
+      alertIcon.className = type === 'success' 
+        ? 'bi bi-check-circle-fill me-2' 
+        : 'bi bi-exclamation-triangle-fill me-2';
+      alertMessage.textContent = message;
+      alertDiv.classList.remove('d-none');
+      
+      // Scroll to alert
+      alertDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+  
+  // Reset form when modal is closed
+  document.getElementById('createUserModal')?.addEventListener('hidden.bs.modal', function() {
+    const form = document.getElementById('createUserForm');
+    if (form) {
+      form.reset();
+    }
+    const alertDiv = document.getElementById('createUserAlert');
+    if (alertDiv) {
+      alertDiv.classList.add('d-none');
+    }
+  });
+</script>
+
+</body>
+</html>

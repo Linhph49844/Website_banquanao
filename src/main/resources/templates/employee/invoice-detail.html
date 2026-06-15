@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Chi tiết hóa đơn (Employee)</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}"/>
+
+    <style>
+        body { background:#f6f7fb; }
+
+        .page-title{ font-weight:800; letter-spacing:.2px; }
+
+        .card{
+            border:0;
+            border-radius:14px;
+            box-shadow:0 8px 24px rgba(16,24,40,.06);
+        }
+
+        .card-header{
+            background:linear-gradient(180deg,#fff 0,#fbfbfd 100%);
+            border-bottom:1px solid #eef0f4;
+        }
+
+        .table thead th{
+            font-weight:700;
+            color:#475467;
+            background:#f8fafc;
+            border-bottom:1px solid #eef0f4 !important;
+        }
+
+        .badge { font-size:.875rem; font-weight:600; }
+
+        .meta-row{ margin-bottom:.4rem; }
+        .meta-label{ font-weight:600; color:#6b7280; }
+        .meta-value{ }
+
+        .status-box{
+            background:#ffffff;
+            border-radius:14px;
+            border:1px solid #e5e7eb;
+            box-shadow:0 6px 16px rgba(15,23,42,.06);
+        }
+
+        .status-box .form-select,
+        .status-box textarea{
+            border-radius:10px;
+            border-color:#d1d5db;
+            font-size:.95rem;
+        }
+        .status-box .form-select:focus,
+        .status-box textarea:focus{
+            border-color:#2563eb;
+            box-shadow:0 0 0 .12rem rgba(37,99,235,.25);
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container-fluid">
+    <div class="row g-0">
+
+        <!-- SIDEBAR EMPLOYEE -->
+        <div th:replace="~{Layout/employeesidebar :: employeesidebar(${fullName})}"></div>
+
+        <!-- MAIN -->
+        <main class="col-12 col-md-9 col-lg-10">
+            <!-- HEADER DÙNG CHUNG -->
+            <header th:replace="~{Layout/dashheader :: dashheader(${fullName})}"></header>
+
+            <div class="p-3">
+                <!-- Tiêu đề + nút quay lại -->
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h1 class="page-title h3 mb-0">Chi tiết hóa đơn (Nhân viên)</h1>
+                    <a href="/employee/invoices" class="btn btn-outline-secondary btn-sm">
+                        &laquo; Quay lại danh sách
+                    </a>
+                </div>
+
+                <!-- CARD: Thông tin hóa đơn -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <div class="small text-muted">Mã hóa đơn</div>
+                                <div class="fs-5 fw-bold" th:text="${invoice.code}">INV00001</div>
+                            </div>
+
+                            <!-- Trạng thái hóa đơn (giống admin: badge tròn, màu từ css) -->
+                            <div>
+                                <span class="badge rounded-pill"
+                                      th:classappend="${invoice.displayStatus != null ? invoice.displayStatus.css : 'bg-secondary text-white'}"
+                                      th:text="${invoice.displayStatus != null ? invoice.displayStatus.vi : 'Không rõ'}">
+                                    Đang chờ
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="row g-4">
+                            <!-- CỘT TRÁI: Thông tin người nhận -->
+                            <div class="col-lg-8">
+                                <div class="row meta-row">
+                                    <div class="col-sm-3 meta-label">Người nhận</div>
+                                    <div class="col-sm-9 meta-value"
+                                         th:text="${invoice.recipientName}">Khách lẻ</div>
+                                </div>
+
+                                <div class="row meta-row">
+                                    <div class="col-sm-3 meta-label">SĐT</div>
+                                    <div class="col-sm-9 meta-value"
+                                         th:text="${invoice.phone}">0123456789</div>
+                                </div>
+
+<!--                                <div class="row meta-row">-->
+<!--                                    <div class="col-sm-3 meta-label">Email</div>-->
+<!--                                    <div class="col-sm-9 meta-value"-->
+<!--                                         th:text="${invoice.email != null ? invoice.email : '—'}">user@mail.com</div>-->
+<!--                                </div>-->
+
+                                <div class="row meta-row">
+                                    <div class="col-sm-3 meta-label">Địa chỉ</div>
+                                    <div class="col-sm-9 meta-value"
+                                         th:text="${invoice.address}">Địa chỉ</div>
+                                </div>
+
+                                <div class="row meta-row">
+                                    <div class="col-sm-3 meta-label">Ghi chú</div>
+                                    <div class="col-sm-9 meta-value"
+                                         th:text="${invoice.note != null ? invoice.note : '-'}">-</div>
+                                </div>
+                            </div>
+
+                            <!-- CỘT PHẢI: Thanh toán + cập nhật trạng thái (giống logic admin nhưng dành cho employee) -->
+                            <div class="col-lg-4">
+                                <!-- Thông tin thanh toán -->
+                                <div class="status-box p-3 mb-3">
+                                    <div class="fw-semibold mb-1">Thanh toán</div>
+                                    <div class="text-muted small">
+                                        <span th:text="${invoice.paymentVi != null ? invoice.paymentVi : 'Chưa có thông tin'}">
+                                            Tiền mặt (Đã thanh toán)
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Form cập nhật trạng thái cho nhân viên -->
+                                <!-- CẬP NHẬT TRẠNG THÁI -->
+                                <!-- HỘP CÓ HÀNH ĐỘNG HỢP LỆ -->
+                                <div class="box"
+                                     th:if="${
+                                            !#strings.equalsIgnoreCase(#strings.trim(invoice.orderType == null ? '' : invoice.orderType),'offline')
+                                            and invoice.status != null
+                                            and (
+                                                invoice.status.name() == 'pending'
+                                             or invoice.status.name() == 'confirmed'
+                                             or invoice.status.name() == 'shipping'
+                                            )
+                                         }">
+
+                                    <h5 class="fw-bold mb-3">Cập nhật trạng thái</h5>
+
+                                    <form th:action="@{'/employee/invoices/update/' + ${invoice.id}}" method="post">
+                                        <div class="mb-3">
+                                            <label class="form-label">Hành động</label>
+                                            <select class="form-select" name="action" required>
+                                                <option value="">-- Chọn hành động --</option>
+
+                                                <!-- ĐƠN ĐANG PENDING: cho xác nhận / hủy -->
+                                                <option value="confirm"
+                                                        th:if="${invoice.status != null and invoice.status.name() == 'pending'}">
+                                                    Xác nhận đơn
+                                                </option>
+                                                <option value="cancel"
+                                                        th:if="${invoice.status != null and invoice.status.name() == 'pending'}">
+                                                    Hủy đơn
+                                                </option>
+
+                                                <!-- ĐƠN ĐÃ CONFIRMED: cho chuyển sang giao / hủy -->
+                                                <option value="shipping"
+                                                        th:if="${invoice.status != null and invoice.status.name() == 'confirmed'}">
+                                                    Chuyển sang đang giao (shipping)
+                                                </option>
+                                                <option value="cancel"
+                                                        th:if="${invoice.status != null and invoice.status.name() == 'confirmed'}">
+                                                    Hủy đơn
+                                                </option>
+
+                                                <!-- ĐƠN ĐANG SHIPPING: cho giao thành công / giao thất bại -->
+                                                <option value="completed"
+                                                        th:if="${invoice.status != null and invoice.status.name() == 'shipping'}">
+                                                    Giao thành công
+                                                </option>
+                                                <option value="fail_delivery"
+                                                        th:if="${invoice.status != null and invoice.status.name() == 'shipping'}">
+                                                    Giao hàng thất bại (hoàn kho)
+                                                </option>
+                                            </select>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">Ghi chú (tùy chọn)</label>
+                                            <textarea class="form-control" name="note" rows="3"></textarea>
+                                        </div>
+
+                                        <button class="btn btn-primary px-4 w-100">Thực hiện</button>
+                                    </form>
+                                </div>
+
+                                <!-- HỘP KHI KHÔNG CÒN HÀNH ĐỘNG NÀO HỢP LỆ -->
+                                <div class="box"
+                                     th:if="${
+                                        #strings.equalsIgnoreCase(#strings.trim(invoice.orderType == null ? '' : invoice.orderType),'offline')
+                                        or invoice.status == null
+                                        or !(
+                                            invoice.status.name() == 'pending'
+                                         or invoice.status.name() == 'confirmed'
+                                         or invoice.status.name() == 'shipping'
+                                        )
+                                     }">
+
+                                    <h5 class="fw-bold mb-2">Cập nhật trạng thái</h5>
+                                    <p class="text-muted mb-0">
+                                        Không còn hành động nào có thể thực hiện cho đơn hàng này.
+                                    </p>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-footer text-muted small">
+                        Tổng thanh toán:
+                        <b class="ms-1"
+                           th:text="${#numbers.formatDecimal(invoice.totalAmount,0,'POINT',0,'POINT')} + ' đ'">0 đ</b>
+                        <span class="ms-3">Phí vận chuyển:</span>
+                        <b class="ms-1"
+                           th:text="${#numbers.formatDecimal(invoice.shippingFee,0,'POINT',0,'POINT')} + ' đ'">0 đ</b>
+                        <span class="ms-3">Loại đơn:</span>
+                        <span th:text="${invoice.orderType}">offline</span>
+                    </div>
+                </div>
+
+                <!-- CARD: Sản phẩm -->
+                <div class="card mb-3">
+                    <div class="card-header fw-bold">Sản phẩm</div>
+
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th>Mã Sản phẩm</th>
+                                <th>Tên Sản Phẩm</th>
+                                <th>Size</th>
+                                <th>Màu</th>
+
+                                <th>Khuyến mãi</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-center">SL</th>
+                                <th class="text-end">Thành tiền</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="d : ${invoice.details}">
+                                <!-- Tên / mã / thuộc tính sản phẩm -->
+                                <td th:text="${d.productDetail.product.code}">SP001</td>
+                                <td>
+                                    <div class="fw-semibold"
+                                         th:text="${d.productDetail.product.name}">Áo thun</div>
+                                </td>
+
+                                <td th:text="${d.productDetail.size.name}">M</td>
+                                <td th:text="${d.productDetail.color.name}">Đen</td>
+
+                                <!-- VOUCHER (gắn với hóa đơn, giống Admin) -->
+
+
+                                <!-- KHUYẾN MÃI (gắn với Product / ProductDetail, giống Admin) -->
+                                <td>
+                                    <div th:if="${promotionInfoMap != null and promotionInfoMap.containsKey(d.productDetail.id)}"
+                                         th:with="promo=${promotionInfoMap.get(d.productDetail.id)},
+                                        disc=${promotionDiscountMap != null and promotionDiscountMap.containsKey(d.productDetail.id)
+                                                ? promotionDiscountMap.get(d.productDetail.id) : 0}">
+                                        <div class="fw-semibold" th:text="${promo.code}">KM001</div>
+
+                                        <div class="text-muted small">
+                                            Giảm:
+                                            <b th:text="${#numbers.formatDecimal(disc,0,'POINT',0,'POINT')} + ' đ'">0 đ</b>
+                                        </div>
+                                    </div>
+
+                                    <span th:unless="${promotionInfoMap != null and promotionInfoMap.containsKey(d.productDetail.id)}"
+                                          class="text-muted small">
+                                        Không KM
+                                      </span>
+                                </td>
+
+
+                                <!-- ĐƠN GIÁ / SL / THÀNH TIỀN -->
+                                <td class="text-end"
+                                    th:text="${#numbers.formatDecimal(d.unitPrice,0,'POINT',0,'POINT')} + ' đ'">
+                                    0 đ
+                                </td>
+
+                                <td class="text-center" th:text="${d.quantity}">1</td>
+
+                                <td class="text-end"
+                                    th:text="${#numbers.formatDecimal(d.lineTotal,0,'POINT',0,'POINT')} + ' đ'">
+                                    0 đ
+                                </td>
+                            </tr>
+
+                            <tr th:if="${#lists.isEmpty(invoice.details)}">
+                                <!-- 9 cột tương ứng header -->
+                                <td colspan="9" class="text-center text-muted py-4">
+                                    Không có dòng sản phẩm.
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+
+                    <!-- Tổng kết -->
+                    <div class="card-footer">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div>
+                                    Tổng số lượng:
+                                    <b th:text="${#aggregates.sum(invoice.details.![quantity])}">0</b>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex flex-column align-items-end">
+                                    <div>
+                                        Tạm tính:
+                                        <b th:text="${#numbers.formatDecimal(invoice.lineTotal,0,'POINT',0,'POINT')} + ' đ'">
+                                            0 đ
+                                        </b>
+                                    </div>
+                                    <div>
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <span>Voucher:</span>
+
+                                            <span class="badge rounded-pill bg-light text-dark border"
+                                                  th:text="${voucher != null ? voucher.code : 'Không sử dụng'}">
+                                              Không sử dụng
+                                            </span>
+                                        </div>
+
+                                        <!-- loại voucher -->
+                                        <div class="text-muted small mt-1" th:if="${voucher != null && voucher.type != null}">
+                                            <i class="bi bi-tag-fill me-1"></i>
+                                            <span th:if="${voucher.type.name() == 'percentage'}">Giảm theo %</span>
+                                            <span th:if="${voucher.type.name() == 'fixed_amount'}">Giảm tiền</span>
+                                            <span th:if="${voucher.type.name() == 'freeship'}">Miễn phí vận chuyển</span>
+                                        </div>
+
+                                        <!-- TIỀN GIẢM -->
+                                        <div class="text-muted small mt-1" th:if="${voucher != null}">
+                                            Giảm:
+                                            <b th:text="${#numbers.formatDecimal(voucherDiscount != null ? voucherDiscount : 0,0,'POINT',0,'POINT')} + ' đ'">0 đ</b>
+                                        </div>
+
+                                        <!-- nếu voucher freeship thì tiền giảm nằm ở shippingDiscount -->
+                                        <div class="text-muted small mt-1" th:if="${shippingDiscount != null && shippingDiscount.signum() > 0}">
+                                            Freeship:
+                                            <b th:text="${#numbers.formatDecimal(shippingDiscount,0,'POINT',0,'POINT')} + ' đ'">0 đ</b>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        Phí vận chuyển:
+                                        <b th:text="${#numbers.formatDecimal(invoice.shippingFee,0,'POINT',0,'POINT')} + ' đ'">
+                                            0 đ
+                                        </b>
+                                    </div>
+                                    <div class="mt-1">
+                                        Thành tiền:
+                                        <span class="fw-bold"
+                                              th:text="${#numbers.formatDecimal(invoice.totalAmount,0,'POINT',0,'POINT')} + ' đ'">
+                                            0 đ
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div> <!-- /card sản phẩm -->
+
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Chi tiết chăm sóc khách hàng · META SHOP</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}"/>
+
+    <style>
+        :root {
+            --bg: #f6f7fb;
+            --card: #ffffff;
+            --muted: #6c757d;
+            --radius: 14px;
+            --shadow: 0 10px 30px rgba(18,38,63,.06);
+        }
+
+        body { background: var(--bg); }
+
+        .card-custom {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 18px 22px;
+        }
+
+        .message-box {
+            max-height: 420px;
+            overflow-y: auto;
+            padding: 15px;
+            border-radius: 12px;
+            background: #f0f2f5;
+        }
+
+        .msg-user, .msg-emp {
+            display: inline-block;
+            padding: 10px 14px;
+            border-radius: 12px;
+            max-width: 80%;
+            margin-bottom: 10px;
+        }
+
+        .msg-user {
+            background: #d1e7ff;
+            color: #084298;
+        }
+
+        .msg-emp {
+            background: #e2ffe8;
+            color: #0f5132;
+            margin-left: auto;
+            display: block;
+            text-align: left;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container-fluid g-0">
+    <div class="row g-0">
+
+        <!-- SIDEBAR -->
+        <div th:replace="~{Layout/employeesidebar :: employeesidebar(${fullName})}"></div>
+
+        <!-- MAIN -->
+        <main class="col-12 col-md-9 ms-auto px-4">
+            <header th:replace="~{Layout/dashheader :: dashheader(${fullName})}"></header>
+
+            <div class="mt-3">
+
+                <!-- Breadcrumb -->
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb bg-white p-3 rounded shadow-sm">
+                        <li class="breadcrumb-item">
+                            <a href="/employee/customer-care" class="text-decoration-none">Chăm sóc khách hàng</a>
+                        </li>
+                        <li class="breadcrumb-item active">Chi tiết</li>
+                    </ol>
+                </nav>
+
+                <!-- MAIN CONTENT -->
+                <div class="row mt-3">
+
+                    <!-- LEFT: THÔNG TIN KHÁCH HÀNG -->
+                    <div class="col-md-4">
+                        <div class="card-custom">
+
+                            <h5 class="fw-bold mb-3">
+                                <i class="bi bi-person-lines-fill me-2"></i>Thông tin khách hàng
+                            </h5>
+
+                            <div class="mb-2">
+                                <span class="text-muted">Tên khách hàng:</span><br>
+                                <span th:text="${contact.customer.name}" class="fw-semibold"></span>
+                            </div>
+
+                            <div class="mb-2">
+                                <span class="text-muted">Số điện thoại:</span><br>
+                                <span th:text="${contact.customer.phone}"></span>
+                            </div>
+
+                            <div class="mb-2">
+                                <span class="text-muted">Email:</span><br>
+                                <span th:text="${contact.customer.email}"></span>
+                            </div>
+
+                            <hr>
+
+                            <div class="mb-2">
+                                <span class="text-muted">Ngày tạo:</span><br>
+                                <span th:text="${#temporals.format(contact.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></span>
+                            </div>
+
+                            <div class="mb-2">
+                                <span class="text-muted">Ngày cập nhật:</span><br>
+                                <span th:text="${#temporals.format(contact.updatedAt, 'dd/MM/yyyy HH:mm:ss')}"></span>
+                            </div>
+
+                            <hr>
+
+                            <h6 class="text-muted">Trạng thái</h6>
+                            <!-- ✅ Trạng thái giữ đơn giản để không lệch enum -->
+                            <span class="badge bg-secondary px-3 py-2 fs-6"
+                                  th:text="${contact.status}">
+                            </span>
+
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: KHUNG CHAT -->
+                    <div class="col-md-8">
+                        <div class="card-custom">
+
+                            <h5 class="fw-bold mb-3">
+                                <i class="bi bi-chat-dots-fill me-2"></i>Nội dung trao đổi
+                            </h5>
+
+                            <!-- KHUNG CHAT -->
+                            <div class="message-box mb-3" id="chatBox">
+
+                                <!-- ✅ LUÔN HIỂN THỊ TIN KHÁCH GỐC (Contact.message) -->
+                                <div class="msg-user">
+                                    <span th:text="${contact.message}"></span>
+                                    <div>
+                                        <small class="text-muted"
+                                               th:text="${#temporals.format(contact.createdAt,'dd/MM/yyyy HH:mm')}"></small>
+                                    </div>
+                                </div>
+
+                                <!-- ✅ HIỂN THỊ DANH SÁCH MESSAGES (ContactMessage) -->
+                                <div th:if="${messages != null and !#lists.isEmpty(messages)}"
+                                     th:each="m : ${messages}">
+
+                                    <!-- CUSTOMER message (nếu sau này có lưu khách vào ContactMessage) -->
+                                    <div th:if="${m.type.name() == 'CUSTOMER'}" class="msg-user">
+                                        <span th:text="${m.content}"></span>
+                                        <div>
+                                            <small class="text-muted"
+                                                   th:text="${#temporals.format(m.createdAt,'dd/MM/yyyy HH:mm')}"></small>
+                                        </div>
+                                    </div>
+
+                                    <!-- STAFF/EMPLOYEE/ADMIN message -->
+                                    <div th:if="${m.type.name() != 'CUSTOMER'}" class="msg-emp">
+                                        <span th:text="${m.content}"></span>
+                                        <div>
+                                            <small class="text-muted"
+                                                   th:text="${#temporals.format(m.createdAt,'dd/MM/yyyy HH:mm')}"></small>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <!-- ✅ FALLBACK: nếu chưa có ContactMessage thì vẫn hiện phản hồi cũ -->
+                                <div th:if="${messages == null or #lists.isEmpty(messages)}">
+                                    <div th:if="${contact.response != null}" class="msg-emp">
+                                        <span th:text="${contact.response}"></span>
+                                        <div>
+                                            <small class="text-muted"
+                                                   th:text="${#temporals.format(contact.updatedAt,'dd/MM/yyyy HH:mm')}"></small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+
+
+                            <!-- FORM TRẢ LỜI -->
+                            <form th:action="@{'/employee/customer-care/reply/' + ${contact.id}}" method="post">
+                                <div class="form-floating mb-3">
+                                    <textarea class="form-control" name="reply" id="reply" style="height: 110px"
+                                              placeholder="Nhập phản hồi..."></textarea>
+                                    <label for="reply">Nhập phản hồi...</label>
+                                </div>
+
+                                <button class="btn btn-primary px-4">
+                                    <i class="bi bi-send-fill me-1"></i>Gửi phản hồi
+                                </button>
+
+                                <a href="/employee/customer-care" class="btn btn-outline-secondary ms-2 px-4">
+                                    Quay lại
+                                </a>
+                            </form>
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<!-- auto scroll xuống cuối -->
+<script>
+    window.addEventListener("load", function () {
+        const box = document.getElementById("chatBox");
+        if (box) box.scrollTop = box.scrollHeight;
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thông tin nhân viên - META SHOP POS</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans', sans-serif;
+            background-color: #ffffff;
+            color: #000000;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1050;
+        }
+
+        .profile-modal {
+            background-color: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        .modal-header {
+            padding: 24px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #000;
+            margin: 0;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #6b7280;
+            line-height: 1;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .close-btn:hover {
+            background-color: #f3f4f6;
+            color: #000;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .profile-avatar {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .avatar-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0 auto 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .avatar-circle img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .avatar-circle i {
+            font-size: 48px;
+            color: white;
+        }
+
+        .profile-name {
+            font-size: 24px;
+            font-weight: 600;
+            color: #000;
+            margin-bottom: 4px;
+        }
+
+        .profile-role {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 12px;
+        }
+
+        .profile-code {
+            font-size: 14px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .info-section {
+            margin-top: 24px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 16px 0;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background-color: #f3f4f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 16px;
+            flex-shrink: 0;
+        }
+
+        .info-icon i {
+            font-size: 20px;
+            color: #6b7280;
+        }
+
+        .info-content {
+            flex: 1;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .info-value {
+            font-size: 15px;
+            color: #000;
+            font-weight: 500;
+        }
+
+        .stats-section {
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 16px;
+            background-color: #f9fafb;
+            border-radius: 12px;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: 700;
+            color: #000;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        .action-button {
+            width: 100%;
+            padding: 14px;
+            background-color: #000;
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            margin-top: 24px;
+        }
+
+        .action-button:hover {
+            background-color: #1f2937;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .action-button i {
+            font-size: 18px;
+        }
+
+        @media (max-width: 768px) {
+            .profile-modal {
+                width: 95%;
+                max-height: 95vh;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="modal-overlay">
+        <div class="profile-modal">
+            <div class="modal-header">
+                <h3>Thông tin nhân viên</h3>
+                <button class="close-btn" onclick="window.location.href='/pos'">&times;</button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Avatar và thông tin cơ bản -->
+                <div class="profile-avatar">
+                    <div class="avatar-circle">
+                        <i class="bi bi-person-fill"></i>
+                    </div>
+                    <div class="profile-name" th:text="${currentUser != null ? currentUser.fullName : 'Nhân viên'}">
+                        Nguyễn Văn Nam
+                    </div>
+                    <div class="profile-role" th:text="${currentUser != null ? currentUser.role : 'Nhân viên bán hàng'}">
+                        Nhân viên bán hàng
+                    </div>
+                    <div class="profile-code">
+                        Mã NV: <span th:text="${currentUser != null ? 'NV' + currentUser.userId : 'NV001'}">NV001</span>
+                    </div>
+                </div>
+
+                <!-- Thông tin chi tiết -->
+                <div class="info-section">
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="bi bi-envelope"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Email</div>
+                            <div class="info-value" th:text="${currentUser != null ? currentUser.email : 'Chưa cập nhật'}">
+                                namnv@posstore.com
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="bi bi-telephone"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Số điện thoại</div>
+                            <div class="info-value" th:text="${currentUser != null ? (currentUser.phoneNumber ?: 'Chưa cập nhật') : 'Chưa cập nhật'}">
+                                0987654321
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="bi bi-calendar-check"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Ngày vào làm</div>
+                            <div class="info-value" th:text="${currentUser != null ? #temporals.format(currentUser.createdAt, 'dd/MM/yyyy') : 'Chưa cập nhật'}">
+                                15/03/2023
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="bi bi-clock"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Ca làm việc</div>
+                            <div class="info-value">
+                                Ca sáng (8:00 - 17:00)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thống kê -->
+                <div class="stats-section">
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-number" id="totalOrders" th:text="${stats != null ? (stats.totalOrders ?: 0) : 0}">0</div>
+                            <div class="stat-label">Hóa đơn hôm nay</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" id="monthlyOrders" th:text="${stats != null ? (stats.monthlyOrders ?: 0) : 0}">0</div>
+                            <div class="stat-label">Hóa đơn tháng này</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" id="monthlyRevenue" th:text="${stats != null ? (stats.monthlyRevenue ?: '0đ') : '0đ'}">0đ</div>
+                            <div class="stat-label">Doanh thu tháng</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nút hành động -->
+                <button class="action-button" onclick="window.location.href='/pos'">
+                    <i class="bi bi-box-arrow-in-left"></i>
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Auto-refresh statistics every 5 seconds
+        function updateStatistics() {
+            fetch('/pos/api/staff-statistics')
+                .then(response => response.json())
+                .then(data => {
+                    // Update total orders today
+                    const totalOrdersEl = document.getElementById('totalOrders');
+                    if (totalOrdersEl && data.totalOrders !== undefined) {
+                        totalOrdersEl.textContent = data.totalOrders;
+                    }
+                    
+                    // Update monthly orders
+                    const monthlyOrdersEl = document.getElementById('monthlyOrders');
+                    if (monthlyOrdersEl && data.monthlyOrders !== undefined) {
+                        monthlyOrdersEl.textContent = data.monthlyOrders;
+                    }
+                    
+                    // Update monthly revenue
+                    const monthlyRevenueEl = document.getElementById('monthlyRevenue');
+                    if (monthlyRevenueEl && data.monthlyRevenue) {
+                        monthlyRevenueEl.textContent = data.monthlyRevenue;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error updating statistics:', error);
+                });
+        }
+
+        // Update stats every 5 seconds
+        setInterval(updateStatistics, 5000);
+        
+        // Initial update after 2 seconds
+        setTimeout(updateStatistics, 2000);
+    </script>
+</body>
+</html>

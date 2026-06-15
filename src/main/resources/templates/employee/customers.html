@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản Lý Khách Hàng - META SHOP</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+
+<body>
+<div class="container-fluid g-0">
+    <div class="row g-0">
+
+        <!-- SIDEBAR -->
+        <div th:replace="~{Layout/employeesidebar :: employeesidebar(${fullName})}"></div>
+
+        <!-- MAIN CONTENT -->
+        <main class="col-12 col-md-9 ms-auto px-4">
+            <header th:replace="~{Layout/dashheader :: dashheader(${fullName})}"></header>
+
+            <div class="p-4">
+                <h3 class="fw-bold mb-3">Quản lý khách hàng</h3>
+                <form class="row g-2 mb-3" method="get">
+                    <!-- SỐ ĐIỆN THOẠI -->
+                    <div class="col-md-3">
+                        <label class="form-label">Tìm kiếm khách hàng theo Số điện thoại</label>
+                        <input type="text" class="form-control" name="phone"
+                               placeholder="Nhập SĐT khách..."
+                               th:value="${phone}">
+                    </div>
+                    <!-- NÚT TÌM + XÓA LỌC -->
+                    <div class="col-md-2 d-grid">
+                        <label class="form-label invisible">Tìm</label>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary w-50" type="submit">
+                                <i class="bi bi-search"></i> Tìm
+                            </button>
+                            <a class="btn btn-outline-secondary"
+                               th:href="@{/employee/customers}">
+                                Xóa lọc
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- các filter khác: gender, status, nút Lọc / Xóa lọc ... -->
+                </form>
+
+                <!-- TABLE -->
+                <div class="table-responsive bg-white p-3 rounded shadow-sm">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Họ tên</th>
+                            <th>Email</th>
+                            <th>SĐT</th>
+                            <th>Địa chỉ</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        <tr th:each="c : ${customers}">
+                            <td th:text="${c.id}"></td>
+                            <td th:text="${c.name}"></td>
+                            <td th:text="${c.email}"></td>
+                            <td th:text="${c.phone}"></td>
+
+                            <td>
+        <span th:if="${c.addresses != null && !c.addresses.isEmpty()}"
+              th:text="${c.addresses.get(0).street + ', ' +
+                         c.addresses.get(0).ward + ', ' +
+                         c.addresses.get(0).district + ', ' +
+                         c.addresses.get(0).city}">
+        </span>
+                                <span th:if="${c.addresses == null || c.addresses.isEmpty()}">-</span>
+                            </td>
+
+                            <td class="text-center">
+                                <button class="btn btn-primary btn-sm"
+                                        th:onclick="'viewCustomer(' + ${c.id} + ')'">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+
+                                <button class="btn btn-warning btn-sm"
+                                        th:onclick="'editAddress(' + ${c.id} + ')'">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        </tbody>
+
+
+                    </table>
+                </div>
+            </div>
+
+            <!-- 🟦 MODAL XEM CHI TIẾT -->
+            <!-- MODAL XEM CHI TIẾT KHÁCH HÀNG -->
+            <div class="modal fade" id="customerModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+
+                        <div class="modal-header">
+                            <h5 class="modal-title">Thông tin khách hàng</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <div class="modal-body">
+
+                            <p><strong>Họ tên:</strong>
+                                <span id="detailName">--</span>
+                            </p>
+
+                            <p><strong>Mã KH:</strong>
+                                <span id="detailId">--</span>
+                            </p>
+
+                            <p><strong>Email:</strong>
+                                <span id="detailEmail">--</span>
+                            </p>
+
+                            <p><strong>Số điện thoại:</strong>
+                                <span id="detailPhone">--</span>
+                            </p>
+
+                            <p><strong>Địa chỉ:</strong>
+                                <span id="detailAddress">--</span>
+                            </p>
+
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button"
+                                    class="btn btn-secondary"
+                                    data-bs-dismiss="modal">
+                                Đóng
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- 🟧 MODAL SỬA ĐỊA CHỈ -->
+            <!-- MODAL SỬA ĐỊA CHỈ -->
+            <div class="modal fade" id="addressModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+
+                        <div class="modal-header">
+                            <h5 class="modal-title">Cập nhật địa chỉ</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <div class="modal-body">
+
+                            <input type="hidden" id="addrCustomerId" name="customerId">
+
+                            <p><strong>Khách hàng:</strong>
+                                <span id="addrCustomerName">--</span>
+                            </p>
+
+                            <div class="mb-3">
+                                <label>Thành phố</label>
+                                <input type="text" class="form-control" id="addrCity">
+                            </div>
+
+                            <div class="mb-3">
+                                <label>Quận / Huyện</label>
+                                <input type="text" class="form-control" id="addrDistrict">
+                            </div>
+
+                            <div class="mb-3">
+                                <label>Phường / Xã</label>
+                                <input type="text" class="form-control" id="addrWard">
+                            </div>
+
+                            <div class="mb-3">
+                                <label>Đường</label>
+                                <input type="text" class="form-control" id="addrStreet">
+                            </div>
+                            <div class="mb-3">
+                                <label>Số điện thoại</label>
+                                <input type="text" class="form-control" id="addrPhone">
+                            </div>
+
+
+                        </div>
+
+                        <div class="modal-footer">
+                            <button class="btn btn-primary" onclick="updateCustomer()">Lưu thay đổi</button>
+
+                            <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+
+        </main>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/employee-customer.js}"></script>
+
+
+</body>
+</html>

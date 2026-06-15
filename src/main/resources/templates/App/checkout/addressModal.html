@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+<div th:fragment="addressModal" class="modal fade" id="addressModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-geo-alt me-2"></i>Chọn địa chỉ giao hàng</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form th:action="@{/payment/select-address}" method="post">
+                <input type="hidden" th:if="${_csrf != null}"
+                       th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                <div class="modal-body">
+                    <div th:if="${#lists.isEmpty(Addresses)}" class="text-secondary">
+                        Bạn chưa có địa chỉ nào.
+                    </div>
+
+                    <div class="list-group" th:if="${!#lists.isEmpty(Addresses)}">
+                        <label class="list-group-item d-flex align-items-start"
+                               th:each="a : ${Addresses}" th:for="${'addr_' + a.addressId}">
+                            <div class="me-3 flex-grow-1">
+                                <div class="fw-semibold" th:text="${a.name ?: 'Người nhận'}"></div>
+                                <div class="small text-secondary" th:text="${a.phone ?: ''}"></div>
+                                <div th:text="${a.street + ', ' + a.ward + ', ' + a.district + ', ' + a.city}"></div>
+                                <span class="badge text-bg-light mt-1" th:if="${a.isDefault}">Mặc định</span>
+                            </div>
+
+                            <input class="form-check-input ms-auto" type="radio" name="addressId"
+                                   th:id="${'addr_' + a.Addresses}" th:value="${a.Addresses}"
+                                   th:checked="${selectedAddressId != null ? a.Addresses == selectedAddressId : a.isDefault}">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">Áp dụng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

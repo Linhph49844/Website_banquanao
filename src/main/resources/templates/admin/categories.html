@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý danh mục</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Global improvements */
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        
+        /* Page title */
+        h4 {
+            font-weight: 700;
+            color: #2d3748;
+            position: relative;
+            padding-bottom: 0.75rem;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        h4::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+        
+        /* Card enhancements */
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.6s ease-out;
+            animation-delay: 0.2s;
+            animation-fill-mode: both;
+            overflow: hidden;
+        }
+        .card:hover {
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+            transform: translateY(-2px);
+        }
+        
+        /* Table enhancements */
+        .table {
+            margin-bottom: 0;
+        }
+        .table thead,
+        .table thead.table-light {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        }
+        .table thead th,
+        .table thead.table-light th {
+            color: #ffffff !important;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            padding: 1rem;
+            border: none;
+            background: transparent !important;
+        }
+        .table tbody tr {
+            transition: all 0.2s ease;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .table tbody tr:hover {
+            background: linear-gradient(135deg, #f8f9fa 0%, #f0f4ff 100%);
+            transform: scale(1.01);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+        .table tbody td {
+            padding: 1rem;
+            vertical-align: middle;
+            color: #374151;
+            font-weight: 500;
+        }
+        
+        /* Buttons */
+        .btn {
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            color: white;
+            box-shadow: 0 4px 12px rgba(245, 87, 108, 0.3);
+        }
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
+            color: white;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(67, 233, 123, 0.3);
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(67, 233, 123, 0.4);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(250, 112, 154, 0.3);
+        }
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(250, 112, 154, 0.4);
+        }
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.3);
+        }
+        .btn-info:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4);
+        }
+        
+        /* Form controls */
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+            padding: 0.75rem 1rem;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+            transform: translateY(-1px);
+        }
+        
+        /* Pagination */
+        .pagination .page-link {
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            margin: 0 2px;
+            transition: all 0.3s ease;
+        }
+        .pagination .page-link:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+        .pagination .page-item.active .page-link {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #5568d3 0%, #63468a 100%);
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row g-0">
+        <div th:replace="Layout/dashsitebar :: dashsitebar(${fullName})"></div>
+
+        <main class="col-12 col-md-9">
+            <div th:replace="Layout/dashheader :: dashheader(fullName=${fullName})"></div>
+
+            <div class="p-3">
+                <h4 class="mb-3">Quản lý danh mục sản phẩm</h4>
+
+                <!-- Filter bar like other pages -->
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="fw-semibold">Chọn danh mục:</div>
+                    <select id="categoryFilter" class="form-select" style="max-width: 320px;">
+                        <option value="">-- Chọn danh mục --</option>
+                    </select>
+                    <button id="btnClearFilter" class="btn btn-light border"><i class="bi bi-x-lg me-1"></i>Xóa lọc</button>
+                    <div class="ms-auto">
+                        <button id="btnAddCategory" class="btn btn-warning text-white fw-semibold">
+                            <i class="bi bi-plus-lg me-1"></i> Thêm danh mục
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 60px;">STT</th>
+                                        <th style="width: 120px;">Mã sản phẩm</th>
+                                        <th>Tên sản phẩm</th>
+                                        <th style="width: 200px;">Danh mục</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="categoryBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <nav aria-label="Page navigation" class="mt-3">
+                    <ul class="pagination justify-content-center" id="categoryPagination">
+                    </ul>
+                </nav>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="categoryModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="categoryModalLabel">Thêm danh mục</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Tên danh mục</label>
+          <input id="categoryName" type="text" class="form-control" placeholder="Nhập tên danh mục">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button id="saveCategoryBtn" type="button" class="btn btn-primary">Lưu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal fade" id="confirmCreateModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Xác nhận</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="confirmMessage">Bạn chắc chắn muốn thêm danh mục:</div>
+        <div class="fw-semibold mt-1" id="confirmCategoryName"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="button" id="confirmCreateBtn" class="btn btn-warning text-white">Lưu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Render category table with products detail
+  async function fetchCategories(){
+    try {
+      console.log('Fetching categories...');
+      const res = await fetch('/admin/categories/api');
+      console.log('Fetch categories response status:', res.status);
+      if (!res.ok) {
+        throw new Error('Failed to fetch categories');
+      }
+      const data = await res.json();
+      console.log('Fetched categories:', data);
+      return data;
+    } catch (e) {
+      console.error('Error fetching categories:', e);
+      return [];
+    }
+  }
+  
+  async function fetchProductsDetail(){
+    try {
+      console.log('Fetching products detail...');
+      const res = await fetch('/admin/products-detail');
+      console.log('Fetch products detail response status:', res.status);
+      if (!res.ok) {
+        throw new Error('Failed to fetch products detail');
+      }
+      const data = await res.json();
+      console.log('Fetched products detail:', data);
+      return data;
+    } catch (e) {
+      console.error('Error fetching products detail:', e);
+      return [];
+    }
+  }
+  
+  let allCategories = [];
+  let allProductsDetail = [];
+  let confirmContext = null; // {action: 'create'|'update', handled: boolean}
+  let currentPage = 1;
+  const itemsPerPage = 10;
+
+  // Notification (top-right)
+  function notify(type, message){
+    // type: 'success' | 'error' | 'warning'
+    let stack = document.getElementById('toastStack');
+    if(!stack){
+      stack = document.createElement('div');
+      stack.id = 'toastStack';
+      stack.style.position = 'fixed';
+      stack.style.top = '16px';
+      stack.style.right = '16px';
+      stack.style.zIndex = '2000';
+      stack.style.display = 'flex';
+      stack.style.flexDirection = 'column';
+      stack.style.gap = '10px';
+      document.body.appendChild(stack);
+    }
+    const card = document.createElement('div');
+    card.style.minWidth = '280px';
+    card.style.maxWidth = '380px';
+    card.style.borderRadius = '10px';
+    card.style.boxShadow = '0 6px 20px rgba(0,0,0,0.08)';
+    card.style.padding = '10px 14px';
+    card.style.display = 'flex';
+    card.style.alignItems = 'center';
+    card.style.justifyContent = 'space-between';
+    card.style.color = '#111827';
+    card.style.background = '#ffffff';
+    card.style.animation = 'slideInRight 0.3s ease-out';
+    const left = document.createElement('div');
+    left.style.display = 'flex';
+    left.style.alignItems = 'center';
+    const icon = document.createElement('span');
+    icon.style.display = 'inline-flex';
+    icon.style.width = '28px';
+    icon.style.height = '28px';
+    icon.style.borderRadius = '50%';
+    icon.style.alignItems = 'center';
+    icon.style.justifyContent = 'center';
+    icon.style.marginRight = '8px';
+    if(type === 'success'){ icon.textContent = '✓'; icon.style.background = '#DCFCE7'; icon.style.color = '#166534'; }
+    else if(type === 'warning'){ icon.textContent = '!'; icon.style.background = '#FEF9C3'; icon.style.color = '#854D0E'; }
+    else if(type === 'info'){ icon.textContent = 'i'; icon.style.background = '#DBEAFE'; icon.style.color = '#1E40AF'; }
+    else { icon.textContent = '!'; icon.style.background = '#FEE2E2'; icon.style.color = '#991B1B'; }
+    const msg = document.createElement('div');
+    msg.textContent = message;
+    left.appendChild(icon); left.appendChild(msg);
+    const close = document.createElement('button');
+    close.textContent = '×';
+    close.style.background = 'transparent';
+    close.style.border = 'none';
+    close.style.fontSize = '20px';
+    close.style.lineHeight = '1';
+    close.style.color = '#6B7280';
+    close.onclick = function(){ 
+      card.style.animation = 'slideOutRight 0.3s ease-in';
+      setTimeout(function(){ if(card.parentNode){ stack.removeChild(card); } }, 300);
+    };
+    card.appendChild(left); card.appendChild(close);
+    stack.appendChild(card);
+    // Auto remove after timeout: Success/Warning/Error: 3 seconds, Info: 4 seconds
+    const timeout = type === 'info' ? 4000 : 3000;
+    setTimeout(function(){ 
+      if(card.parentNode){ 
+        card.style.animation = 'slideOutRight 0.3s ease-in';
+        setTimeout(function(){ if(card.parentNode){ stack.removeChild(card); } }, 300);
+      } 
+    }, timeout);
+  }
+  
+  // Add CSS animations
+  if(!document.getElementById('toastAnimations')){
+    const style = document.createElement('style');
+    style.id = 'toastAnimations';
+    style.textContent = `
+      @keyframes slideInRight {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      @keyframes slideOutRight {
+        from {
+          transform: translateX(0);
+          opacity: 1;
+        }
+        to {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  async function renderCategories(){
+    const body = document.getElementById('categoryBody');
+    const select = document.getElementById('categoryFilter');
+    const selectedId = select.value;
+    
+    console.log('Rendering categories with data:', allProductsDetail);
+    console.log('All products detail length:', allProductsDetail.length);
+    
+    // Hiển thị danh sách sản phẩm detail với danh mục
+    let data = allProductsDetail;
+    
+    // Lọc theo danh mục nếu được chọn
+    if (selectedId) {
+      const selectedCategory = allCategories.find(c => String(c.id) === String(selectedId));
+      if (selectedCategory) {
+        data = allProductsDetail.filter(function(productDetail){
+          return productDetail.category_name === selectedCategory.name;
+        });
+      }
+    }
+    
+    // Group products by code and name
+    const groupedProducts = {};
+    data.forEach(function(pd){
+      const productCode = pd.products_code || '';
+      const productName = pd.products_name || '';
+      const key = productCode + '|' + productName;
+      
+      if (!groupedProducts[key]){
+        groupedProducts[key] = {
+          code: productCode,
+          name: productName,
+          categories: []
+        };
+      }
+      
+      // Only add unique categories
+      if (pd.category_name && !groupedProducts[key].categories.includes(pd.category_name)){
+        groupedProducts[key].categories.push(pd.category_name);
+      }
+    });
+    
+    // Convert grouped products to array and sort by code
+    const groupedArray = Object.values(groupedProducts).sort((a, b) => a.code.localeCompare(b.code));
+    
+    if (groupedArray.length === 0) {
+      body.innerHTML = '<tr><td colspan="4" class="text-center py-4">' +
+                      '<i class="bi bi-inbox display-4 text-muted"></i>' +
+                      '<p class="mt-2 text-muted">Không có dữ liệu sản phẩm</p>' +
+                      '<p class="text-muted small">Kiểm tra console để xem chi tiết lỗi</p>' +
+                      '</td></tr>';
+      document.getElementById('categoryPagination').innerHTML = '';
+      return;
+    }
+    
+    // Tính toán phân trang
+    const totalPages = Math.ceil(groupedArray.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const paginatedData = groupedArray.slice(startIndex, endIndex);
+    
+    body.innerHTML = paginatedData.map(function(product, idx){
+      const productCode = product.code;
+      const productName = product.name;
+      const categories = product.categories;
+      
+      // Display categories as badges
+      let categoryDisplay = '';
+      if (categories.length === 0) {
+        categoryDisplay = '<span class="text-muted">Chưa có danh mục</span>';
+      } else if (categories.length === 1) {
+        categoryDisplay = '<span class="badge bg-info">' + categories[0] + '</span>';
+      } else {
+        categoryDisplay = categories.map(cat => '<span class="badge bg-info me-1">' + cat + '</span>').join('');
+      }
+      
+      return '<tr>'+
+             '<td>'+ (startIndex + idx + 1) +'</td>'+
+             '<td><small><strong>'+ productCode +'</strong></small></td>'+
+             '<td><small>'+ productName + '</small></td>'+
+             '<td>'+ categoryDisplay +'</td>'+
+             '</tr>';
+    }).join('');
+    
+    // Render pagination
+    renderPagination('categoryPagination', totalPages, currentPage);
+  }
+
+  async function initFilters(){
+    allCategories = await fetchCategories();
+    allProductsDetail = await fetchProductsDetail();
+    const select = document.getElementById('categoryFilter');
+    select.innerHTML = '<option value="">-- Chọn danh mục --</option>' + allCategories.map(function(c){
+      return '<option value="'+ c.id +'">'+ c.name +'</option>';
+    }).join('');
+  }
+
+  // Function to render pagination
+  function renderPagination(containerId, totalPages, currentPage) {
+    const container = document.getElementById(containerId);
+    if (totalPages <= 1) {
+      container.innerHTML = '';
+      return;
+    }
+    
+    let paginationHTML = '';
+    
+    // Previous button
+    if (currentPage > 1) {
+      paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${currentPage - 1})">Trước</a></li>`;
+    } else {
+      paginationHTML += `<li class="page-item disabled"><span class="page-link">Trước</span></li>`;
+    }
+    
+    // Page numbers
+    const startPage = Math.max(1, currentPage - 2);
+    const endPage = Math.min(totalPages, currentPage + 2);
+    
+    if (startPage > 1) {
+      paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(1)">1</a></li>`;
+      if (startPage > 2) {
+        paginationHTML += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+      }
+    }
+    
+    for (let i = startPage; i <= endPage; i++) {
+      if (i === currentPage) {
+        paginationHTML += `<li class="page-item active"><span class="page-link">${i}</span></li>`;
+      } else {
+        paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${i})">${i}</a></li>`;
+      }
+    }
+    
+    if (endPage < totalPages) {
+      if (endPage < totalPages - 1) {
+        paginationHTML += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+      }
+      paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${totalPages})">${totalPages}</a></li>`;
+    }
+    
+    // Next button
+    if (currentPage < totalPages) {
+      paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${currentPage + 1})">Sau</a></li>`;
+    } else {
+      paginationHTML += `<li class="page-item disabled"><span class="page-link">Sau</span></li>`;
+    }
+    
+    container.innerHTML = paginationHTML;
+  }
+  
+  // Function to change page
+  function changePage(page) {
+    currentPage = page;
+    renderCategories();
+  }
+
+  async function initEventListeners(){
+    const select = document.getElementById('categoryFilter');
+    select.addEventListener('change', function(){
+      currentPage = 1; // Reset to first page when filtering
+      renderCategories();
+    });
+    document.getElementById('btnClearFilter').addEventListener('click', function(){
+      select.value = '';
+      currentPage = 1; // Reset to first page when clearing filter
+      renderCategories();
+    });
+  }
+
+  async function boot(){
+    try{
+      await initFilters();
+      await initEventListeners();
+      renderCategories();
+    }catch(e){
+      notify('error','Không tải được dữ liệu.');
+    }
+  }
+
+  // Check duplicate category name (case-insensitive, trimmed)
+  function categoryExistsByName(name){
+    const n = (name || '').trim().toLowerCase();
+    return allCategories.some(function(c){ return (c.name || '').trim().toLowerCase() === n; });
+  }
+
+  // Category CRUD operations
+  async function createCategory(name){
+    try{
+      console.log('Creating category:', name);
+      const res = await fetch('/admin/categories/api', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:name})});
+      console.log('Response status:', res.status);
+      if(!res.ok){ 
+        const errorText = await res.text();
+        console.error('Error response:', errorText);
+        throw new Error('create-failed'); 
+      }
+      notify('success','Thêm danh mục thành công.');
+      allCategories = await fetchCategories();
+      allProductsDetail = await fetchProductsDetail();
+      await initFilters(); // Cập nhật dropdown
+      await renderCategories();
+    }catch(e){
+      console.error('Create category error:', e);
+      notify('error','Thêm danh mục thất bại.');
+    }
+  }
+
+  async function updateCategory(id, name){
+    try{
+      const res = await fetch('/admin/categories/api/'+id, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:name})});
+      if(!res.ok){ throw new Error('update-failed'); }
+      notify('success','Cập nhật danh mục thành công.');
+      allCategories = await fetchCategories();
+      allProductsDetail = await fetchProductsDetail();
+      await initFilters(); // Cập nhật dropdown
+      await renderCategories();
+    }catch(e){
+      notify('error','Cập nhật danh mục thất bại.');
+    }
+  }
+
+  async function deleteCategory(id){
+    if(!confirm('Xóa danh mục này?')) return;
+    try{
+      const res = await fetch('/admin/categories/api/'+id, {method:'DELETE'});
+      if(!res.ok){ throw new Error('delete-failed'); }
+      notify('success','Xóa danh mục thành công.');
+      allCategories = await fetchCategories();
+      allProductsDetail = await fetchProductsDetail();
+      await initFilters(); // Cập nhật dropdown
+      await renderCategories();
+    }catch(e){
+      notify('error','Xóa danh mục thất bại.');
+    }
+  }
+
+  function editCategory(id, oldName){
+    document.getElementById('categoryModalLabel').textContent = 'Sửa danh mục';
+    document.getElementById('categoryName').value = oldName;
+    const modal = new bootstrap.Modal(document.getElementById('categoryModal'));
+    modal.show();
+    
+    // Clear any existing event listeners
+    const saveBtn = document.getElementById('saveCategoryBtn');
+    saveBtn.onclick = null;
+    
+    saveBtn.onclick = async function(){
+      const input = document.getElementById('categoryName');
+      const name = input.value.trim();
+      if(!name){
+        notify('warning','Vui lòng nhập tên danh mục.');
+        setTimeout(function(){ input.focus(); }, 0);
+        return;
+      }
+      // Allow same name as old; otherwise prevent duplicates
+      if (name !== (oldName || '')){
+        if(categoryExistsByName(name)){
+          modal.hide();
+          notify('warning','Đã có danh mục này.');
+          return;
+        }
+      }
+      await updateCategory(id, name);
+      modal.hide();
+    }
+  }
+
+  // Functions for product detail management
+  function editProductDetailCategory(productDetailId, productName, currentCategoryName, productCode){
+    // Tìm danh mục hiện tại
+    const currentCategory = allCategories.find(c => c.name === currentCategoryName);
+    
+    // Cập nhật modal để sửa danh mục sản phẩm
+    document.getElementById('categoryModalLabel').textContent = 'Sửa danh mục';
+    
+    // Thay thế toàn bộ nội dung modal body
+    const modalBody = document.querySelector('#categoryModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <div class="fw-semibold text-muted mb-1">Sản phẩm:</div>
+        <div class="text-dark">${productName}</div>
+      </div>
+      
+      <div class="mb-3">
+        <div class="fw-semibold text-muted mb-1">Mã sản phẩm:</div>
+        <div class="text-dark">${productCode}</div>
+      </div>
+      
+      <div class="mb-3">
+        <div class="fw-semibold text-muted mb-1">Danh mục hiện tại:</div>
+        <div class="text-dark">${currentCategoryName}</div>
+      </div>
+      
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Chọn danh mục mới:</label>
+        <select id="newCategorySelect" class="form-select">
+          <option value="">-- Chọn danh mục mới --</option>
+          ${allCategories.map(category => 
+            `<option value="${category.id}" ${category.name === currentCategoryName ? 'disabled' : ''}>
+              ${category.name} ${category.name === currentCategoryName ? '(danh mục hiện tại)' : ''}
+             </option>`
+          ).join('')}
+        </select>
+      </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('categoryModal'));
+    modal.show();
+    
+    // Clear any existing event listeners
+    const saveBtn = document.getElementById('saveCategoryBtn');
+    saveBtn.onclick = null;
+    
+    saveBtn.onclick = async function(){
+      const newCategorySelect = document.getElementById('newCategorySelect');
+      const selectedCategoryId = newCategorySelect.value;
+      
+      if(!selectedCategoryId){
+        notify('warning','Vui lòng chọn danh mục mới.');
+        return;
+      }
+      
+      const selectedCategory = allCategories.find(c => c.id == selectedCategoryId);
+      if(!selectedCategory){
+        notify('error','Danh mục không hợp lệ.');
+        return;
+      }
+      
+      // Đóng modal sửa danh mục
+      modal.hide();
+      
+      // Hiển thị modal xác nhận
+      document.getElementById('confirmMessage').textContent = 'Bạn chắc chắn muốn thay đổi danh mục sản phẩm:';
+      document.getElementById('confirmCategoryName').innerHTML = `
+        <div><strong>Sản phẩm:</strong> ${productName}</div>
+        <div><strong>Danh mục cũ:</strong> ${currentCategoryName}</div>
+        <div><strong>Danh mục mới:</strong> ${selectedCategory.name}</div>
+      `;
+      const cfmEl = document.getElementById('confirmCreateModal');
+      const cfm = new bootstrap.Modal(cfmEl);
+      confirmContext = {action:'update', handled:false, productDetailId: productDetailId, selectedCategoryId: selectedCategoryId};
+      cfm.show();
+      
+      // Clear any existing event listeners
+      const confirmBtn = document.getElementById('confirmCreateBtn');
+      confirmBtn.onclick = null;
+      
+      confirmBtn.onclick = async function(){
+        if(confirmContext) confirmContext.handled = true;
+        await updateProductDetailCategory(confirmContext.productDetailId, confirmContext.selectedCategoryId);
+        cfm.hide();
+      }
+    }
+  }
+
+  // Function to update product detail category
+  async function updateProductDetailCategory(productDetailId, newCategoryId){
+    try{
+      console.log('Updating product detail category:', productDetailId, newCategoryId);
+      const res = await fetch('/admin/update-product-category', {
+        method: 'POST', 
+        headers: {'Content-Type': 'application/json'}, 
+        body: JSON.stringify({
+          productDetailId: productDetailId,
+          newCategoryId: newCategoryId
+        })
+      });
+      
+      if(!res.ok){ 
+        const errorText = await res.text();
+        console.error('Error response:', errorText);
+        throw new Error('update-failed'); 
+      }
+      
+      notify('success','Cập nhật danh mục sản phẩm thành công.');
+      allProductsDetail = await fetchProductsDetail();
+      await renderCategories();
+    }catch(e){
+      console.error('Update product detail category error:', e);
+      notify('error','Cập nhật danh mục sản phẩm thất bại.');
+    }
+  }
+
+  document.getElementById('btnAddCategory').addEventListener('click', function(){
+    document.getElementById('categoryModalLabel').textContent = 'Thêm danh mục mới';
+    
+    // Đảm bảo modal body có nội dung gốc
+    const modalBody = document.querySelector('#categoryModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <label class="form-label">Tên danh mục</label>
+        <input id="categoryName" type="text" class="form-control" placeholder="Nhập tên danh mục">
+      </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('categoryModal'));
+    modal.show();
+    
+    // Clear any existing event listeners
+    const saveBtn = document.getElementById('saveCategoryBtn');
+    saveBtn.onclick = null;
+    
+    saveBtn.onclick = function(){
+      const input = document.getElementById('categoryName');
+      const name = input.value.trim();
+      if(!name){
+        notify('warning','Vui lòng nhập tên danh mục.');
+        setTimeout(function(){ input.focus(); }, 0);
+        return;
+      }
+      // Check for duplicates
+      if(categoryExistsByName(name)){
+        modal.hide();
+        notify('warning','Đã có danh mục này.');
+        return;
+      }
+      // Close input modal and open confirm modal
+      modal.hide();
+      document.getElementById('confirmMessage').textContent = 'Bạn chắc chắn muốn thêm danh mục:';
+      document.getElementById('confirmCategoryName').innerHTML = `<div><strong>${name}</strong></div>`;
+      const cfmEl = document.getElementById('confirmCreateModal');
+      const cfm = new bootstrap.Modal(cfmEl);
+      confirmContext = {action:'create', handled:false};
+      cfm.show();
+      
+      // Clear any existing event listeners
+      const confirmBtn = document.getElementById('confirmCreateBtn');
+      confirmBtn.onclick = null;
+      
+      confirmBtn.onclick = async function(){
+        if(confirmContext) confirmContext.handled = true;
+        await createCategory(name);
+        cfm.hide();
+      }
+    }
+  });
+
+  // When confirm modal is dismissed without confirming, show failure toast
+  (function(){
+    const cfmEl = document.getElementById('confirmCreateModal');
+    cfmEl.addEventListener('hidden.bs.modal', function(){
+      if (confirmContext && !confirmContext.handled){
+        if (confirmContext.action === 'create') {
+          notify('error', 'Thêm danh mục thất bại.');
+        } else if (confirmContext.action === 'update') {
+          notify('error', 'Cập nhật danh mục sản phẩm thất bại.');
+        }
+      }
+      confirmContext = null;
+    });
+  })();
+
+  // Reset modal when closed
+  document.getElementById('categoryModal').addEventListener('hidden.bs.modal', function(){
+    // Reset modal to add category mode
+    document.getElementById('categoryModalLabel').textContent = 'Thêm danh mục mới';
+    
+    // Khôi phục nội dung modal body gốc
+    const modalBody = document.querySelector('#categoryModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <label class="form-label">Tên danh mục</label>
+        <input id="categoryName" type="text" class="form-control" placeholder="Nhập tên danh mục">
+      </div>
+    `;
+  });
+
+  // initial
+  boot();
+</script>
+</body>
+</html>

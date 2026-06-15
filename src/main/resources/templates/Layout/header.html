@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Header</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+<header th:fragment="header">
+    <!-- DECORATIVE TOP BANNER -->
+    <div class="decorative-top-banner">
+        <div class="banner-content">
+            <div class="banner-particles">
+                <div class="particle"></div>
+                <div class="particle"></div>
+                <div class="particle"></div>
+                <div class="particle"></div>
+                <div class="particle"></div>
+            </div>
+            <div class="banner-text">
+                <span class="banner-icon"><i class="fas fa-sparkles"></i></span>
+                <span class="banner-message">Khám phá bộ sưu tập mới - Ưu đãi đặc biệt hôm nay</span>
+                <span class="banner-icon"><i class="fas fa-star"></i></span>
+            </div>
+            <div class="banner-decoration">
+                <div class="decoration-line"></div>
+                <div class="decoration-dot"></div>
+                <div class="decoration-dot"></div>
+                <div class="decoration-dot"></div>
+                <div class="decoration-line"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN HEADER -->
+    <div class="main-header">
+        <div class="header-content">
+            <nav class="main-nav">
+                <a th:href="@{/homePage}" class="nav-link">
+                    <i class="fas fa-home nav-icon"></i>
+                    <span>TRANG CHỦ</span>
+                </a>
+                <a th:href="@{/products}" class="nav-link">
+                    <i class="fas fa-tshirt nav-icon"></i>
+                    <span>SẢN PHẨM</span>
+                </a>
+            </nav>
+            <a th:href="@{/homePage}" class="logo">
+                <span class="logo-icon"><i class="fas fa-store"></i></span>
+                <span class="logo-text">META SHOP</span>
+                <span class="logo-decoration"></span>
+            </a>
+            <div class="header-icons">
+                <form th:action="@{/products}" method="get" class="search-form" id="searchForm">
+                    <div class="search-box">
+                        <input type="text" name="search" id="searchInput" placeholder="Tìm kiếm sản phẩm..." th:value="${search != null ? search : ''}">
+                        <div class="search-decoration"></div>
+                    </div>
+                </form>
+                
+                <!-- Khi CHƯA đăng nhập: Hiển thị nút Đăng nhập và Đăng ký -->
+                <div sec:authorize="!isAuthenticated()" class="auth-buttons">
+                    <a th:href="@{/auth/login}" class="btn-login" style="cursor: pointer; pointer-events: auto; z-index: 1000; position: relative;">
+                        <i class="fas fa-sign-in-alt"></i>
+                        <span>Đăng nhập</span>
+                    </a>
+                    <a th:href="@{/auth/register}" class="btn-register" style="cursor: pointer; pointer-events: auto; z-index: 1000; position: relative;">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Đăng ký</span>
+                    </a>
+                </div>
+                
+                <!-- Khi ĐÃ đăng nhập: Hiển thị icon giỏ hàng và thông tin cá nhân -->
+                <div sec:authorize="isAuthenticated()" class="authenticated-icons">
+                    <!-- User Dropdown Menu -->
+                    <div class="user-dropdown">
+                        <a th:href="@{/account}" class="icon user-icon">
+                            <div class="icon-wrapper">
+                                <i class="fas fa-user"></i>
+                                <div class="icon-glow"></div>
+                            </div>
+                        </a>
+                        <div class="dropdown-menu">
+                            <a th:href="@{/account}" class="dropdown-item">
+                                <i class="fas fa-user"></i>Thông tin cá nhân
+                            </a>
+                            <a th:href="@{/auth/change-password}" class="dropdown-item">
+                                <i class="fas fa-key"></i>Đổi mật khẩu
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a th:href="@{/logout}" class="dropdown-item">
+                                <i class="fas fa-sign-out-alt"></i>Đăng xuất
+                            </a>
+                        </div>
+                    </div>
+                    <a th:href="@{/cart}" class="icon-btn cart-icon-wrapper">
+                        <div class="cart-icon-inner">
+                            <i class="fas fa-shopping-cart"></i>
+                            <div class="cart-pulse"></div>
+                        </div>
+                        <span class="badge pulse-badge" th:text="${cartItemCount != null ? cartItemCount : 0}">0</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<script>
+    // Xử lý tìm kiếm
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchForm = document.getElementById('searchForm');
+        const searchInput = document.getElementById('searchInput');
+        
+        if (searchForm && searchInput) {
+            // Enter để submit
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (searchInput.value.trim()) {
+                        searchForm.submit();
+                    }
+                }
+            });
+            
+            // Focus vào input khi click vào search box
+            const searchBox = searchForm.querySelector('.search-box');
+            if (searchBox) {
+                searchBox.addEventListener('click', function(e) {
+                    if (e.target !== searchInput) {
+                        searchInput.focus();
+                    }
+                });
+            }
+        }
+        
+        // Đảm bảo các nút đăng nhập/đăng ký có thể click được
+        const loginBtn = document.querySelector('.btn-login');
+        const registerBtn = document.querySelector('.btn-register');
+        
+        if (loginBtn) {
+            loginBtn.addEventListener('click', function(e) {
+                console.log('Login button clicked, navigating to:', this.href);
+                // Không preventDefault, để link hoạt động bình thường
+            });
+        }
+        
+        if (registerBtn) {
+            registerBtn.addEventListener('click', function(e) {
+                console.log('Register button clicked, navigating to:', this.href);
+                // Không preventDefault, để link hoạt động bình thường
+            });
+        }
+    });
+</script>
+</body>
+</html>

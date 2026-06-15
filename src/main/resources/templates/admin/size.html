@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý kích thước</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes blink {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.1); }
+        }
+        
+        /* Global improvements */
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        
+        /* Page title */
+        h4 {
+            font-weight: 700;
+            color: #2d3748;
+            position: relative;
+            padding-bottom: 0.75rem;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        h4::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+        
+        /* Card enhancements */
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.6s ease-out;
+            animation-delay: 0.2s;
+            animation-fill-mode: both;
+            overflow: hidden;
+        }
+        .card:hover {
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+            transform: translateY(-2px);
+        }
+        
+        /* Table enhancements */
+        .table {
+            margin-bottom: 0;
+        }
+        .table thead,
+        .table thead.table-light {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        }
+        .table thead th,
+        .table thead.table-light th {
+            color: #ffffff !important;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            padding: 1rem;
+            border: none;
+            background: transparent !important;
+        }
+        .table tbody tr {
+            transition: all 0.2s ease;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .table tbody tr:hover {
+            background: linear-gradient(135deg, #f8f9fa 0%, #f0f4ff 100%);
+            transform: scale(1.01);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+        .table tbody td {
+            padding: 1rem;
+            vertical-align: middle;
+            color: #374151;
+            font-weight: 500;
+        }
+        
+        /* Buttons */
+        .btn {
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            color: white;
+            box-shadow: 0 4px 12px rgba(245, 87, 108, 0.3);
+        }
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
+            color: white;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(67, 233, 123, 0.3);
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(67, 233, 123, 0.4);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(250, 112, 154, 0.3);
+        }
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(250, 112, 154, 0.4);
+        }
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.3);
+        }
+        .btn-info:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4);
+        }
+        
+        /* Hiệu ứng nháy mắt khi hover */
+        .btn-eye-hover i {
+            transition: transform 0.3s ease;
+        }
+        .btn-eye-hover:hover i {
+            animation: blink 0.5s ease 2;
+        }
+        
+        /* Modal enhancements */
+        .modal-content {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px 16px 0 0;
+            border-bottom: none;
+            padding: 1.5rem;
+        }
+        .modal-header .btn-close {
+            filter: invert(1);
+            opacity: 0.9;
+        }
+        .modal-header .btn-close:hover {
+            opacity: 1;
+            transform: rotate(90deg);
+        }
+        .modal-title {
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+        .modal-body {
+            padding: 1.5rem;
+        }
+        .modal-footer {
+            border-top: 1px solid #f1f5f9;
+            padding: 1rem 1.5rem;
+        }
+        
+        /* Fixed modal content */
+        #detailModal .modal-body {
+            padding: 1rem;
+        }
+        
+        /* Only scroll the table container */
+        #detailModal .table-responsive {
+            max-height: 400px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        /* Fixed header when scrolling */
+        #detailModal .table thead,
+        #detailModal .table thead.table-light {
+            position: sticky;
+            top: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            z-index: 10;
+        }
+        #detailModal .table thead th,
+        #detailModal .table thead.table-light th {
+            color: #ffffff !important;
+            border: none;
+            background: transparent !important;
+        }
+        
+        /* Smooth scrolling */
+        #detailModal .table-responsive {
+            scroll-behavior: smooth;
+        }
+        
+        /* Form controls */
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+            padding: 0.75rem 1rem;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+            transform: translateY(-1px);
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #5568d3 0%, #63468a 100%);
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row g-0">
+        <div th:replace="Layout/dashsitebar :: dashsitebar(${fullName})"></div>
+
+        <main class="col-12 col-md-9">
+            <div th:replace="Layout/dashheader :: dashheader(fullName=${fullName})"></div>
+
+            <div class="p-3">
+                <h4 class="mb-3">Kích thước sản phẩm</h4>
+
+                <!-- Add button -->
+                <div class="d-flex justify-content-end mb-3">
+                    <button id="btnAddSize" class="btn btn-warning text-white fw-semibold">
+                        <i class="bi bi-plus-lg me-1"></i> Thêm kích thước
+                    </button>
+                </div>
+
+                <!-- Simple Table -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 60px;">STT</th>
+                                        <th>Tên kích thước</th>
+                                        <th style="width: 100px;" class="text-end">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sizeBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="sizeModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="sizeModalLabel">Thêm kích thước</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Tên kích thước</label>
+          <input id="sizeName" type="text" class="form-control" placeholder="Nhập tên kích thước">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button id="saveSizeBtn" type="button" class="btn btn-primary">Lưu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="detailModalLabel">Chi tiết kích thước</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="detailContent">
+          <!-- Content will be loaded here -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="confirmCreateModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Xác nhận</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="confirmMessage">Bạn chắc chắn muốn thêm kích thước:</div>
+        <div class="fw-semibold mt-1" id="confirmSizeName"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="button" id="confirmCreateBtn" class="btn btn-warning text-white">Lưu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Render size table with products detail
+  async function fetchSizes(){
+    try {
+      console.log('Fetching sizes...');
+      const res = await fetch('/admin/sizes/api');
+      console.log('Fetch sizes response status:', res.status);
+      if (!res.ok) {
+        throw new Error('Failed to fetch sizes');
+      }
+      const data = await res.json();
+      console.log('Fetched sizes:', data);
+      return data;
+    } catch (e) {
+      console.error('Error fetching sizes:', e);
+      return [];
+    }
+  }
+  
+  async function fetchProductsDetail(){
+    try {
+      console.log('Fetching products detail...');
+      const res = await fetch('/admin/products-detail');
+      console.log('Fetch products detail response status:', res.status);
+      if (!res.ok) {
+        throw new Error('Failed to fetch products detail');
+      }
+      const data = await res.json();
+      console.log('Fetched products detail:', data);
+      return data;
+    } catch (e) {
+      console.error('Error fetching products detail:', e);
+      return [];
+    }
+  }
+  
+  let allSizes = [];
+  let allProductsDetail = [];
+  let confirmContext = null; // {action: 'create'|'update', handled: boolean}
+  let currentPage = 1;
+  const itemsPerPage = 10;
+
+  // Notification (top-right)
+  function notify(type, message){
+    // type: 'success' | 'error' | 'warning'
+    let stack = document.getElementById('toastStack');
+    if(!stack){
+      stack = document.createElement('div');
+      stack.id = 'toastStack';
+      stack.style.position = 'fixed';
+      stack.style.top = '16px';
+      stack.style.right = '16px';
+      stack.style.zIndex = '2000';
+      stack.style.display = 'flex';
+      stack.style.flexDirection = 'column';
+      stack.style.gap = '10px';
+      document.body.appendChild(stack);
+    }
+    const card = document.createElement('div');
+    card.style.minWidth = '280px';
+    card.style.maxWidth = '380px';
+    card.style.borderRadius = '10px';
+    card.style.boxShadow = '0 6px 20px rgba(0,0,0,0.08)';
+    card.style.padding = '10px 14px';
+    card.style.display = 'flex';
+    card.style.alignItems = 'center';
+    card.style.justifyContent = 'space-between';
+    card.style.color = '#111827';
+    card.style.background = '#ffffff';
+    card.style.animation = 'slideInRight 0.3s ease-out';
+    const left = document.createElement('div');
+    left.style.display = 'flex';
+    left.style.alignItems = 'center';
+    const icon = document.createElement('span');
+    icon.style.display = 'inline-flex';
+    icon.style.width = '28px';
+    icon.style.height = '28px';
+    icon.style.borderRadius = '50%';
+    icon.style.alignItems = 'center';
+    icon.style.justifyContent = 'center';
+    icon.style.marginRight = '8px';
+    if(type === 'success'){ icon.textContent = '✓'; icon.style.background = '#DCFCE7'; icon.style.color = '#166534'; }
+    else if(type === 'warning'){ icon.textContent = '!'; icon.style.background = '#FEF9C3'; icon.style.color = '#854D0E'; }
+    else if(type === 'info'){ icon.textContent = 'i'; icon.style.background = '#DBEAFE'; icon.style.color = '#1E40AF'; }
+    else { icon.textContent = '!'; icon.style.background = '#FEE2E2'; icon.style.color = '#991B1B'; }
+    const msg = document.createElement('div');
+    msg.textContent = message;
+    left.appendChild(icon); left.appendChild(msg);
+    const close = document.createElement('button');
+    close.textContent = '×';
+    close.style.background = 'transparent';
+    close.style.border = 'none';
+    close.style.fontSize = '20px';
+    close.style.lineHeight = '1';
+    close.style.color = '#6B7280';
+    close.onclick = function(){ 
+      card.style.animation = 'slideOutRight 0.3s ease-in';
+      setTimeout(function(){ if(card.parentNode){ stack.removeChild(card); } }, 300);
+    };
+    card.appendChild(left); card.appendChild(close);
+    stack.appendChild(card);
+    // Auto remove after timeout: Success/Warning/Error: 3 seconds, Info: 4 seconds
+    const timeout = type === 'info' ? 4000 : 3000;
+    setTimeout(function(){ 
+      if(card.parentNode){ 
+        card.style.animation = 'slideOutRight 0.3s ease-in';
+        setTimeout(function(){ if(card.parentNode){ stack.removeChild(card); } }, 300);
+      } 
+    }, timeout);
+  }
+  
+  // Add CSS animations
+  if(!document.getElementById('toastAnimations')){
+    const style = document.createElement('style');
+    style.id = 'toastAnimations';
+    style.textContent = `
+      @keyframes slideInRight {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      @keyframes slideOutRight {
+        from {
+          transform: translateX(0);
+          opacity: 1;
+        }
+        to {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  async function renderSizes(){
+    const body = document.getElementById('sizeBody');
+    
+    console.log('Rendering sizes with data:', allSizes);
+    
+    if (allSizes.length === 0) {
+      body.innerHTML = '<tr><td colspan="3" class="text-center py-4">' +
+                      '<i class="bi bi-inbox display-4 text-muted"></i>' +
+                      '<p class="mt-2 text-muted">Không có kích thước nào</p>' +
+                      '</td></tr>';
+      return;
+    }
+    
+    body.innerHTML = allSizes.map(function(size, idx){
+      const sizeName = size.name || '';
+      
+      return '<tr>'+
+             '<td>'+ (idx + 1) +'</td>'+
+             '<td><span class="badge bg-info">'+ sizeName +'</span></td>'+
+                          '<td class="text-end">'+
+                '<button class="btn btn-sm btn-outline-info btn-eye-hover" onclick="viewSizeDetails('+ size.id +', \''+ sizeName +'\')" title="Xem chi tiết"><i class="bi bi-eye"></i></button>'+
+              '</td>'+
+             '</tr>';
+    }).join('');
+  }
+
+  async function initFilters(){
+    allSizes = await fetchSizes();
+  }
+
+  async function initEventListeners(){
+    // No event listeners needed for simple list
+  }
+
+  async function boot(){
+    try{
+      await initFilters();
+      await initEventListeners();
+      renderSizes();
+    }catch(e){
+      notify('error','Không tải được dữ liệu.');
+    }
+  }
+
+  // Check duplicate size name (case-insensitive, trimmed)
+  function sizeExistsByName(name){
+    const n = (name || '').trim().toLowerCase();
+    return allSizes.some(function(s){ return (s.name || '').trim().toLowerCase() === n; });
+  }
+
+  // Size CRUD operations
+  async function createSize(name){
+    try{
+      const res = await fetch('/admin/sizes/api', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:name})});
+      if(!res.ok){ throw new Error('create-failed'); }
+      notify('success','Thêm kích thước thành công.');
+      allSizes = await fetchSizes();
+      await renderSizes();
+    }catch(e){
+      notify('error','Thêm kích thước thất bại.');
+    }
+  }
+
+  async function updateSize(id, name){
+    try{
+      const res = await fetch('/admin/sizes/api/'+id, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:name})});
+      if(!res.ok){ throw new Error('update-failed'); }
+      notify('success','Cập nhật kích thước thành công.');
+      allSizes = await fetchSizes();
+      await renderSizes();
+    }catch(e){
+      notify('error','Cập nhật kích thước thất bại.');
+    }
+  }
+
+  async function deleteSize(id){
+    if(!confirm('Xóa kích thước này?')) return;
+    try{
+      const res = await fetch('/admin/sizes/api/'+id, {method:'DELETE'});
+      if(!res.ok){ throw new Error('delete-failed'); }
+      notify('success','Xóa kích thước thành công.');
+      allSizes = await fetchSizes();
+      await renderSizes();
+    }catch(e){
+      notify('error','Xóa kích thước thất bại.');
+    }
+  }
+
+  function editSize(id, oldName){
+    document.getElementById('sizeModalLabel').textContent = 'Sửa kích thước';
+    document.getElementById('sizeName').value = oldName;
+    const modal = new bootstrap.Modal(document.getElementById('sizeModal'));
+    modal.show();
+    document.getElementById('saveSizeBtn').onclick = async function(){
+      const input = document.getElementById('sizeName');
+      const name = input.value.trim();
+      if(!name){
+        notify('warning','Vui lòng nhập tên kích thước.');
+        setTimeout(function(){ input.focus(); }, 0);
+        return;
+      }
+      // Allow same name as old; otherwise prevent duplicates
+      if (name !== (oldName || '')){
+        if(sizeExistsByName(name)){
+          modal.hide();
+          notify('warning','Đã có kích thước này.');
+          return;
+        }
+      }
+      await updateSize(id, name);
+      modal.hide();
+    }
+  }
+
+  // Function to view size details
+  async function viewSizeDetails(sizeId, sizeName) {
+    try {
+      // Fetch products that use this size
+      const response = await fetch(`/admin/api/products-by-size/${sizeId}`);
+      const products = await response.ok ? await response.json() : [];
+      
+      // Update modal title
+      document.getElementById('detailModalLabel').textContent = `Chi tiết kích thước: ${sizeName}`;
+      
+      // Build content
+      let content = `
+        <div class='mb-3'>
+          <h6 class='fw-semibold'>Kích thước: ${sizeName}</h6>
+        </div>
+      `;
+      
+      if (products.length === 0) {
+        content += `
+          <div class='text-center py-4'>
+            <i class='bi bi-inbox display-4 text-muted'></i>
+            <p class='mt-2 text-muted'>Không có sản phẩm nào sử dụng kích thước này</p>
+          </div>
+        `;
+      } else {
+        content += `
+          <div class='mb-3'>
+            <span class='badge bg-primary'>Tổng: ${products.length} sản phẩm</span>
+          </div>
+          <div class='table-responsive'>
+            <table class='table table-sm table-hover'>
+              <thead class='table-light'>
+                <tr>
+                  <th>STT</th>
+                  <th>Mã sản phẩm</th>
+                  <th>Tên sản phẩm</th>
+                  <th>Kích thước</th>
+                  <th>Số lượng</th>
+                  <th>Giá</th>
+                </tr>
+              </thead>
+              <tbody>
+        `;
+        
+        products.forEach((product, index) => {
+          content += `
+            <tr>
+              <td>${index + 1}</td>
+              <td><small><strong>${product.products_code || 'N/A'}</strong></small></td>
+              <td><small>${product.products_name || 'N/A'}</small></td>
+              <td><span class='badge bg-info'>${sizeName}</span></td>
+              <td><span class='badge bg-success'>${product.quantity || 0}</span></td>
+              <td><small>${(product.price || 0).toLocaleString('vi-VN')} VNĐ</small></td>
+            </tr>
+          `;
+        });
+        
+        content += `
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      
+      document.getElementById('detailContent').innerHTML = content;
+      
+      // Show modal
+      const modal = new bootstrap.Modal(document.getElementById('detailModal'));
+      modal.show();
+      
+    } catch (error) {
+      console.error('Error loading size details:', error);
+      notify('error', 'Không thể tải chi tiết kích thước');
+    }
+  }
+  function editProductDetailSize(productDetailId, productName, currentSizeName, productCode){
+    // Tìm kích thước hiện tại
+    const currentSize = allSizes.find(s => s.name === currentSizeName);
+    
+    // Cập nhật modal để sửa kích thước sản phẩm
+    document.getElementById('sizeModalLabel').textContent = 'Sửa kích thước';
+    
+    // Thay thế toàn bộ nội dung modal body
+    const modalBody = document.querySelector('#sizeModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <div class="fw-semibold text-muted mb-1">Sản phẩm:</div>
+        <div class="text-dark">${productName}</div>
+      </div>
+      
+      <div class="mb-3">
+        <div class="fw-semibold text-muted mb-1">Mã sản phẩm:</div>
+        <div class="text-dark">${productCode}</div>
+      </div>
+      
+      <div class="mb-3">
+        <div class="fw-semibold text-muted mb-1">Kích thước hiện tại:</div>
+        <div class="text-dark">${currentSizeName}</div>
+      </div>
+      
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Chọn kích thước mới:</label>
+        <select id="newSizeSelect" class="form-select">
+          <option value="">-- Chọn kích thước mới --</option>
+          ${allSizes.map(size => 
+            `<option value="${size.id}" ${size.name === currentSizeName ? 'disabled' : ''}>
+              ${size.name} ${size.name === currentSizeName ? '(kích thước hiện tại)' : ''}
+             </option>`
+          ).join('')}
+        </select>
+      </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('sizeModal'));
+    modal.show();
+    
+    // Clear any existing event listeners
+    const saveBtn = document.getElementById('saveSizeBtn');
+    saveBtn.onclick = null;
+    
+    saveBtn.onclick = async function(){
+      const newSizeSelect = document.getElementById('newSizeSelect');
+      const selectedSizeId = newSizeSelect.value;
+      
+      if(!selectedSizeId){
+        notify('warning','Vui lòng chọn kích thước mới.');
+        return;
+      }
+      
+      const selectedSize = allSizes.find(s => s.id == selectedSizeId);
+      if(!selectedSize){
+        notify('error','Kích thước không hợp lệ.');
+        return;
+      }
+      
+      // Đóng modal sửa kích thước
+      modal.hide();
+      
+      // Hiển thị modal xác nhận
+      document.getElementById('confirmSizeName').innerHTML = `
+        <div><strong>Sản phẩm:</strong> ${productName}</div>
+        <div><strong>Kích thước cũ:</strong> ${currentSizeName}</div>
+        <div><strong>Kích thước mới:</strong> ${selectedSize.name}</div>
+      `;
+      const cfmEl = document.getElementById('confirmCreateModal');
+      const cfm = new bootstrap.Modal(cfmEl);
+      confirmContext = {action:'update', handled:false, productDetailId: productDetailId, selectedSizeId: selectedSizeId};
+      cfm.show();
+      
+      // Clear any existing event listeners
+      const confirmBtn = document.getElementById('confirmCreateBtn');
+      confirmBtn.onclick = null;
+      
+      confirmBtn.onclick = async function(){
+        if(confirmContext) confirmContext.handled = true;
+        await updateProductDetailSize(confirmContext.productDetailId, confirmContext.selectedSizeId);
+        cfm.hide();
+      }
+    }
+  }
+
+  // Function to update product detail size
+  async function updateProductDetailSize(productDetailId, newSizeId){
+    try{
+      console.log('Updating product detail size:', productDetailId, newSizeId);
+      const res = await fetch('/admin/update-product-size', {
+        method: 'POST', 
+        headers: {'Content-Type': 'application/json'}, 
+        body: JSON.stringify({
+          productDetailId: productDetailId,
+          newSizeId: newSizeId
+        })
+      });
+      
+      if(!res.ok){ 
+        const errorText = await res.text();
+        console.error('Error response:', errorText);
+        throw new Error('update-failed'); 
+      }
+      
+      notify('success','Cập nhật kích thước sản phẩm thành công.');
+      allProductsDetail = await fetchProductsDetail();
+      await renderSizes();
+    }catch(e){
+      console.error('Update product detail size error:', e);
+      notify('error','Cập nhật kích thước sản phẩm thất bại.');
+    }
+  }
+
+  document.getElementById('btnAddSize').addEventListener('click', function(){
+    document.getElementById('sizeModalLabel').textContent = 'Thêm kích thước mới';
+    
+    // Đảm bảo modal body có nội dung gốc
+    const modalBody = document.querySelector('#sizeModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <label class="form-label">Tên kích thước</label>
+        <input id="sizeName" type="text" class="form-control" placeholder="Nhập tên kích thước">
+      </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('sizeModal'));
+    modal.show();
+    document.getElementById('saveSizeBtn').onclick = function(){
+      const input = document.getElementById('sizeName');
+      const name = input.value.trim();
+      if(!name){
+        notify('warning','Vui lòng nhập tên kích thước.');
+        setTimeout(function(){ input.focus(); }, 0);
+        return;
+      }
+      // Check for duplicates
+      if(sizeExistsByName(name)){
+        modal.hide();
+        notify('warning','Đã có kích thước này.');
+        return;
+      }
+      // Close input modal and open confirm modal
+      modal.hide();
+      document.getElementById('confirmMessage').textContent = 'Bạn chắc chắn muốn thêm kích thước:';
+      document.getElementById('confirmSizeName').innerHTML = `<div><strong>${name}</strong></div>`;
+      const cfmEl = document.getElementById('confirmCreateModal');
+      const cfm = new bootstrap.Modal(cfmEl);
+      confirmContext = {action:'create', handled:false};
+      cfm.show();
+      document.getElementById('confirmCreateBtn').onclick = async function(){
+        if(confirmContext) confirmContext.handled = true;
+        await createSize(name);
+        cfm.hide();
+      }
+    }
+  });
+
+  // When confirm modal is dismissed without confirming, show failure toast
+  (function(){
+    const cfmEl = document.getElementById('confirmCreateModal');
+    cfmEl.addEventListener('hidden.bs.modal', function(){
+      if (confirmContext && !confirmContext.handled){
+        if (confirmContext.action === 'create') {
+          notify('error', 'Thêm kích thước thất bại.');
+        } else if (confirmContext.action === 'update') {
+          notify('error', 'Cập nhật kích thước sản phẩm thất bại.');
+        }
+      }
+      confirmContext = null;
+    });
+  })();
+
+  // Reset modal when closed
+  document.getElementById('sizeModal').addEventListener('hidden.bs.modal', function(){
+    // Reset modal to add size mode
+    document.getElementById('sizeModalLabel').textContent = 'Thêm kích thước mới';
+    
+    // Khôi phục nội dung modal body gốc
+    const modalBody = document.querySelector('#sizeModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <label class="form-label">Tên kích thước</label>
+        <input id="sizeName" type="text" class="form-control" placeholder="Nhập tên kích thước">
+      </div>
+    `;
+  });
+
+  // initial
+  boot();
+</script>
+</body>
+</html>

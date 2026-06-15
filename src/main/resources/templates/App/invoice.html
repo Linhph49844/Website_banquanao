@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="'Hóa đơn #' + ${invoice.code}">Hóa đơn</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #333;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+
+    .invoice-container {
+      max-width: 210mm;
+      margin: 0 auto;
+      background: white;
+      padding: 40px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    }
+
+    /* Header */
+    .invoice-header {
+      border-bottom: 3px solid #667eea;
+      padding-bottom: 30px;
+      margin-bottom: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .company-info {
+      flex: 1;
+    }
+
+    .company-logo {
+      font-size: 32px;
+      font-weight: bold;
+      color: #667eea;
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+    }
+
+    .company-name {
+      font-size: 24px;
+      font-weight: 700;
+      color: #2c3e50;
+      margin-bottom: 5px;
+    }
+
+    .company-details {
+      font-size: 13px;
+      color: #666;
+      line-height: 1.8;
+    }
+
+    .invoice-info {
+      text-align: right;
+    }
+
+    .invoice-title {
+      font-size: 36px;
+      font-weight: bold;
+      color: #667eea;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .invoice-number {
+      font-size: 18px;
+      color: #666;
+      margin-bottom: 5px;
+    }
+
+    .invoice-date {
+      font-size: 14px;
+      color: #666;
+    }
+
+    /* Content Sections */
+    .invoice-section {
+      margin-bottom: 30px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #2c3e50;
+      margin-bottom: 15px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #e0e0e0;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-bottom: 30px;
+    }
+
+    .info-box {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 8px;
+      border-left: 4px solid #667eea;
+    }
+
+    .info-box h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #667eea;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .info-item {
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .info-label {
+      font-weight: 600;
+      color: #555;
+      display: inline-block;
+      min-width: 120px;
+    }
+
+    .info-value {
+      color: #333;
+    }
+
+    /* Table */
+    .invoice-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+      background: white;
+    }
+
+    .invoice-table thead {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .invoice-table th {
+      padding: 15px 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .invoice-table th:nth-child(4),
+    .invoice-table th:nth-child(5),
+    .invoice-table th:nth-child(7) {
+      text-align: right;
+    }
+
+    .invoice-table td {
+      padding: 15px 12px;
+      border-bottom: 1px solid #e0e0e0;
+      font-size: 14px;
+    }
+
+    .invoice-table td:nth-child(4),
+    .invoice-table td:nth-child(5),
+    .invoice-table td:nth-child(7) {
+      text-align: right;
+    }
+
+    .invoice-table tbody tr:hover {
+      background: #f8f9fa;
+    }
+
+    .invoice-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Summary */
+    .summary-box {
+      background: #f8f9fa;
+      padding: 25px;
+      border-radius: 8px;
+      margin-top: 20px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      font-size: 14px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    .summary-row:last-child {
+      border-bottom: none;
+    }
+
+    .summary-label {
+      color: #666;
+      font-weight: 500;
+    }
+
+    .summary-value {
+      color: #333;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .summary-row.total {
+      margin-top: 10px;
+      padding-top: 15px;
+      border-top: 2px solid #667eea;
+      font-size: 18px;
+    }
+
+    .summary-row.total .summary-label {
+      color: #2c3e50;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .summary-row.total .summary-value {
+      color: #667eea;
+      font-weight: 700;
+      font-size: 22px;
+    }
+
+    /* Footer */
+    .invoice-footer {
+      margin-top: 50px;
+      padding-top: 30px;
+      border-top: 2px solid #e0e0e0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+    }
+
+    .signature-box {
+      text-align: center;
+    }
+
+    .signature-label {
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 60px;
+      font-size: 14px;
+    }
+
+    .signature-line {
+      border-top: 1px solid #333;
+      margin-top: 60px;
+      padding-top: 5px;
+    }
+
+    .terms-box {
+      font-size: 12px;
+      color: #666;
+      line-height: 1.8;
+    }
+
+    .terms-box h4 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #2c3e50;
+      margin-bottom: 10px;
+    }
+
+    /* Actions */
+    .no-print {
+      margin-top: 30px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 12px 30px;
+      margin: 0 10px;
+      text-decoration: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.3s;
+    }
+
+    .btn-print {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .btn-print:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-home {
+      background: #6c757d;
+      color: white;
+    }
+
+    .btn-home:hover {
+      background: #5a6268;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(108, 117, 125, 0.4);
+    }
+
+    /* Print Styles */
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+
+      .invoice-container {
+        box-shadow: none;
+        padding: 20px;
+      }
+
+      .no-print {
+        display: none;
+      }
+
+      .invoice-table {
+        page-break-inside: avoid;
+      }
+
+      .summary-box {
+        page-break-inside: avoid;
+      }
+    }
+
+    /* Payment Status Badge */
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .status-completed {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status-pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .status-failed {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    /* Currency Format */
+    .currency {
+      font-weight: 600;
+      color: #2c3e50;
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="invoice-container">
+  <!-- Header -->
+  <div class="invoice-header">
+    <div class="company-info">
+      <div class="company-logo">META SHOP</div>
+      <div class="company-name">Shop thời trang cao cấp</div>
+      <div class="company-details">
+        <div>📍 Địa chỉ: Số 6, Trịnh Văn Bô, Phường Phương Canh, Quận Nam Từ Liêm, TP. Hà Nội</div>
+        <div>📞 Hotline: 1900-1234</div>
+        <div>📧 Email: meta.shop.official@gmail.com</div>
+      </div>
+    </div>
+    <div class="invoice-info">
+      <div class="invoice-title">Hóa đơn</div>
+      <div class="invoice-number">Mã số: <strong th:text="${invoice.code}">INV00001</strong></div>
+      <div class="invoice-date">
+        Ngày xuất: <strong th:text="${invoice.deliveryDate != null ? #temporals.format(invoice.deliveryDate, 'dd/MM/yyyy') : '-'}">--/--/----</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Info -->
+  <div class="invoice-section">
+    <div class="info-box">
+      <h4>Thông tin khách hàng</h4>
+      <div class="info-item">
+        <span class="info-label">Họ và tên:</span>
+        <span class="info-value" th:text="${invoice.recipientName}">--</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Số điện thoại:</span>
+        <span class="info-value" th:text="${invoice.phone}">--</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Email:</span>
+        <span class="info-value" th:text="${invoice.email != null ? invoice.email : 'Không có'}">--</span>
+      </div>
+      <div class="info-item" style="margin-top: 10px;">
+        <span class="info-label">Địa chỉ:</span>
+        <span class="info-value" style="display: block; margin-top: 5px;" th:text="${invoice.address}">--</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Details -->
+  <div class="invoice-section">
+    <h3 class="section-title">Chi tiết đơn hàng</h3>
+    <table class="invoice-table">
+      <thead>
+      <tr>
+        <th style="width: 10%;">Mã SP</th>
+        <th style="width: 25%;">Sản phẩm</th>
+        <th style="width: 15%;">Thuộc tính</th>
+        <th style="width: 8%;">SL</th>
+        <th style="width: 10%;">Đơn giá</th>
+        <th style="width: 12%;">Khuyến mãi</th>
+        <th style="width: 10%;">Thành tiền</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="d : ${details}">
+        <td>
+          <strong style="color: #667eea; font-size: 12px;" th:text="${d.productDetail.product.code}">SP001</strong>
+        </td>
+        <td>
+          <strong th:text="${d.productDetail.product.name}">Áo thun</strong>
+        </td>
+        <td>
+          <span th:text="'Màu: ' + ${d.productDetail.color.name}">Màu: Đen</span><br>
+          <span th:text="'Size: ' + ${d.productDetail.size.name}">Size: S</span>
+        </td>
+        <td th:text="${d.quantity}">1</td>
+        <td class="currency">
+          <div th:with="promo=${promotionInfoMap != null ? promotionInfoMap.get(d.productDetail.id) : null},
+                          originalPrice=${promo != null and promo.originalPrice != null ? promo.originalPrice : d.productDetail.price},
+                          discountedPrice=${promo != null ? promo.discountedPrice : null},
+                          hasDiscount=${promo != null and discountedPrice != null and discountedPrice.compareTo(originalPrice) < 0}">
+            <!-- Hiển thị giá gốc và giá khuyến mãi nếu có -->
+            <span th:if="${hasDiscount}">
+                <span style="text-decoration: line-through; color: #999; font-size: 13px; margin-right: 8px;"
+                      th:text="${#numbers.formatDecimal(originalPrice, 0, 'POINT', 0, 'POINT')} + '₫'">0₫</span>
+                <span style="color: #dc3545; font-size: 15px; font-weight: bold;"
+                      th:text="${#numbers.formatDecimal(discountedPrice, 0, 'POINT', 0, 'POINT')} + '₫'">0₫</span>
+              </span>
+            <span th:unless="${hasDiscount}"
+                  th:text="${#numbers.formatDecimal(originalPrice, 0, 'POINT', 0, 'POINT')} + '₫'">0₫</span>
+          </div>
+        </td>
+        <td>
+          <div th:if="${promotionInfoMap != null and promotionInfoMap.containsKey(d.productDetail.id)}">
+              <span th:with="promo=${promotionInfoMap.get(d.productDetail.id)}">
+                <!-- Hiển thị đơn giản, không trang trí -->
+                <span th:if="${promo != null and promo.type != null and promo.type.toString() == 'buy_x_get_y'}"
+                      style="color: #ff6b6b; font-size: 13px; font-weight: 600;"
+                      th:text="${promo.displayText != null ? promo.displayText : 'Mua X tặng Y'}">Mua X tặng Y</span>
+                <span th:if="${promo != null and promo.type != null and promo.type.toString() == 'percentage'}"
+                      style="color: #28a745; font-size: 13px; font-weight: 600;">
+                  Giảm <span th:text="${promo.value}">0</span>%
+                </span>
+                <span th:if="${promo != null and promo.type != null and promo.type.toString() == 'fixed_amount'}"
+                      style="color: #667eea; font-size: 13px; font-weight: 600;">
+                  Giảm <span th:text="${#numbers.formatDecimal(promo.value, 0, 'POINT', 0, 'POINT')}">0</span>₫
+                </span>
+              </span>
+          </div>
+          <span th:unless="${promotionInfoMap != null and promotionInfoMap.containsKey(d.productDetail.id)}"
+                style="color: #999; font-size: 12px;">-</span>
+        </td>
+        <td class="currency" th:text="${#numbers.formatDecimal(d.lineTotal, 0, 'POINT', 0, 'POINT')} + '₫'">0₫</td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-box">
+    <div class="summary-row">
+      <span class="summary-label">Tổng tiền hàng</span>
+      <span class="summary-value currency" th:text="${subtotal != null ? #numbers.formatDecimal(subtotal, 0, 'POINT', 0, 'POINT') : #numbers.formatDecimal(invoice.lineTotal != null ? invoice.lineTotal : 0, 0, 'POINT', 0, 'POINT')} + '₫'">0₫</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">
+        Giảm giá
+        <span th:if="${voucher != null}" style="font-size: 12px; color: #667eea; font-weight: normal; margin-left: 8px;">
+          (Voucher: <span th:text="${voucher.code}">VOUCHER001</span> -
+          <span th:if="${voucher.type.name() == 'percentage'}">Giảm <span th:text="${voucher.discountValue}">0</span>%</span>
+          <span th:if="${voucher.type.name() == 'fixed_amount'}">Giảm <span th:text="${#numbers.formatDecimal(voucher.discountValue, 0, 'POINT', 0, 'POINT')}">0</span>₫</span>
+          <span th:if="${voucher.type.name() == 'freeship'}">Miễn phí vận chuyển</span>)
+        </span>
+      </span>
+      <span class="summary-value currency" style="color: #28a745;" th:text="'-' + ${discount != null ? #numbers.formatDecimal(discount, 0, 'POINT', 0, 'POINT') : 0} + '₫'">-0₫</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">Phí vận chuyển</span>
+      <span class="summary-value currency" th:text="${shipping != null ? #numbers.formatDecimal(shipping, 0, 'POINT', 0, 'POINT') : (invoice.shippingFee != null ? #numbers.formatDecimal(invoice.shippingFee, 0, 'POINT', 0, 'POINT') : 0)} + '₫'">0₫</span>
+    </div>
+    <div class="summary-row total">
+      <span class="summary-label">Tổng thanh toán</span>
+      <span class="summary-value currency" th:text="${#numbers.formatDecimal(invoice.totalAmount != null ? invoice.totalAmount : 0, 0, 'POINT', 0, 'POINT')} + '₫'">0₫</span>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="invoice-footer">
+    <div class="signature-box">
+      <div class="signature-label">Người mua</div>
+      <div class="signature-line"></div>
+      <div style="margin-top: 10px; font-size: 13px;" th:text="${invoice.recipientName}">--</div>
+    </div>
+    <div class="signature-box">
+      <div class="signature-label">Người bán</div>
+      <div class="signature-line"></div>
+      <div style="margin-top: 10px; font-size: 13px;">META SHOP</div>
+    </div>
+  </div>
+
+  <!-- Terms & Conditions -->
+  <div class="terms-box" style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
+    <h4>Lưu ý:</h4>
+    <ul style="margin-left: 20px; margin-top: 10px;">
+      <li>Hóa đơn này có giá trị pháp lý và được sử dụng để xuất hàng.</li>
+      <li>Quý khách vui lòng kiểm tra hàng hóa trước khi nhận.</li>
+      <li>Đổi trả hàng trong vòng 7 ngày kể từ ngày nhận hàng.</li>
+      <li>Mọi thắc mắc vui lòng liên hệ hotline: 1900 1234</li>
+    </ul>
+    <p style="margin-top: 15px; font-style: italic; color: #888;">
+      Cảm ơn quý khách đã tin tưởng và sử dụng dịch vụ của chúng tôi!
+    </p>
+  </div>
+
+  <!-- Xuất hóa đơn (chỉ hiển thị khi đã thanh toán thành công) -->
+  <div class="no-print" th:if="${payment != null and payment.status.name() == 'completed'}" style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+    <div class="form-check">
+      <input class="form-check-input" type="checkbox" id="issueVatInvoice" onchange="handleIssueVatInvoice(this)">
+      <label class="form-check-label" for="issueVatInvoice">
+        <strong>Xuất hóa đơn</strong>
+      </label>
+      <div class="form-text">Hóa đơn VAT sẽ được gửi trong 24h</div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="no-print" style="margin-top: 40px; padding: 30px; background: #f8f9fa; border-radius: 8px; text-align: center;">
+    <button class="btn btn-print" onclick="printInvoice()" type="button">
+      🖨️ In hóa đơn
+    </button>
+    <a class="btn btn-home" th:href="@{/orders}">
+      ← Quay về
+    </a>
+  </div>
+
+</div>
+
+<script>
+  // Hàm xử lý khi click vào checkbox "Xuất hóa đơn"
+  function handleIssueVatInvoice(checkbox) {
+    if (checkbox.checked) {
+      // Gọi hàm in hóa đơn ngay lập tức
+      printInvoice();
+      // Đợi một chút để đảm bảo dialog in đã mở, sau đó bỏ chọn checkbox
+      setTimeout(() => {
+        checkbox.checked = false;
+      }, 1000);
+    }
+  }
+
+  // Hàm in hóa đơn
+  function printInvoice() {
+    // Ẩn các phần không cần in (nút điều hướng)
+    const noPrintElements = document.querySelectorAll('.no-print');
+    noPrintElements.forEach(el => {
+      el.style.display = 'none';
+    });
+
+    // In trang
+    window.print();
+
+    // Hiển thị lại các phần đã ẩn sau khi in (sau khi đóng dialog)
+    setTimeout(() => {
+      noPrintElements.forEach(el => {
+        el.style.display = '';
+      });
+    }, 500);
+  }
+
+  // Gán hàm vào window để có thể gọi từ onclick
+  window.printInvoice = printInvoice;
+</script>
+
+</body>
+</html>

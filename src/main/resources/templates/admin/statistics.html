@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Thống kê doanh số - META SHOP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        .revenue-card {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: none !important;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        .revenue-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, transparent, currentColor, transparent);
+            opacity: 0.8;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .revenue-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        .revenue-card.border-success {
+            background: linear-gradient(135deg, #ffffff 0%, #f0fff4 100%);
+        }
+
+        .revenue-card.border-success::before {
+            background: linear-gradient(90deg, #28a745, #20c997);
+        }
+
+        .revenue-card.border-primary {
+            background: linear-gradient(135deg, #ffffff 0%, #f0f8ff 100%);
+        }
+
+        .revenue-card.border-primary::before {
+            background: linear-gradient(90deg, #007bff, #0056b3);
+        }
+
+        .revenue-card.border-danger {
+            background: linear-gradient(135deg, #ffffff 0%, #fff5f5 100%);
+        }
+
+        .revenue-card.border-danger::before {
+            background: linear-gradient(90deg, #dc3545, #c82333);
+        }
+
+        .revenue-card.border-info {
+            background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+        }
+
+        .revenue-card.border-info::before {
+            background: linear-gradient(90deg, #17a2b8, #138496);
+        }
+
+        .revenue-card .card-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            opacity: 0.8;
+        }
+
+        .revenue-card h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 0;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            background: linear-gradient(135deg, currentColor 0%, currentColor 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .statistics-section-title {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+        }
+
+        /* Fix cho dropdown năm - mũi tên không che số */
+        #yearSelect {
+            width: 90px !important;
+            padding-right: 35px !important;
+            padding-left: 10px !important;
+            text-align: center;
+            background-position: right 10px center !important;
+            background-size: 14px !important;
+        }
+        
+        #yearSelect option {
+            text-align: center;
+            padding: 5px;
+        }
+
+        .table {
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .table thead th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            border: none;
+            padding: 1rem;
+        }
+
+        .table tbody tr {
+            transition: all 0.3s ease;
+        }
+
+        .table tbody tr:hover {
+            background-color: rgba(102, 126, 234, 0.05);
+            transform: scale(1.01);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .table tbody td {
+            padding: 1rem;
+            vertical-align: middle;
+            border-color: rgba(0, 0, 0, 0.05);
+        }
+
+        .card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.1);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .card:hover {
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            border-radius: 20px 20px 0 0 !important;
+            border-bottom: 2px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .card h5 {
+            font-weight: 700;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+        }
+
+        .card h5 i {
+            margin-right: 0.5rem;
+            font-size: 1.2rem;
+        }
+
+        h2.h4 {
+            font-weight: 800;
+            color: #2c3e50;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Animation cho số liệu */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .revenue-card {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .revenue-card:nth-child(1) { animation-delay: 0.1s; }
+        .revenue-card:nth-child(2) { animation-delay: 0.2s; }
+        .revenue-card:nth-child(3) { animation-delay: 0.3s; }
+
+        /* Chart container styling */
+        .card canvas {
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row g-0">
+        <!-- Sidebar -->
+        <div th:replace="Layout/dashsitebar :: dashsitebar(${fullName})"></div>
+
+        <!-- Main -->
+        <main class="col-12 col-md-9">
+            <div th:replace="Layout/dashheader :: dashheader(fullName=${fullName})"></div>
+
+            <div class="p-3">
+                <!-- Tiêu đề và bộ lọc -->
+                <div class="card mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; box-shadow: 0 8px 30px rgba(102, 126, 234, 0.3);">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                            <div>
+                                <h2 class="h3 mb-2 text-white" style="font-weight: 700; text-shadow: 0 2px 10px rgba(0,0,0,0.2);">
+                                    <i class="bi bi-bar-chart-fill me-2"></i>
+                                    Thống kê doanh số bán hàng
+                                </h2>
+                                <p class="text-white-50 mb-0" style="font-size: 0.9rem;">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Theo dõi và phân tích doanh thu chi tiết
+                                </p>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <form method="get" action="/admin/statistics" class="d-flex align-items-center gap-2" id="filterForm">
+                                    <div class="input-group shadow-lg" style="width: auto; border-radius: 16px; overflow: hidden; background: white; border: 2px solid rgba(102, 126, 234, 0.2);">
+                                        <span class="input-group-text bg-white border-0 px-3" style="border-radius: 16px 0 0 16px;">
+                                            <i class="bi bi-calendar-range text-primary fs-5"></i>
+                                        </span>
+                                        <input type="date"
+                                               name="startDate"
+                                               id="startDateInput"
+                                               class="form-control form-control-sm border-0 px-3"
+                                               th:value="${startDate != null ? startDate : ''}"
+                                               style="width: 160px; font-weight: 500;"
+                                               placeholder="Từ ngày">
+                                        <span class="input-group-text bg-white border-0 text-primary px-2" style="font-weight: 600; font-size: 0.9rem;">
+                                            <i class="bi bi-arrow-right me-1"></i>đến
+                                        </span>
+                                        <input type="date"
+                                               name="endDate"
+                                               id="endDateInput"
+                                               class="form-control form-control-sm border-0 px-3"
+                                               th:value="${endDate != null ? endDate : ''}"
+                                               style="width: 160px; font-weight: 500;"
+                                               placeholder="Đến ngày">
+                                        <button type="submit" class="btn btn-primary btn-sm border-0 px-4" style="border-radius: 0; font-weight: 600; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);">
+                                            <i class="bi bi-funnel-fill me-2"></i>Lọc
+                                        </button>
+                                        <button type="button" class="btn btn-sm border-0 px-3" id="clearFilterBtn" title="Xóa lọc" style="border-radius: 0 16px 16px 0; background: #f8f9fa; color: #6c757d; font-weight: 600; transition: all 0.3s ease;" onmouseover="this.style.background='#e9ecef'; this.style.color='#dc3545';" onmouseout="this.style.background='#f8f9fa'; this.style.color='#6c757d';">
+                                            <i class="bi bi-x-circle-fill me-1"></i>Xóa
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thẻ doanh thu -->
+                <div class="row g-4 mb-4">
+                    <div class="col-sm-6 col-lg-4">
+                        <div class="card revenue-card border-success h-100">
+                            <div class="card-body text-success p-4">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h5 class="card-title mb-0">Doanh thu hôm nay</h5>
+                                    <i class="bi bi-calendar-day fs-4 opacity-50"></i>
+                                </div>
+                                <h2 class="mb-0" th:text="${todayRevenueFormatted != null ? todayRevenueFormatted : '0 đ'}">0 đ</h2>
+                                <small class="text-muted d-block mt-2">
+                                    <i class="bi bi-arrow-up-circle me-1"></i>
+                                    Cập nhật theo thời gian thực
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-lg-4">
+                        <div class="card revenue-card border-primary h-100">
+                            <div class="card-body text-primary p-4">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h5 class="card-title mb-0">Doanh thu tháng này</h5>
+                                    <i class="bi bi-calendar-month fs-4 opacity-50"></i>
+                                </div>
+                                <h2 class="mb-0" th:text="${monthRevenueFormatted != null ? monthRevenueFormatted : '0 đ'}">0 đ</h2>
+                                <small class="text-muted d-block mt-2">
+                                    <i class="bi bi-graph-up-arrow me-1"></i>
+                                    Tháng hiện tại
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-lg-4">
+                        <div class="card revenue-card border-danger h-100">
+                            <div class="card-body text-danger p-4">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h5 class="card-title mb-0">Tổng doanh thu</h5>
+                                    <i class="bi bi-trophy fs-4 opacity-50"></i>
+                                </div>
+                                <h2 class="mb-0" th:text="${totalRevenueFormatted != null ? totalRevenueFormatted : '0 đ'}">0 đ</h2>
+                                <small class="text-muted d-block mt-2">
+                                    <i class="bi bi-infinity me-1"></i>
+                                    Tất cả thời gian
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thẻ doanh thu theo khoảng thời gian (chỉ hiển thị khi có filter) -->
+                <div th:if="${hasDateFilter != null and hasDateFilter == true}" class="row g-4 mb-4">
+                    <div class="col-12">
+                        <div class="card revenue-card border-primary h-100" style="background: linear-gradient(135deg, #ffffff 0%, #f0f8ff 100%); border-left: 5px solid #007bff !important;">
+                            <div class="card-body text-primary p-4">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <div class="flex-grow-1">
+                                        <h5 class="card-title mb-2 d-flex align-items-center gap-2" style="color: #0056b3; font-weight: 600;">
+                                            <i class="bi bi-calendar-range fs-5"></i>
+                                            <span>Doanh thu theo khoảng thời gian</span>
+                                        </h5>
+                                        <div class="d-flex align-items-center gap-2 flex-wrap" style="font-size: 0.95rem;">
+                                            <span class="badge px-3 py-2 d-flex align-items-center gap-2" style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%); color: white; box-shadow: 0 2px 8px rgba(0, 123, 255, 0.3);">
+                                                <i class="bi bi-calendar-event"></i>
+                                                <span>Từ: <strong th:text="${startDateDisplay}"></strong></span>
+                                            </span>
+                                            <i class="bi bi-arrow-right text-primary" style="font-size: 1.2rem; font-weight: bold;"></i>
+                                            <span class="badge px-3 py-2 d-flex align-items-center gap-2" style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%); color: white; box-shadow: 0 2px 8px rgba(0, 123, 255, 0.3);">
+                                                <i class="bi bi-calendar-check"></i>
+                                                <span>Đến: <strong th:text="${endDateDisplay}"></strong></span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <i class="bi bi-graph-up-arrow fs-1 text-primary opacity-25"></i>
+                                </div>
+                                <h2 class="mb-0 mt-3" style="font-size: 2rem; font-weight: 800; color: #0056b3;" th:text="${filteredRevenue}">0 đ</h2>
+                                <small class="text-muted d-block mt-2 d-flex align-items-center gap-1">
+                                    <i class="bi bi-info-circle text-primary"></i>
+                                    <span>Theo khoảng thời gian đã chọn</span>
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========== THỐNG KÊ KHO HÀNG ========== -->
+                <div class="row g-4 mb-4">
+                    <div class="col-12">
+                        <div class="d-flex align-items-center gap-3 mb-4">
+                            <div class="p-3 rounded-3" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); box-shadow: 0 4px 15px rgba(245, 87, 108, 0.3);">
+                                <i class="bi bi-box-seam fs-3 text-white"></i>
+                            </div>
+                            <div>
+                                <h4 class="mb-1" style="font-weight: 700; color: #2d3748;">
+                                    Thống kê kho hàng
+                                </h4>
+                                <p class="text-muted mb-0" style="font-size: 0.9rem;">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Theo dõi tồn kho, nhập vào và bán ra
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tổng hàng tồn kho -->
+                    <div class="col-sm-6 col-lg-4">
+                        <div class="card revenue-card border-warning h-100">
+                            <div class="card-body text-warning p-4">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h5 class="card-title mb-0">Tổng hàng tồn kho</h5>
+                                    <i class="bi bi-boxes fs-4 opacity-50"></i>
+                                </div>
+                                <h2 class="mb-0" th:text="${totalInventory != null ? #numbers.formatInteger(totalInventory, 0, 'POINT') : '0'}">0</h2>
+                                <small class="text-muted d-block mt-2">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Tổng số lượng sản phẩm
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Nhập vào -->
+                    <div class="col-sm-6 col-lg-4">
+                        <div class="card revenue-card border-success h-100" id="importCard" style="cursor: pointer;" onclick="toggleImportDetails()">
+                            <div class="card-body text-success p-4">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h5 class="card-title mb-0">Nhập vào</h5>
+                                    <i class="bi bi-arrow-down-circle fs-4 opacity-50"></i>
+                                </div>
+                                <h2 class="mb-0" th:text="${totalInput != null ? #numbers.formatInteger(totalInput, 0, 'POINT') : '0'}">0</h2>
+                                <small class="text-muted d-block mt-2">
+                                    <i class="bi bi-calendar-range me-1"></i>
+                                    <span th:if="${hasDateFilter != null and hasDateFilter == true}">
+                                        Từ <span th:text="${startDateDisplay}"></span> đến <span th:text="${endDateDisplay}"></span>
+                                    </span>
+                                    <span th:unless="${hasDateFilter != null and hasDateFilter == true}">
+                                        7 ngày gần nhất
+                                    </span>
+                                </small>
+                                <div class="mt-3">
+                                    <span class="badge bg-success bg-opacity-25 text-success">
+                                        <i class="bi bi-arrow-right-circle me-1"></i>Xem chi tiết
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bán ra -->
+                    <div class="col-sm-6 col-lg-4">
+                        <div class="card revenue-card border-danger h-100" id="outputCard" style="cursor: pointer;" onclick="toggleOutputDetails()">
+                            <div class="card-body text-danger p-4">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h5 class="card-title mb-0">Bán ra</h5>
+                                    <i class="bi bi-arrow-up-circle fs-4 opacity-50"></i>
+                                </div>
+                                <h2 class="mb-0" th:text="${totalOutput != null ? #numbers.formatInteger(totalOutput, 0, 'POINT') : '0'}">0</h2>
+                                <small class="text-muted d-block mt-2">
+                                    <i class="bi bi-cart-check me-1"></i>
+                                    <span th:if="${hasDateFilter != null and hasDateFilter == true}">
+                                        Từ <span th:text="${startDateDisplay}"></span> đến <span th:text="${endDateDisplay}"></span>
+                                    </span>
+                                    <span th:unless="${hasDateFilter != null and hasDateFilter == true}">
+                                        7 ngày gần nhất
+                                    </span>
+                                </small>
+                                <div class="mt-3">
+                                    <span class="badge bg-danger bg-opacity-25 text-danger">
+                                        <i class="bi bi-arrow-right-circle me-1"></i>Xem chi tiết
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng chi tiết nhập vào (ẩn/hiện khi click vào card Nhập vào) -->
+                <div class="card p-4 mb-4" id="importDetailsSection" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="mb-0">
+                                <i class="bi bi-box-arrow-in-down me-2 text-success"></i>
+                                Chi tiết sản phẩm nhập vào
+                            </h5>
+                            <small class="text-muted">
+                                <span th:if="${hasDateFilter != null and hasDateFilter == true}">
+                                    Từ <span th:text="${startDateDisplay}"></span> đến <span th:text="${endDateDisplay}"></span>
+                                </span>
+                                <span th:unless="${hasDateFilter != null and hasDateFilter == true}">
+                                    7 ngày gần nhất
+                                </span>
+                            </small>
+                        </div>
+                        <div>
+                            <span class="badge bg-success me-2">
+                                <i class="bi bi-box-seam me-1"></i>
+                                Tổng: <span th:text="${totalInput != null ? #numbers.formatInteger(totalInput, 0, 'POINT') : '0'}">0</span>
+                            </span>
+                            <span class="badge bg-light text-dark">
+                                <i class="bi bi-table me-1"></i>
+                                <span id="productCount" th:text="${productDetails != null ? productDetails.size() : 0}">0</span> sản phẩm
+                            </span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="toggleImportDetails()">
+                                <i class="bi bi-x-lg"></i> Đóng
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Ô tìm kiếm -->
+                    <div class="mb-3">
+                        <div class="input-group" style="max-width: 400px;">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="bi bi-search text-muted"></i>
+                            </span>
+                            <input type="text"
+                                   class="form-control border-start-0"
+                                   id="searchProductInput"
+                                   placeholder="Tìm kiếm theo tên hoặc mã sản phẩm..."
+                                   oninput="filterProductTable()"
+                                   onkeyup="filterProductTable()">
+                            <button class="btn btn-outline-secondary" type="button" onclick="clearSearch()">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light" style="position: sticky; top: 0; z-index: 10; background: white;">
+                            <tr>
+                                <th style="width: 5%;">STT</th>
+                                <th style="width: 10%;">Mã SP</th>
+                                <th style="width: 20%;">Tên sản phẩm</th>
+                                <th style="width: 10%;">Màu sắc</th>
+                                <th style="width: 10%;">Kích thước</th>
+                                <th style="width: 12%;" class="text-end">Tồn kho</th>
+                                <th style="width: 12%;" class="text-end">Nhập vào</th>
+                            </tr>
+                            </thead>
+                            <tbody id="productTableBody">
+                            <tr th:if="${productDetails == null or productDetails.isEmpty()}">
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox me-2"></i>Không có dữ liệu nhập vào trong khoảng thời gian này
+                                </td>
+                            </tr>
+                            <tr th:each="product, iterStat : ${productDetails}"
+                                class="product-row"
+                                th:attr="data-code=${product.productCode}, data-name=${product.productName}">
+                                <td>
+                                    <strong class="text-primary" th:text="${iterStat.index + 1}">1</strong>
+                                </td>
+                                <td>
+                                    <strong class="text-primary" th:text="${product.productCode}">SP001</strong>
+                                </td>
+                                <td>
+                                    <span th:text="${product.productName}">Tên sản phẩm</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark" th:text="${product.color}">Màu</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark" th:text="${product.size}">Size</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="badge"
+                                          th:classappend="${product.currentStock > 0 ? 'bg-success' : 'bg-danger'}"
+                                          th:text="${#numbers.formatInteger(product.currentStock, 0, 'POINT')}">0</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="badge bg-info"
+                                          th:if="${product.inputQuantity > 0}"
+                                          th:text="${#numbers.formatInteger(product.inputQuantity, 0, 'POINT')}">0</span>
+                                    <span class="text-muted" th:unless="${product.inputQuantity > 0}">-</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="noResultsMessage" class="text-center text-muted py-3" style="display: none;">
+                        <i class="bi bi-search me-2"></i>Không tìm thấy sản phẩm nào
+                    </div>
+                </div>
+
+                <!-- Bảng chi tiết bán ra (ẩn/hiện khi click vào card Bán ra) -->
+                <div class="card p-4 mb-4" id="outputDetailsSection" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="mb-0">
+                                <i class="bi bi-cart-check me-2 text-danger"></i>
+                                Chi tiết sản phẩm bán ra
+                            </h5>
+                            <small class="text-muted">
+                                <span th:if="${hasDateFilter != null and hasDateFilter == true}">
+                                    Từ <span th:text="${startDateDisplay}"></span> đến <span th:text="${endDateDisplay}"></span>
+                                </span>
+                                <span th:unless="${hasDateFilter != null and hasDateFilter == true}">
+                                    7 ngày gần nhất
+                                </span>
+                            </small>
+                        </div>
+                        <div>
+                            <span class="badge bg-danger me-2">
+                                <i class="bi bi-cart-check me-1"></i>
+                                Tổng: <span th:text="${totalOutput != null ? #numbers.formatInteger(totalOutput, 0, 'POINT') : '0'}">0</span>
+                            </span>
+                            <span class="badge bg-light text-dark">
+                                <i class="bi bi-table me-1"></i>
+                                <span id="outputProductCount" th:text="${productOutputDetails != null ? productOutputDetails.size() : 0}">0</span> sản phẩm
+                            </span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="toggleOutputDetails()">
+                                <i class="bi bi-x-lg"></i> Đóng
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Ô tìm kiếm -->
+                    <div class="mb-3">
+                        <div class="input-group" style="max-width: 400px;">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="bi bi-search text-muted"></i>
+                            </span>
+                            <input type="text"
+                                   class="form-control border-start-0"
+                                   id="searchOutputProductInput"
+                                   placeholder="Tìm kiếm theo tên hoặc mã sản phẩm..."
+                                   oninput="filterOutputProductTable()"
+                                   onkeyup="filterOutputProductTable()">
+                            <button class="btn btn-outline-secondary" type="button" onclick="clearOutputSearch()">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light" style="position: sticky; top: 0; z-index: 10; background: white;">
+                            <tr>
+                                <th style="width: 5%;">STT</th>
+                                <th style="width: 10%;">Mã SP</th>
+                                <th style="width: 20%;">Tên sản phẩm</th>
+                                <th style="width: 10%;">Màu sắc</th>
+                                <th style="width: 10%;">Kích thước</th>
+                                <th style="width: 12%;" class="text-end">Tồn kho</th>
+                                <th style="width: 12%;" class="text-end">Bán ra</th>
+                            </tr>
+                            </thead>
+                            <tbody id="outputProductTableBody">
+                            <tr th:if="${productOutputDetails == null or productOutputDetails.isEmpty()}">
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox me-2"></i>Không có dữ liệu bán ra trong khoảng thời gian này
+                                </td>
+                            </tr>
+
+                            <tr th:each="product, iterStat : ${productOutputDetails}"
+                                class="output-product-row"
+                                th:attr="data-code=${product['productCode']}, data-name=${product['productName']}">
+
+                                <td><strong class="text-primary" th:text="${iterStat.index + 1}">1</strong></td>
+                                <td><strong class="text-primary" th:text="${product['productCode']}">SP001</strong></td>
+                                <td><span th:text="${product['productName']}">Tên</span></td>
+                                <td><span class="badge bg-light text-dark" th:text="${product['color']}">Màu</span></td>
+                                <td><span class="badge bg-light text-dark" th:text="${product['size']}">Size</span></td>
+                                <td class="text-end">
+                                    <span class="badge"
+                                          th:classappend="${product['currentStock'] > 0 ? 'bg-success' : 'bg-danger'}"
+                                          th:text="${#numbers.formatInteger(product['currentStock'], 0, 'POINT')}">0</span>
+                                </td>
+
+                                <td class="text-end">
+                                    <span class="badge bg-danger"
+                                          th:if="${product['outputQuantity'] > 0}"
+                                          th:text="${#numbers.formatInteger(product['outputQuantity'], 0, 'POINT')}">0</span>
+                                    <span class="text-muted" th:unless="${product['outputQuantity'] > 0}">-</span>
+                                </td>
+                            </tr>
+                            </tbody>
+
+
+
+                        </table>
+                    </div>
+                    <div id="noOutputResultsMessage" class="text-center text-muted py-3" style="display: none;">
+                        <i class="bi bi-search me-2"></i>Không tìm thấy sản phẩm nào
+                    </div>
+                </div>
+
+                <!-- Biểu đồ doanh thu -->
+                <div class="card p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">
+                            <i class="bi bi-graph-up-arrow me-2 text-primary"></i>
+                            <span th:if="${hasDateFilter != null and hasDateFilter == true}">Doanh thu theo khoảng thời gian</span>
+                            <span th:unless="${hasDateFilter != null and hasDateFilter == true}">Doanh thu 7 ngày gần nhất</span>
+                        </h5>
+                        <span class="badge bg-light text-dark" th:if="${hasDateFilter != null and hasDateFilter == true}">
+                            <i class="bi bi-clock-history me-1"></i>
+                            <span th:text="'Từ ' + ${startDateDisplay} + ' đến ' + ${endDateDisplay}"></span>
+                        </span>
+                        <span class="badge bg-light text-dark" th:unless="${hasDateFilter != null and hasDateFilter == true}">
+                            <i class="bi bi-clock-history me-1"></i>
+                            Cập nhật mỗi ngày
+                        </span>
+                    </div>
+                    <div class="chart-container" style="position: relative; height: 300px;">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Biểu đồ doanh thu trong năm -->
+                <div class="card p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <h5 class="mb-0">
+                            <i class="bi bi-calendar-month me-2 text-primary"></i>
+                            Doanh thu trong năm
+                        </h5>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <label for="yearSelect" class="mb-0 small text-muted">Năm:</label>
+                                <select id="yearSelect" class="form-select form-select-sm" style="width: 80px; padding-right: 30px;" onchange="loadYearlyRevenue()">
+                                    <option th:each="year : ${availableYears}" 
+                                            th:value="${year}" 
+                                            th:text="${year}"
+                                            th:selected="${selectedYear != null and selectedYear == year}">
+                                        2024
+                                    </option>
+                                </select>
+                            </div>
+                            <span class="badge bg-light text-dark">
+                                <i class="bi bi-clock me-1"></i>
+                                Cập nhật mỗi ngày
+                            </span>
+                        </div>
+                    </div>
+                    <div class="chart-container" style="position: relative; height: 300px;">
+                        <canvas id="yearlyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Script hiển thị biểu đồ -->
+<script th:inline="javascript">
+    /*[+
+    var labels = [[${labels}]];
+    var data = [[${values}]];
+    +]*/
+
+    // Đảm bảo labels và data là mảng
+    if (!labels) labels = [];
+    if (!data) data = [];
+
+    // Format labels thành ngày tháng dễ đọc hơn (format: YYYY-MM-DD -> DD/MM)
+    if (labels.length > 0) {
+        labels = labels.map(function(dateStr) {
+            if (!dateStr) return '';
+            // Parse date string YYYY-MM-DD
+            var parts = dateStr.split('-');
+            if (parts.length === 3) {
+                return parts[2] + '/' + parts[1];
+            }
+            return dateStr;
+        });
+    }
+
+    // Debug: log dữ liệu
+    console.log('Labels:', labels);
+    console.log('Data:', data);
+
+    // Đợi DOM load xong và Chart.js sẵn sàng
+    function initChart() {
+        if (typeof Chart === 'undefined') {
+            console.error('Chart.js is not loaded!');
+            setTimeout(initChart, 100);
+            return;
+        }
+
+        const ctx = document.getElementById('revenueChart');
+        if (!ctx) {
+            console.error('Canvas element not found!');
+            return;
+        }
+
+        console.log('Initializing chart with', labels.length, 'data points');
+
+        new Chart(ctx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Doanh thu (VNĐ)',
+                    data: data,
+                    borderColor: '#4e73df',
+                    backgroundColor: 'rgba(78, 115, 223, 0.2)',
+                    tension: 0.4,
+                    fill: true,
+                    borderWidth: 3,
+                    pointRadius: 6,
+                    pointBackgroundColor: '#4e73df',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 3,
+                    pointHoverRadius: 8,
+                    pointHoverBackgroundColor: '#2e59d9',
+                    pointHoverBorderColor: '#ffffff',
+                    pointHoverBorderWidth: 3,
+                    cubicInterpolationMode: 'monotone'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        padding: 12,
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13 },
+                        borderColor: '#4e73df',
+                        borderWidth: 2,
+                        cornerRadius: 8,
+                        displayColors: false,
+                        callbacks: {
+                            title: function(context) {
+                                return '📅 ' + context[0].label;
+                            },
+                            label: function(c) {
+                                return '💰 ' + c.parsed.y.toLocaleString('vi-VN') + ' ₫';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString('vi-VN') + ' ₫';
+                            },
+                            font: { size: 11 },
+                            color: '#6c757d'
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)',
+                            drawBorder: false
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false,
+                            drawBorder: false
+                        },
+                        ticks: {
+                            font: { size: 11 },
+                            color: '#6c757d'
+                        }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                }
+            }
+        });
+    }
+
+    // Khởi tạo chart khi DOM sẵn sàng
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initChart);
+    } else {
+        initChart();
+    }
+
+    // Biểu đồ doanh thu trong năm
+    /*[+
+    var yearlyRevenue = [[${yearlyRevenue}]];
+    var selectedYear = [[${selectedYear}]];
+    +]*/
+    
+    // Tạo labels cho 12 tháng
+    const monthLabels = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 
+                         'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+    
+    // Chuyển đổi dữ liệu từ BigDecimal sang số
+    let yearlyData = [];
+    if (yearlyRevenue && Array.isArray(yearlyRevenue)) {
+        yearlyData = yearlyRevenue.map(function(value) {
+            if (!value) return 0;
+            const numValue = typeof value === 'object' && value !== null ? value.value || 0 : value;
+            return typeof numValue === 'string' ? parseFloat(numValue) : (numValue || 0);
+        });
+    }
+    
+    let yearlyChartInstance = null;
+    
+    function loadYearlyRevenue() {
+        const yearSelect = document.getElementById('yearSelect');
+        if (!yearSelect) return;
+        
+        const selectedYear = yearSelect.value;
+        
+        // Hiển thị loading
+        const chartContainer = document.querySelector('#yearlyChart').parentElement;
+        const originalHeight = chartContainer.style.height;
+        chartContainer.style.opacity = '0.5';
+        
+        // Gọi API để lấy dữ liệu
+        fetch('/api/admin/yearly-revenue?year=' + selectedYear)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.revenue) {
+                    // Cập nhật dữ liệu biểu đồ
+                    if (yearlyChartInstance) {
+                        yearlyChartInstance.data.datasets[0].data = data.revenue;
+                        yearlyChartInstance.update();
+                    } else {
+                        // Nếu chưa có biểu đồ, khởi tạo mới
+                        yearlyData = data.revenue;
+                        initYearlyChart();
+                    }
+                } else {
+                    console.error('Error loading yearly revenue:', data.error);
+                    alert('Không thể tải dữ liệu doanh thu. Vui lòng thử lại.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Có lỗi xảy ra khi tải dữ liệu. Vui lòng thử lại.');
+            })
+            .finally(() => {
+                chartContainer.style.opacity = '1';
+            });
+    }
+    
+    function initYearlyChart() {
+        if (typeof Chart === 'undefined') {
+            console.error('Chart.js is not loaded!');
+            setTimeout(initYearlyChart, 100);
+            return;
+        }
+
+        const ctxYearly = document.getElementById('yearlyChart');
+        if (!ctxYearly) {
+            console.error('Yearly chart canvas element not found!');
+            return;
+        }
+
+        // Nếu đã có biểu đồ, destroy nó trước
+        if (yearlyChartInstance) {
+            yearlyChartInstance.destroy();
+        }
+
+        yearlyChartInstance = new Chart(ctxYearly.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: monthLabels,
+                datasets: [{
+                    label: 'Doanh thu (VNĐ)',
+                    data: yearlyData,
+                    borderColor: '#4e73df',
+                    backgroundColor: 'rgba(78, 115, 223, 0.2)',
+                    tension: 0.4,
+                    fill: true,
+                    borderWidth: 3,
+                    pointRadius: 6,
+                    pointBackgroundColor: '#4e73df',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 3,
+                    pointHoverRadius: 8,
+                    pointHoverBackgroundColor: '#2e59d9',
+                    pointHoverBorderColor: '#ffffff',
+                    pointHoverBorderWidth: 3,
+                    cubicInterpolationMode: 'monotone'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        padding: 12,
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13 },
+                        borderColor: '#4e73df',
+                        borderWidth: 2,
+                        cornerRadius: 8,
+                        displayColors: false,
+                        callbacks: {
+                            title: function(context) {
+                                return '📅 ' + context[0].label;
+                            },
+                            label: function(c) {
+                                return '💰 ' + c.parsed.y.toLocaleString('vi-VN') + ' ₫';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString('vi-VN') + ' ₫';
+                            },
+                            font: { size: 11 },
+                            color: '#6c757d'
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)',
+                            drawBorder: false
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false,
+                            drawBorder: false
+                        },
+                        ticks: {
+                            font: { size: 11 },
+                            color: '#6c757d',
+                            maxRotation: 45,
+                            minRotation: 45
+                        }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                }
+            }
+        });
+    }
+    
+    // Khởi tạo biểu đồ khi DOM sẵn sàng
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initYearlyChart);
+    } else {
+        initYearlyChart();
+    }
+
+    // Xử lý nút xóa lọc
+    document.getElementById('clearFilterBtn').addEventListener('click', function() {
+        // Xóa giá trị trong input
+        document.getElementById('startDateInput').value = '';
+        document.getElementById('endDateInput').value = '';
+        // Redirect đến trang statistics không có tham số để xóa filter
+        window.location.href = '/admin/statistics';
+    });
+
+    // Toggle hiển thị bảng chi tiết nhập vào
+    function toggleImportDetails() {
+        const importSection = document.getElementById('importDetailsSection');
+        const outputSection = document.getElementById('outputDetailsSection');
+
+        // Kiểm tra xem bảng nhập vào có đang hiển thị không (kiểm tra cả style.display và computed style)
+        const isImportVisible = importSection.style.display === 'block' || 
+                                window.getComputedStyle(importSection).display !== 'none';
+
+        if (isImportVisible) {
+            // Nếu đang hiển thị thì ẩn nó
+            importSection.style.display = 'none';
+            clearSearch();
+        } else {
+            // Ẩn bảng bán ra nếu đang hiển thị
+            outputSection.style.display = 'none';
+            clearOutputSearch();
+            // Hiển thị bảng nhập vào (không scroll tự động)
+            importSection.style.display = 'block';
+        }
+    }
+
+    // Filter bảng sản phẩm theo tên hoặc mã
+    function filterProductTable() {
+        const searchInput = document.getElementById('searchProductInput');
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        const rows = document.querySelectorAll('#productTableBody tr.product-row');
+        const noResultsMessage = document.getElementById('noResultsMessage');
+        let visibleCount = 0;
+        let sttCounter = 0;
+
+        rows.forEach((row) => {
+            const productCode = (row.getAttribute('data-code') || '').toLowerCase();
+            const productName = (row.getAttribute('data-name') || '').toLowerCase();
+
+            // Kiểm tra nếu search term rỗng hoặc khớp với mã hoặc tên
+            if (searchTerm === '' || productCode.includes(searchTerm) || productName.includes(searchTerm)) {
+                row.style.display = '';
+                visibleCount++;
+                sttCounter++;
+                // Cập nhật STT cho các row hiển thị
+                const sttCell = row.querySelector('td:first-child strong');
+                if (sttCell) {
+                    sttCell.textContent = sttCounter;
+                }
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        // Hiển thị thông báo nếu không có kết quả
+        if (visibleCount === 0 && searchTerm !== '') {
+            noResultsMessage.style.display = 'block';
+        } else {
+            noResultsMessage.style.display = 'none';
+        }
+
+        // Cập nhật số lượng sản phẩm hiển thị
+        const productCount = document.getElementById('productCount');
+        if (productCount) {
+            productCount.textContent = visibleCount;
+        }
+    }
+
+    // Xóa tìm kiếm
+    function clearSearch() {
+        const searchInput = document.getElementById('searchProductInput');
+        searchInput.value = '';
+        filterProductTable();
+    }
+
+    // Toggle hiển thị bảng chi tiết bán ra
+    function toggleOutputDetails() {
+        const importSection = document.getElementById('importDetailsSection');
+        const outputSection = document.getElementById('outputDetailsSection');
+
+        // Kiểm tra xem bảng bán ra có đang hiển thị không (kiểm tra cả style.display và computed style)
+        const isOutputVisible = outputSection.style.display === 'block' || 
+                                window.getComputedStyle(outputSection).display !== 'none';
+
+        if (isOutputVisible) {
+            // Nếu đang hiển thị thì ẩn nó
+            outputSection.style.display = 'none';
+            clearOutputSearch();
+        } else {
+            // Ẩn bảng nhập vào nếu đang hiển thị
+            importSection.style.display = 'none';
+            clearSearch();
+            // Hiển thị bảng bán ra (không scroll tự động)
+            outputSection.style.display = 'block';
+        }
+    }
+
+    // Filter bảng sản phẩm bán ra theo tên hoặc mã
+    function filterOutputProductTable() {
+        const searchInput = document.getElementById('searchOutputProductInput');
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        const rows = document.querySelectorAll('#outputProductTableBody tr.output-product-row');
+        const noResultsMessage = document.getElementById('noOutputResultsMessage');
+        let visibleCount = 0;
+        let sttCounter = 0;
+
+        rows.forEach((row) => {
+            const productCode = (row.getAttribute('data-code') || '').toLowerCase();
+            const productName = (row.getAttribute('data-name') || '').toLowerCase();
+
+            // Kiểm tra nếu search term rỗng hoặc khớp với mã hoặc tên
+            if (searchTerm === '' || productCode.includes(searchTerm) || productName.includes(searchTerm)) {
+                row.style.display = '';
+                visibleCount++;
+                sttCounter++;
+                // Cập nhật STT cho các row hiển thị
+                const sttCell = row.querySelector('td:first-child strong');
+                if (sttCell) {
+                    sttCell.textContent = sttCounter;
+                }
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        // Hiển thị thông báo nếu không có kết quả
+        if (visibleCount === 0 && searchTerm !== '') {
+            noResultsMessage.style.display = 'block';
+        } else {
+            noResultsMessage.style.display = 'none';
+        }
+
+        // Cập nhật số lượng sản phẩm hiển thị
+        const productCount = document.getElementById('outputProductCount');
+        if (productCount) {
+            productCount.textContent = visibleCount;
+        }
+    }
+
+    // Xóa tìm kiếm bán ra
+    function clearOutputSearch() {
+        const searchInput = document.getElementById('searchOutputProductInput');
+        searchInput.value = '';
+        filterOutputProductTable();
+    }
+</script>
+</body>
+</html>
+

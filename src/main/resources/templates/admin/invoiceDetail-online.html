@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Chi tiết hóa đơn (Admin)</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        body { background:#f6f7fb; }
+        .page-title{ font-weight:800; letter-spacing:.2px; }
+        .card{ border:0; border-radius:14px; box-shadow:0 8px 24px rgba(16,24,40,.06); }
+        .card-header{ background:linear-gradient(180deg,#fff 0,#fbfbfd 100%); border-bottom:1px solid #eef0f4; }
+        .table thead th{ font-weight:700; color:#475467; background:#f8fafc; border-bottom:1px solid #eef0f4 !important; }
+        .badge { font-size:.875rem; font-weight:600; }
+
+        /* Dòng thông tin */
+        .meta-row{ margin-bottom:.4rem; }
+        .meta-label{ font-weight:600; color:#6b7280; }
+        .meta-value{ }
+
+        /* --- Cập nhật trạng thái --- */
+        .status-box{
+            background:#ffffff;
+            border-radius:14px;
+            border:1px solid #e5e7eb;
+            box-shadow:0 6px 16px rgba(15,23,42,.06);
+        }
+        .status-box .form-floating + .form-floating{
+            margin-top:0.75rem;
+        }
+        .status-box .form-select,
+        .status-box textarea{
+            border-radius:10px;
+            border-color:#d1d5db;
+            font-size:.95rem;
+        }
+        .status-box .form-select:focus,
+        .status-box textarea:focus{
+            border-color:#2563eb;
+            box-shadow:0 0 0 .12rem rgba(37,99,235,.25);
+        }
+        .status-box button[type="submit"]{
+            border-radius:999px;
+            font-weight:600;
+            letter-spacing:.3px;
+        }
+
+        @media print {
+            /* Ẩn layout dashboard khi in */
+            .col-md-3, .col-lg-2, /* sidebar thường nằm cột này */
+            .dash-sidebar,
+            header,
+            nav,
+            .btn,
+            .breadcrumb,
+            #btnPrintInvoice {
+                display: none !important;
+            }
+
+            /* Chỉ in vùng hóa đơn */
+            body {
+                background: #fff !important;
+            }
+
+            #printArea {
+                display: block !important;
+            }
+
+            /* Căn lề in */
+            .container-fluid, .row, main, .p-3 {
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            /* Bỏ shadow cho đẹp khi in */
+            .card {
+                box-shadow: none !important;
+                border: 1px solid #e5e7eb !important;
+            }
+
+            /* Màu badge khi in (tránh in gradient/màu nền đậm) */
+            .badge {
+                border: 1px solid #d1d5db !important;
+                color: #111827 !important;
+                background: #f3f4f6 !important;
+            }
+
+            /* Table rõ nét */
+            table { page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            thead { display: table-header-group; }
+            tfoot { display: table-footer-group; }
+        }
+
+    </style>
+
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="row g-0">
+        <!-- Sidebar -->
+        <div th:replace="Layout/dashsitebar :: dashsitebar(${fullName})"></div>
+
+        <!-- Main -->
+        <main class="col-12 col-md-9 col-lg-10">
+            <div th:replace="Layout/dashheader :: dashheader(fullName=${fullName})"></div>
+
+            <div class="p-3">
+                <!-- Tiêu đề + nút quay lại -->
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h1 class="page-title h3 mb-0">Chi tiết hóa đơn (Admin)</h1>
+
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-primary btn-sm" id="btnPrintInvoice">
+                            <i class="bi bi-printer"></i> In hóa đơn
+                        </button>
+
+                        <a th:href="@{/admin/invoices(
+                            q=${backQ != null ? backQ : ''},
+                            status=${backStatus != null ? backStatus : ''},
+                            page=${backPage != null ? backPage : 0},
+                            from=${backFrom != null ? backFrom : ''},
+                            to=${backTo != null ? backTo : ''},
+                            month=${backMonth != null ? backMonth : ''},
+                            payMethod=${backPayMethod != null ? backPayMethod : ''},
+                            tab=${backTab != null ? backTab : ''}
+                        )}" class="btn btn-outline-secondary btn-sm">&laquo; Quay lại danh sách</a>
+                    </div>
+                </div>
+
+
+                <!-- CARD: Thông tin hóa đơn -->
+                <div class="card mb-3" id="printArea">
+                    <div class="card-header">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <div class="small text-muted">Mã hóa đơn</div>
+                                <div class="fs-5 fw-bold" th:text="${invoice.code}">INV00001</div>
+                            </div>
+
+                            <!-- Trạng thái hóa đơn -->
+                            <div>
+                <span class="badge rounded-pill"
+                      th:classappend="${invoice.status != null ? invoice.status.css : 'bg-secondary text-white'}"
+                      th:text="${invoice.status != null ? invoice.status.vi  : 'Không rõ'}">
+                  Đang chờ
+                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="row g-4">
+                            <!-- CỘT TRÁI: Thông tin người nhận -->
+                            <div class="col-lg-8">
+                                <!-- Người nhận -->
+                                <div class="row meta-row">
+                                    <div class="col-sm-3 meta-label">Người nhận</div>
+                                    <div class="col-sm-9 meta-value" th:text="${invoice.recipientName}">Black Meta Lasvergas</div>
+                                </div>
+
+                                <!-- SĐT -->
+                                <div class="row meta-row">
+                                    <div class="col-sm-3 meta-label">SĐT</div>
+                                    <div class="col-sm-9 meta-value" th:text="${invoice.phone}">0393118888</div>
+                                </div>
+
+                                <!--                                &lt;!&ndash; Email &ndash;&gt;-->
+                                <!--                                <div class="row meta-row">-->
+                                <!--                                    <div class="col-sm-3 meta-label">Email</div>-->
+                                <!--                                    <div class="col-sm-9 meta-value" th:text="${invoice.email}">user@mail.com</div>-->
+                                <!--                                </div>-->
+
+                                <!-- Địa chỉ -->
+                                <div class="row meta-row">
+                                    <div class="col-sm-3 meta-label">Địa chỉ</div>
+                                    <div class="col-sm-9 meta-value" th:text="${invoice.address}">
+                                        XÃ CAO ĐẠI, Xã Nà Tấu, Huyện Điện Biên, Tỉnh Điện Biên
+                                    </div>
+                                </div>
+
+                                <!-- Ngày giao dự kiến -->
+                                <!--                <div class="row meta-row">-->
+                                <!--                  <div class="col-sm-3 meta-label">Ngày giao dự kiến</div>-->
+                                <!--                  <div class="col-sm-9 meta-value"-->
+                                <!--                       th:text="${invoice.deliveryDate != null ? #temporals.format(invoice.deliveryDate,'dd/MM/yyyy') : '-'}">-->
+                                <!--                    02/12/2025-->
+                                <!--                  </div>-->
+                                <!--                </div>-->
+
+                                <!-- Thanh toán -->
+                                <div class="row meta-row">
+                                    <div class="col-sm-3 meta-label">Thanh toán</div>
+                                    <div class="col-sm-9 meta-value">
+                    <span th:if="${payment != null}">
+                      <span th:text="${payment.method}">e_wallet</span>
+                      <small class="text-muted ms-1" th:if="${payment.status != null}"
+                             th:text="'(' + ${payment.status.vi} + ')'">
+                        (Đã thanh toán)
+                      </small>
+                    </span>
+                                        <span th:if="${payment == null}" class="text-muted">
+                      Chưa có thông tin thanh toán
+                    </span>
+                                    </div>
+                                </div>
+
+                                <!-- Ghi chú -->
+                                <div class="row meta-row">
+                                    <div class="col-sm-3 meta-label">Ghi chú</div>
+                                    <div class="col-sm-9 meta-value"
+                                         th:text="${invoice.note != null ? invoice.note : '-'}">
+                                        -
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- CỘT PHẢI: Cập nhật trạng thái -->
+                            <div class="col-lg-4">
+                                <!-- Có hành động hợp lệ -->
+                                <div class="status-box p-3 h-100"
+                                     th:if="${
+                                            !#strings.equalsIgnoreCase(#strings.trim(invoice.orderType == null ? '' : invoice.orderType ),'offline')
+                                            and (
+                                                (invoice.status != null and (
+                                                        invoice.status.name() == 'pending'
+                                                     or invoice.status.name() == 'confirmed'
+                                                     or invoice.status.name() == 'shipping'
+                                                ))
+                                                or
+                                                (canConfirmRefund
+                                                 and payment != null
+                                                 and payment.status != null
+                                                 and payment.status.name() == 'completed')
+                                            )
+                                         }">
+                                    <div class="fw-semibold mb-2">Cập nhật trạng thái</div>
+
+                                    <form th:action="@{/admin/invoices/bulk}" method="post" class="vstack gap-2">
+                                        <input type="hidden" th:if="${_csrf != null}"
+                                               th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                                        <input type="hidden" name="invoiceIds" th:value="${invoice.id}"/>
+
+                                        <div class="form-floating">
+                                            <select class="form-select" id="actionSelect" name="actionType">
+                                                <!-- PENDING -->
+                                                <option value="confirm_paid"
+                                                        th:if="${invoice.status != null and invoice.status.name() == 'pending'}">
+                                                    Xác nhận đơn
+                                                </option>
+                                                <option value="cancel"
+                                                        th:if="${invoice.status != null and invoice.status.name() == 'pending'}">
+                                                    Hủy đơn
+                                                </option>
+
+                                                <!-- CONFIRMED -->
+                                                <option value="ship"
+                                                        th:if="${invoice.status != null and invoice.status.name() == 'confirmed'}">
+                                                    Chuyển sang đang giao (shipping)
+                                                </option>
+                                                <option value="cancel"
+                                                        th:if="${invoice.status != null and invoice.status.name() == 'confirmed'}">
+                                                    Hủy đơn
+                                                </option>
+
+                                                <!-- SHIPPING -->
+                                                <option value="deliver"
+                                                        th:if="${invoice.status != null and invoice.status.name() == 'shipping'}">
+                                                    Giao thành công
+                                                </option>
+                                                <option value="fail_delivery"
+                                                        th:if="${invoice.status != null and invoice.status.name() == 'shipping'}">
+                                                    Giao hàng thất bại (hoàn kho)
+                                                </option>
+
+                                                <!-- HOÀN TIỀN -->
+                                                <option value="confirm_refund"
+                                                        th:if="${canConfirmRefund
+                                and payment != null
+                                and payment.status != null
+                                and payment.status.name() == 'completed'}">
+                                                    Xác nhận hoàn tiền (e-wallet)
+                                                </option>
+
+                                            </select>
+                                            <label for="actionSelect">Hành động</label>
+                                        </div>
+
+                                        <div class="form-floating">
+                      <textarea class="form-control" id="note" name="note" style="height: 90px;"
+                                placeholder="Lý do thay đổi..."></textarea>
+                                            <label for="note">Ghi chú (tùy chọn)</label>
+                                        </div>
+
+                                        <button class="btn btn-primary w-100" type="submit">Thực hiện</button>
+                                    </form>
+                                </div>
+
+                                <!-- Không còn hành động nào -->
+                                <div class="status-box p-3 h-100"
+                                     th:if="${
+                                        !(
+                                          (invoice.status != null and (
+                                                invoice.status.name() == 'pending'
+                                             or invoice.status.name() == 'confirmed'
+                                             or invoice.status.name() == 'shipping'
+                                          ))
+                                          or
+                                          (canConfirmRefund
+                                           and payment != null
+                                           and payment.status != null
+                                           and payment.status.name() == 'completed')
+                                        )
+                                     }">
+
+                                    <div class="fw-semibold mb-1">Cập nhật trạng thái</div>
+                                    <div class="text-muted small">
+                                        Không còn hành động nào có thể thực hiện cho đơn hàng này.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-footer text-muted small">
+                        Tổng thanh toán:
+                        <b class="ms-1"
+                           th:text="${#numbers.formatDecimal(invoice.totalAmount,0,'POINT',0,'POINT')} + ' đ'">0 đ</b>
+                        <span class="ms-3">Phí vận chuyển:</span>
+                        <b class="ms-1"
+                           th:text="${#numbers.formatDecimal(invoice.shippingFee,0,'POINT',0,'POINT')} + ' đ'">0 đ</b>
+                        <span class="ms-3">Loại đơn:</span>
+                        <span th:text="${invoice.orderType}">online</span>
+                    </div>
+                </div>
+
+                <!-- CARD: Sản phẩm -->
+                <div class="card mb-3">
+                    <div class="card-header fw-bold">Sản phẩm</div>
+
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th>Mã Sản phẩm</th>
+
+                                <th>Sản phẩm</th>
+
+                                <th>Size</th>
+                                <th>Màu</th>
+
+                                <th>Khuyến mãi</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-center">SL</th>
+                                <th class="text-end">Thành tiền</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="d : ${details}">
+                                <td>
+                                    <div class="fw-semibold"
+                                         th:text="${d.productDetail?.product?.code ?: '-'}">
+                                        AT001
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold"
+                                         th:text="${d.productDetail?.product?.name ?: 'Sản phẩm'}">
+                                        Sản phẩm
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="fw-semibold"
+                                         th:text="${d.productDetail?.size?.name ?: '—'}">—</div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold"
+                                         th:text="${d.productDetail?.color?.name ?: '—'}">—</div>
+                                </td>
+
+
+
+                                <td>
+                                    <div th:if="${promotionInfoMap != null and promotionInfoMap.containsKey(d.productDetail.id)}"
+                                         th:with="promo=${promotionInfoMap.get(d.productDetail.id)},
+                                           disc=${promotionDiscountMap != null && promotionDiscountMap.containsKey(d.productDetail.id) ? promotionDiscountMap.get(d.productDetail.id) : 0}">
+                                        <div class="fw-semibold" th:text="${promo.code}">KM001</div>
+                                        <div class="text-muted small">
+                                            Giảm: <b th:text="${#numbers.formatDecimal(disc,0,'POINT',0,'POINT')} + ' đ'">0 đ</b>
+                                        </div>
+                                    </div>
+
+                                    <span th:unless="${promotionInfoMap != null and promotionInfoMap.containsKey(d.productDetail.id)}"
+                                          class="text-muted small">Không KM</span>
+                                </td>
+
+                                <td class="text-end"
+                                    th:text="${#numbers.formatDecimal(d.unitPrice,0,'POINT',0,'POINT')} + ' đ'">
+                                    0 đ
+                                </td>
+
+                                <td class="text-center" th:text="${d.quantity}">1</td>
+
+                                <td class="text-end"
+                                    th:text="${#numbers.formatDecimal(d.lineTotal, 0, 'POINT', 0, 'POINT')} + ' đ'">
+                                    0 đ
+                                </td>
+                            </tr>
+
+                            <tr th:if="${#lists.isEmpty(details)}">
+                                <td colspan="7" class="text-center text-muted py-4">Không có dòng sản phẩm.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Tổng kết -->
+                    <div class="card-footer">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div>
+                                    Tổng số lượng:
+                                    <b th:text="${#aggregates.sum(details.![quantity])}">0</b>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex flex-column align-items-end">
+                                    <div>
+                                        Tạm tính:
+                                        <b th:text="${#numbers.formatDecimal(invoice.lineTotal,0,'POINT',0,'POINT')} + ' đ'">0 đ</b>
+                                    </div>
+                                    <div>
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <span>Voucher:</span>
+
+                                            <span class="badge rounded-pill bg-light text-dark border"
+                                                  th:text="${voucher != null ? voucher.code : 'Không sử dụng'}">
+                                              Không sử dụng
+                                            </span>
+                                        </div>
+
+                                        <!-- loại voucher -->
+                                        <div class="text-muted small mt-1" th:if="${voucher != null && voucher.type != null}">
+                                            <i class="bi bi-tag-fill me-1"></i>
+                                            <span th:if="${voucher.type.name() == 'percentage'}">Giảm theo %</span>
+                                            <span th:if="${voucher.type.name() == 'fixed_amount'}">Giảm tiền</span>
+                                            <span th:if="${voucher.type.name() == 'freeship'}">Miễn phí vận chuyển</span>
+                                        </div>
+
+                                        <!-- TIỀN GIẢM -->
+                                        <div class="text-muted small mt-1" th:if="${voucher != null}">
+                                            Giảm:
+                                            <b th:text="${#numbers.formatDecimal(voucherDiscount != null ? voucherDiscount : 0,0,'POINT',0,'POINT')} + ' đ'">0 đ</b>
+                                        </div>
+
+                                        <!-- nếu voucher freeship thì tiền giảm nằm ở shippingDiscount -->
+                                        <div class="text-muted small mt-1" th:if="${shippingDiscount != null && shippingDiscount.signum() > 0}">
+                                            Freeship:
+                                            <b th:text="${#numbers.formatDecimal(shippingDiscount,0,'POINT',0,'POINT')} + ' đ'">0 đ</b>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        Phí vận chuyển:
+                                        <b th:text="${#numbers.formatDecimal(invoice.shippingFee,0,'POINT',0,'POINT')} + ' đ'">0 đ</b>
+                                    </div>
+                                    <div class="mt-1">
+                                        Thành tiền:
+                                        <span class="fw-bold"
+                                              th:text="${#numbers.formatDecimal(invoice.totalAmount,0,'POINT',0,'POINT')} + ' đ'">
+                                          0 đ
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Lưu các tham số filter vào sessionStorage khi vào trang detail
+    document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const filterParams = {
+            q: urlParams.get('q') || '',
+            status: urlParams.get('status') || '',
+            page: urlParams.get('page') || '0',
+            from: urlParams.get('from') || '',
+            to: urlParams.get('to') || '',
+            month: urlParams.get('month') || '',
+            payMethod: urlParams.get('payMethod') || '',
+            tab: urlParams.get('tab') || ''
+        };
+
+        // Lưu vào sessionStorage
+        sessionStorage.setItem('invoiceListFilters', JSON.stringify(filterParams));
+
+        // Cập nhật nút "Quay lại" nếu có tham số
+        const backButton = document.querySelector('a[href*="/admin/invoices"]');
+        if (backButton && Object.values(filterParams).some(v => v !== '')) {
+            const baseUrl = '/admin/invoices';
+            const params = new URLSearchParams();
+
+            if (filterParams.q) params.append('q', filterParams.q);
+            if (filterParams.status) params.append('status', filterParams.status);
+            if (filterParams.page && filterParams.page !== '0') params.append('page', filterParams.page);
+            if (filterParams.from) params.append('from', filterParams.from);
+            if (filterParams.to) params.append('to', filterParams.to);
+            if (filterParams.month) params.append('month', filterParams.month);
+            if (filterParams.payMethod) params.append('payMethod', filterParams.payMethod);
+            if (filterParams.tab) params.append('tab', filterParams.tab);
+
+            const queryString = params.toString();
+            backButton.href = baseUrl + (queryString ? '?' + queryString : '');
+        }
+    });
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const btn = document.getElementById('btnPrintInvoice');
+        if (!btn) return;
+
+        btn.addEventListener('click', function () {
+            // Nếu muốn đổi title in theo mã hóa đơn:
+            const codeEl = document.querySelector('[th\\:text="${invoice.code}"], .card-header .fs-5.fw-bold');
+            const originalTitle = document.title;
+            if (codeEl && codeEl.textContent) {
+                document.title = 'HoaDon_' + codeEl.textContent.trim();
+            }
+
+            window.print();
+
+            // trả lại title
+            document.title = originalTitle;
+        });
+    });
+</script>
+
+</body>
+</html>

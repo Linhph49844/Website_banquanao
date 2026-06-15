@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Lịch sử đặt hàng</title>
+    <link th:href="@{/css/layout.css}" rel="stylesheet" >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- CSS Override để đồng bộ header với trang products -->
+    <style>
+    /* HEADER - Đồng bộ với trang products */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000 !important;
+      background: white;
+    }
+
+    .main-header {
+      background: white !important;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+    }
+
+    .main-header::before {
+      display: none !important;
+    }
+
+    .header-content {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      padding: 15px 20px !important;
+      max-width: 1200px !important;
+      margin: 0 auto !important;
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 800 !important;
+      text-decoration: none;
+      white-space: nowrap;
+      display: flex !important;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      transition: all 0.3s ease;
+    }
+
+    .logo-icon {
+      font-size: 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      animation: iconBounce 2s ease-in-out infinite;
+    }
+
+    @keyframes iconBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(5deg); }
+    }
+
+    .logo-text {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #8B0000 100%) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      letter-spacing: 1px;
+      position: relative;
+    }
+
+    .logo-decoration {
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    .logo:hover .logo-decoration {
+      width: 100%;
+    }
+
+    .logo:hover {
+      transform: scale(1.05) !important;
+    }
+
+    .main-nav {
+      display: flex;
+      gap: 30px !important;
+    }
+
+    .nav-link {
+      color: #333 !important;
+      text-decoration: none;
+      font-weight: 500 !important;
+      position: relative;
+      padding: 0 !important;
+      border-radius: 0 !important;
+      background: none !important;
+    }
+
+    .nav-link::before {
+      display: none !important;
+    }
+
+    .nav-link:hover {
+      color: #8B0000 !important;
+      transform: none !important;
+    }
+
+    .nav-icon {
+      color: #333 !important;
+    }
+
+    .nav-link:hover .nav-icon {
+      transform: none !important;
+      color: #8B0000 !important;
+    }
+
+    /* Ẩn search box ở các trang khác (chỉ giữ ở trang products) */
+    .search-form,
+    .search-box {
+      display: none !important;
+    }
+
+    /* Giữ nguyên badge và các hiệu ứng từ layout.css - không override */
+
+    .header-icons {
+      display: flex !important;
+      align-items: center !important;
+      gap: 15px !important;
+    }
+
+    /* Giữ nguyên các hiệu ứng icon từ layout.css - không override */
+
+    /* Responsive - Đồng bộ với trang products */
+    @media (max-width: 768px) {
+      .main-nav {
+        display: none !important;
+      }
+    }
+
+    /* Account page styles */
+    :root{ --radius:14px; --shadow:0 8px 24px rgba(16,24,40,.06); }
+        body{ background:#f6f7fb; color:#111; }
+        .account-container{ display:flex; gap:32px; padding:24px 0 48px; }
+        .sidebar{ width:260px; flex:0 0 260px; }
+        .menu{ margin:0; padding:0; list-style:none; border:1px solid #eee; border-radius:10px; overflow:hidden; background:#fff; box-shadow:var(--shadow); }
+        .menu li{ border-bottom:1px solid #eee; } .menu li:last-child{ border-bottom:none; }
+        .menu a{ display:flex; align-items:center; gap:10px; padding:14px 16px; color:#111827; text-decoration:none; }
+        .menu a:hover{ background:#f9f9f9; }
+        .content{ flex:1; }
+        .page-title{ font-weight:800; margin-bottom:14px; letter-spacing:.2px; }
+        .card{ border:0; border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; background:#fff; }
+        .card-header{ background:linear-gradient(180deg,#fff 0,#fbfbfd 100%); border-bottom:1px solid #eef0f4; }
+        .table thead th{ font-weight:700; color:#475467; background:#f8fafc; border-bottom:1px solid #eef0f4 !important; }
+        .table td,.table th{ vertical-align:middle !important; border-color:#f0f2f6 !important; padding:12px 14px; }
+        .order-code{ font-weight:700; }
+        .order-meta{ font-size:12px; color:#98a2b3; }
+        .badge{ font-weight:600; line-height:1; }
+        .card-footer{ background:#fff; border-top:1px solid #eef0f4; }
+        @media (max-width: 992px){
+            .account-container{ flex-direction:column; }
+            .sidebar{ width:100%; flex:0 0 auto; }
+        }
+        .status-chip{
+            display:inline-block;
+            padding:.35rem .6rem;
+            border-radius:999px;
+            font-weight:600;
+            font-size:.875rem;
+            line-height:1;
+            vertical-align:middle;
+        }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{Layout/header :: header}"></div>
+
+<div class="container">
+    <div class="account-container">
+        <aside class="sidebar">
+            <p class="mb-1">Xin Chào</p>
+            <h5 class="fw-bold" th:text="${user.fullName}">User Name</h5>
+            <a th:href="@{/logout}" class="link-danger d-inline-block mb-3"><i class="bi bi-box-arrow-right me-1"></i>Đăng Xuất</a>
+
+            <ul class="menu">
+                <li><a th:href="@{/account}"><i class="bi bi-person"></i> Thông Tin Cá Nhân</a></li>
+                <li><a th:href="@{/orders}"><i class="bi bi-card-checklist"></i> Lịch Sử Đặt Hàng</a></li>
+                <li><a th:href="@{/account/shipping}"><i class="bi bi-truck"></i> Thông Tin Giao Hàng</a></li>
+            </ul>
+        </aside>
+
+        <section class="content">
+            <div th:if="${message}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <span th:text="${message}">Có lỗi</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${info}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <span th:text="${info}">Thành công</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <h2 class="page-title">Lịch sử đặt hàng</h2>
+
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th style="min-width:170px">Mã đơn</th>
+                            <th style="min-width:120px">Ngày</th>
+                            <th class="text-end" style="min-width:160px">Tổng thanh toán</th>
+                            <th style="min-width:160px">Thanh toán</th>
+                            <th style="min-width:140px">Trạng thái</th>
+                            <th class="text-end" style="min-width:160px">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="inv : ${orders.content}">
+                            <td>
+                                <div class="order-code" th:text="${inv.code}">INV00001</div>
+                                <div class="order-meta" th:text="${inv.recipientName}">Tên khách</div>
+                            </td>
+
+                            <td th:text="${inv.deliveryDate != null ? #temporals.format(inv.deliveryDate,'dd/MM/yyyy') : '-'}">--</td>
+
+                            <td class="text-end"
+                                th:text="${#numbers.formatDecimal(inv.totalAmount,0,'POINT',0,'POINT')} + ' đ'">0 đ</td>
+
+                            <td>
+                                <div class="d-flex flex-column">
+                                    <span th:text="${inv.payments != null and inv.payments.size() > 0 ? inv.payments.get(0).method : 'cash'}">cash</span>
+                                    <small class="text-muted"
+                                           th:if="${inv.payments != null and inv.payments.size() > 0}"
+                                           th:text="'(' + ${inv.payments.get(0).status} + ')'">(pending)</small>
+                                    <small class="text-success mt-1" th:if="${inv.voucher != null}">
+                                        <i class="bi bi-ticket-perforated"></i> Voucher: <span th:text="${inv.voucher.code}">--</span>
+                                    </small>
+                                </div>
+                            </td>
+
+                            <td class="align-middle">
+                                <div class="d-flex align-items-center">
+    <span class="status-chip"
+          th:classappend="${inv.status != null ? inv.status.css : 'bg-secondary text-white'}"
+          th:text="${inv.status != null ? inv.status.vi : 'Không rõ'}">
+      Đang chờ
+    </span>
+                                </div>
+                            </td>
+
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-secondary"
+                                   th:href="@{/orders/{id}(id=${inv.id})}">
+                                    <i class="bi bi-eye"></i> Chi tiết
+                                </a>
+
+                                <button class="btn btn-sm btn-outline-danger ms-1"
+                                        th:if="${inv.status != null and (inv.status.name() == 'pending' or inv.status.name() == 'confirmed')}"
+                                        th:attr="data-id=${inv.id},data-code=${inv.code}"
+                                        onclick="openCancel(this)">
+                                    Hủy đơn
+                                </button>
+                            </td>
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(orders.content)}">
+                            <td colspan="6" class="text-center py-5 text-muted">Chưa có đơn hàng nào.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card-footer d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                    <div class="small text-muted">
+                        Trang <span th:text="${orders.number + 1}">1</span>/<span th:text="${orders.totalPages}">1</span>
+                        — Tổng <span th:text="${orders.totalElements}">0</span> đơn
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a class="btn btn-sm btn-outline-secondary"
+                           th:classappend="${orders.first} ? ' disabled'"
+                           th:href="@{/orders(page=${orders.number - 1})}">&laquo; Trước</a>
+                        <a class="btn btn-sm btn-outline-secondary"
+                           th:classappend="${orders.last} ? ' disabled'"
+                           th:href="@{/orders(page=${orders.number + 1})}">Sau &raquo;</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" th:action="@{/orders/cancel}">
+            <input type="hidden" name="invoiceId" id="cancel-id">
+            <div class="modal-header">
+                <h5 class="modal-title">Hủy đơn <span id="cancel-code" class="text-muted"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Lý do hủy <span class="text-danger">*</span></label>
+                    <textarea name="reason" class="form-control" rows="3" required
+                              placeholder="Ví dụ: đổi ý, đặt nhầm sản phẩm..."></textarea>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="confirmBox" required>
+                    <label class="form-check-label" for="confirmBox">Tôi xác nhận muốn hủy đơn này.</label>
+                </div>
+                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Đóng</button>
+                <button type="submit" class="btn btn-danger">Xác nhận hủy</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let cancelModal;
+    document.addEventListener('DOMContentLoaded', () => {
+        cancelModal = new bootstrap.Modal(document.getElementById('cancelModal'));
+    });
+    function openCancel(btn){
+        const id = btn.getAttribute('data-id');
+        const code = btn.getAttribute('data-code');
+        document.getElementById('cancel-id').value = id;
+        document.getElementById('cancel-code').innerText = '#' + code;
+        cancelModal.show();
+    }
+</script>
+
+<div th:replace="~{Layout/footer :: footer}"></div>
+</body>
+</html>
+

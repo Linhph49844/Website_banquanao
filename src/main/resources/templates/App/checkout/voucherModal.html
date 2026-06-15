@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+<div th:fragment="voucherModal" class="modal fade" id="voucherModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-ticket-perforated me-2"></i>Chọn phiếu giảm giá</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form th:action="@{/payment/select-voucher}" method="post">
+                <input type="hidden" th:if="${_csrf != null}"
+                       th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                <div class="modal-body">
+                    <div th:if="${#lists.isEmpty(vouchers)}" class="text-secondary">
+                        Không có phiếu khả dụng.
+                    </div>
+
+                    <div class="list-group" th:if="${!#lists.isEmpty(vouchers)}">
+                        <div class="list-group-item" th:each="v : ${vouchers}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="me-3">
+                                    <div class="fw-semibold" th:text="${v.code} + ' - ' + ${v.name}">SALE10</div>
+                                    <div class="small text-secondary"
+                                         th:text="${(v.type != null ? v.type.name() : 'unknown') + ' | min ' +
+                                 #numbers.formatDecimal(v.minAmount, 0, 'POINT', 0, 'POINT') + 'đ'}"></div>
+                                </div>
+                                <!-- chỉ 1 radio bên phải -->
+                                <div class="form-check m-0">
+                                    <input class="form-check-input" type="radio" name="voucherId"
+                                           th:id="${'v_' + v.id}" th:value="${v.id}"
+                                           th:checked="${selectedVoucherId != null ? v.id == selectedVoucherId : false}">
+                                    <label class="form-check-label" th:for="${'v_' + v.id}"></label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">Áp dụng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

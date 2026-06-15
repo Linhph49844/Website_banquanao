@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cảm ơn bạn đã mua hàng</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { --bg:#f7f7f8; --fg:#111; --muted:#6b7280; }
+    body{font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;margin:0;background:var(--bg);color:var(--fg)}
+    .wrap{max-width:760px;margin:6vh auto;padding:24px}
+    .card{background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.08);padding:28px}
+    h1{margin:0 0 8px}
+    .muted{color:var(--muted)}
+    .kv{margin:10px 0;font-size:16px}
+    .kv .k{color:var(--muted)}
+    .actions{margin-top:20px}
+    .btn{display:inline-block;padding:10px 16px;border-radius:10px;text-decoration:none;border:1px solid #111}
+    .btn.primary{background:#111;color:#fff}
+    .badge{display:inline-block;padding:6px 10px;border:1px solid #b6f0cf;background:#e8fff1;color:#0f7a39;border-radius:999px;font-weight:600;margin-left:6px}
+    a.inline{font-weight:600}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <section class="card">
+    <h1>🎉 Cảm ơn bạn !</h1>
+    <p class="muted">Bạn đã đặt hàng thành công.</p>
+    <p class="muted">Chúng tôi sẽ sớm liên hệ với bạn để giao hàng sớm nhất cho bạn.</p>
+
+
+    <div class="kv">
+      <span class="k">Mã hóa đơn của bạn :</span>
+      <strong th:text="${invoice.code}">INV-2025-0001</strong>
+      <span class="badge" th:if="${paymentStatus == 'PAID'}">Chờ Xác Nhận</span>
+    </div>
+
+    <div class="kv" th:if="${invoice.id != null}">
+      <a class="inline" th:href="@{/orders}">Xem đơn hàng</a>
+    </div>
+
+    <div class="actions">
+      <a class="btn primary" th:href="@{/products}">Về trang sản phẩm</a>
+    </div>
+  </section>
+</main>
+</body>
+</html>
+

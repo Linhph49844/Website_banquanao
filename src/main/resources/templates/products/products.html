@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRANG PHỤC - META SHOP</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link th:href="@{/css/layout.css}" rel="stylesheet" >
+
+    <!-- Script xử lý lỗi từ browser extensions - Load sớm để bắt lỗi kịp thời -->
+    <script>
+        (function() {
+            'use strict';
+
+            /**
+             * XỬ LÝ LỖI TỪ BROWSER EXTENSIONS
+             *
+             * Các lỗi này thường đến từ:
+             * 1. Wallet extensions (MetaMask, Coinbase Wallet) inject window.ethereum
+             *    → Lỗi: "Cannot redefine property: ethereum"
+             * 2. Scripts từ extensions (như evmAsk.js) cố gắng redefine properties đã tồn tại
+             * 3. Extensions cố kết nối đến các domain không tồn tại (infragrid.v.network)
+             *    → Lỗi: "ERR_NAME_NOT_RESOLVED"
+             */
+
+                // ===== XỬ LÝ LỖI GLOBAL ERROR EVENT =====
+            const errorHandler = function(event) {
+                    const errorMessage = event.message || '';
+                    const errorSource = event.filename || event.source || '';
+
+                    const isExtensionError =
+                        errorSource.includes('evmAsk.js') ||
+                        errorSource.includes('extension://') ||
+                        errorSource.includes('chrome-extension://') ||
+                        errorSource.includes('moz-extension://') ||
+                        errorSource.includes('safari-extension://') ||
+                        errorMessage.includes('Cannot redefine property: ethereum') ||
+                        (errorMessage.includes('Cannot redefine property') && errorMessage.includes('ethereum')) ||
+                        errorMessage.includes('infragrid.v.network');
+
+                    if (isExtensionError) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                            console.debug('[Meta Shop] Đã bỏ qua lỗi từ browser extension:', errorMessage.substring(0, 80));
+                        }
+                        return false;
+                    }
+                };
+
+            window.addEventListener('error', errorHandler, true);
+
+            // ===== XỬ LÝ UNHANDLED PROMISE REJECTIONS =====
+            const rejectionHandler = function(event) {
+                const reason = event.reason;
+                let reasonString = '';
+
+                if (reason) {
+                    if (typeof reason === 'string') {
+                        reasonString = reason;
+                    } else if (reason.message) {
+                        reasonString = reason.message;
+                    } else if (reason.toString) {
+                        reasonString = reason.toString();
+                    }
+                }
+
+                const isExtensionNetworkError =
+                    reasonString.includes('infragrid.v.network') ||
+                    (reasonString.includes('ERR_NAME_NOT_RESOLVED') && reasonString.includes('infragrid')) ||
+                    (reasonString.includes('Failed to fetch') && reasonString.includes('infragrid')) ||
+                    (reasonString.includes('NetworkError') && reasonString.includes('infragrid'));
+
+                if (isExtensionNetworkError) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                        console.debug('[Meta Shop] Đã bỏ qua network error từ browser extension');
+                    }
+                    return false;
+                }
+            };
+
+            window.addEventListener('unhandledrejection', rejectionHandler);
+
+            if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                console.log('✅ [Meta Shop] Error handler đã được khởi tạo trên trang products');
+            }
+        })();
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        html {
+            /* Ẩn scrollbar cho html element */
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE và Edge */
+        }
+
+        /* Ẩn scrollbar cho Chrome, Safari và Opera */
+        html::-webkit-scrollbar {
+            display: none;
+        }
+
+        body {
+            background: #fff;
+            color: #333;
+            line-height: 1.6;
+            /* Ẩn scrollbar nhưng vẫn có thể scroll */
+            overflow-y: scroll;
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE và Edge */
+        }
+
+        /* Ẩn scrollbar cho Chrome, Safari và Opera */
+        body::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* HEADER */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: white;
+        }
+
+        .top-bar {
+            background: #8B0000;
+            color: white;
+            padding: 8px 0;
+            font-size: 12px;
+        }
+
+        .top-bar .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .top-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .top-bar a {
+            color: white;
+            text-decoration: none;
+            font-size: 12px;
+        }
+
+        .main-header {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 800;
+            text-decoration: none;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .logo-icon {
+            font-size: 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: iconBounce 2s ease-in-out infinite;
+        }
+
+        @keyframes iconBounce {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-3px) rotate(5deg); }
+        }
+
+        .logo-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #8B0000 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 1px;
+            position: relative;
+        }
+
+        .logo-decoration {
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+
+        .logo:hover .logo-decoration {
+            width: 100%;
+        }
+
+        .logo:hover {
+            transform: scale(1.05);
+        }
+
+        .main-nav {
+            display: flex;
+            gap: 30px;
+        }
+
+        .main-nav a {
+            color: #333;
+            text-decoration: none;
+            font-weight: 500;
+            position: relative;
+        }
+
+        .main-nav a:hover {
+            color: #8B0000;
+        }
+
+        .header-icons {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            padding: 8px 35px 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            width: 200px;
+        }
+
+        .search-box i {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #666;
+        }
+
+        /* Giữ nguyên các hiệu ứng icon từ layout.css - không override */
+
+        /* MAIN CONTENT */
+        .main-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px 20px;
+            display: flex;
+            gap: 24px;
+            background: #fafafa;
+        }
+
+        /* SIDEBAR FILTER */
+        .sidebar {
+            width: 240px;
+            background: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%);
+            padding: 24px;
+            border-radius: 16px;
+            height: fit-content;
+            box-shadow:
+                    0 4px 20px rgba(102, 126, 234, 0.1),
+                    0 0 0 1px rgba(102, 126, 234, 0.05);
+            border: 1px solid rgba(102, 126, 234, 0.1);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            animation: gradientShift 3s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .sidebar::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            animation: particleFloat 20s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes particleFloat {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            100% { transform: translate(-30px, -30px) rotate(360deg); }
+        }
+
+        .filter-section {
+            margin-bottom: 24px;
+            position: relative;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .filter-section:hover {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(102, 126, 234, 0.2);
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+        }
+
+        .filter-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .filter-title {
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 16px;
+            color: #1a1a1a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            padding-bottom: 12px;
+        }
+
+        .filter-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 40px;
+            height: 3px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+            animation: underlineExpand 2s ease-in-out infinite;
+        }
+
+        @keyframes underlineExpand {
+            0%, 100% { width: 40px; }
+            50% { width: 60px; }
+        }
+
+        .filter-title i {
+            font-size: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: iconRotate 3s ease-in-out infinite;
+        }
+
+        @keyframes iconRotate {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.1); }
+        }
+
+        .filter-section h4.filter-title {
+            font-size: 14px;
+            margin-bottom: 12px;
+            color: #2c2c2c;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-section h4.filter-title::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+            display: inline-block;
+            animation: barPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes barPulse {
+            0%, 100% { opacity: 0.6; transform: scaleY(1); }
+            50% { opacity: 1; transform: scaleY(1.2); }
+        }
+
+        .filter-section select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e8e8e8;
+            border-radius: 8px;
+            background: white;
+            font-size: 13px;
+            color: #333;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23667eea' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 36px;
+        }
+
+        .filter-section select:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .filter-section select:focus {
+            outline: none;
+            border-color: #764ba2;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-select {
+            width: 100%;
+        }
+
+        .filter-options {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .filter-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-option input[type="checkbox"] {
+            margin: 0;
+        }
+
+        .filter-option label {
+            font-size: 13px;
+            cursor: pointer;
+            color: #4a4a4a;
+        }
+
+        .price-range {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            width: 100%;
+            min-width: 0; /* Cho phép flexbox shrink */
+        }
+
+        .price-range input {
+            flex: 1;
+            min-width: 0; /* Quan trọng: cho phép input shrink */
+            max-width: 100%; /* Đảm bảo không vượt quá container */
+            padding: 7px 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 13px;
+            width: 0; /* Fix cho flexbox: cho phép shrink */
+        }
+
+        .price-range input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .price-range span {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 16px;
+            flex-shrink: 0; /* Không cho phép span shrink */
+            white-space: nowrap; /* Không xuống dòng */
+            animation: dashPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes dashPulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        .price-error-message {
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .price-range input.error {
+            border-color: #dc3545;
+            background-color: #fff5f5;
+        }
+
+        .btn-primary {
+            display: block;
+            width: 100%;
+            text-align: center;
+            padding: 10px 12px;
+            background: #8B0000;
+            color: white;
+            border: 1px solid #8B0000;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            background: #700000;
+            border-color: #700000;
+        }
+
+        .btn-outline-secondary {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            text-align: center;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin-top: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-outline-secondary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: left 0.3s ease;
+            z-index: -1;
+        }
+
+        .btn-outline-secondary:hover {
+            color: white;
+            border-color: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-outline-secondary:hover::before {
+            left: 0;
+        }
+
+        .btn-outline-secondary i {
+            transition: transform 0.3s ease;
+        }
+
+        .btn-outline-secondary:hover i {
+            transform: rotate(90deg);
+        }
+
+        /* PRODUCT GRID */
+        .product-section {
+            flex: 1;
+            background: transparent;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e8e8e8;
+        }
+
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #2c2c2c;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .page-title i {
+            color: #8B0000;
+            font-size: 18px;
+        }
+
+        .page-title span {
+            font-size: 13px;
+            font-weight: 400;
+            color: #6b7280;
+            margin-left: 4px;
+        }
+
+        .page-header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .product-count {
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        .sort-dropdown {
+            padding: 7px 10px;
+            padding-right: 30px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            background: white;
+            font-size: 13px;
+            color: #333;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-size: 12px;
+            min-width: 160px;
+        }
+
+        .sort-dropdown:focus {
+            outline: none;
+            border-color: #8B0000;
+        }
+
+        .sort-dropdown option {
+            padding: 8px 12px;
+            background: white;
+            color: #333;
+        }
+
+        .sort-dropdown option:checked {
+            background: #8B0000;
+            color: white;
+        }
+
+        .sort-dropdown option:hover {
+            background: #f5f5f5;
+        }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            position: relative;
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            border: 1px solid #f0f0f0;
+        }
+
+        .product-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+            border-color: #e0e0e0;
+        }
+
+        .product-image {
+            position: relative;
+            overflow: hidden;
+            background: #f5f5f5;
+        }
+
+        .product-image img {
+            width: 100%;
+            height: 260px;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+            display: block;
+        }
+
+        .product-card:hover .product-image img {
+            transform: scale(1.03);
+        }
+
+        .product-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: #000;
+            color: white;
+            padding: 3px 7px;
+            font-size: 9px;
+            font-weight: 600;
+            border-radius: 2px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .product-info {
+            padding: 12px;
+        }
+
+        .product-name {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: #2c2c2c;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 36px;
+        }
+
+        .product-price {
+            font-size: 15px;
+            font-weight: 600;
+            color: #8B0000;
+        }
+
+
+        /* PAGINATION */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid #e8e8e8;
+        }
+
+        .pagination a, .pagination span {
+            padding: 6px 12px;
+            border: 1.5px solid #e0e0e0;
+            background: #ffffff;
+            color: #555555;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: inline-block;
+            min-width: 36px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        .pagination a:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(102, 126, 234, 0.35);
+        }
+
+        .pagination .current {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+            font-weight: 700;
+            box-shadow: 0 3px 8px rgba(102, 126, 234, 0.4);
+        }
+        
+        .pagination .current span {
+            background: transparent;
+            border: none;
+            color: white;
+            font-weight: 700;
+        }
+
+        /* FLOATING CHAT */
+        /* Chat Widget Styles */
+        .chat-widget {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .chat-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: visible;
+        }
+
+        .chat-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 30px rgba(102, 126, 234, 0.6);
+        }
+
+        .chat-button-text {
+            position: absolute;
+            bottom: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            background: #667eea;
+            padding: 4px 8px;
+            border-radius: 4px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .chat-button:hover .chat-button-text {
+            opacity: 1;
+        }
+
+        .chat-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ff4757;
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid white;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .chat-window {
+            position: absolute;
+            bottom: 80px;
+            right: 0;
+            width: 700px;
+            height: 600px;
+            max-height: 600px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            animation: slideUp 0.3s ease;
+        }
+
+        .chat-window.active {
+            display: flex;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-header-info i {
+            font-size: 24px;
+        }
+
+        .chat-header-info h4 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .chat-header-info p {
+            margin: 0;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .chat-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+        }
+
+        .chat-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Chat Tab Navigation */
+        .chat-tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .chat-tab-btn {
+            flex: 1;
+            padding: 12px 16px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #64748b;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            position: relative;
+        }
+        .chat-tab-btn:hover {
+            color: #667eea;
+            background: #f0f0f0;
+        }
+        .chat-tab-btn.active {
+            color: #667eea;
+            background: #fff;
+            font-weight: 600;
+            border-bottom: 3px solid #667eea;
+        }
+        .chat-tab-content {
+            display: none;
+        }
+        .chat-tab-content.active {
+            display: block;
+        }
+        #chatMessageTab.active {
+            display: flex !important;
+        }
+
+        .chat-body {
+            padding: 0;
+            overflow: hidden;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .chat-contact-item:hover {
+            background: #f8f9fa !important;
+        }
+
+        .chat-contact-item[style*="background: rgb(224, 231, 255)"]:hover,
+        .chat-contact-item[style*="#e0e7ff"]:hover {
+            background: #e0e7ff !important;
+        }
+
+        .chat-welcome {
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 20px;
+        }
+
+        .chat-welcome i {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 12px;
+        }
+
+        .chat-welcome p {
+            margin: 8px 0;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .chat-subtitle {
+            font-size: 13px;
+            color: #666;
+            font-weight: normal;
+        }
+
+        .contact-form {
+            margin-top: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .form-group label i {
+            color: #667eea;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+            margin-top: 8px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .contact-message {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .contact-message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .contact-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        @media (max-width: 480px) {
+            .chat-window {
+                width: calc(100vw - 40px);
+                right: 20px;
+                left: 20px;
+            }
+
+            .chat-button {
+                width: 56px;
+                height: 56px;
+                font-size: 20px;
+            }
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 992px) {
+            .main-content {
+                gap: 20px;
+            }
+
+            .sidebar {
+                width: 220px;
+            }
+
+            .product-grid {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                gap: 16px;
+            }
+
+            .product-image img {
+                height: 240px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+                padding: 16px 15px;
+            }
+
+            .sidebar {
+                width: 100%;
+                order: 2;
+            }
+
+            .product-section {
+                order: 1;
+            }
+
+            .product-grid {
+                grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+                gap: 14px;
+            }
+
+            .product-image img {
+                height: 220px;
+            }
+
+            .page-header {
+                flex-direction: column;
+                gap: 12px;
+                align-items: flex-start;
+            }
+
+            .page-header-right {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .main-nav {
+                display: none;
+            }
+
+            .search-box input {
+                width: 150px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .main-content {
+                padding: 12px 12px;
+            }
+
+            .product-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+
+            .product-image img {
+                height: 200px;
+            }
+
+            .product-info {
+                padding: 10px;
+            }
+
+            .product-name {
+                font-size: 12px;
+                min-height: 32px;
+            }
+
+            .product-price {
+                font-size: 14px;
+            }
+
+            .page-title {
+                font-size: 18px;
+            }
+
+            .pagination {
+                gap: 4px;
+            }
+
+            .pagination a, .pagination span {
+                padding: 6px 10px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- HEADER (include fragment) -->
+<div th:replace="~{Layout/header :: header}"></div>
+
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+    <!-- SIDEBAR FILTER -->
+    <aside class="sidebar">
+        <form method="get" action="/products" id="filterForm">
+            <div class="filter-section">
+                <h3 class="filter-title">
+                    <i class="fas fa-filter"></i>
+                    BỘ LỌC
+                </h3>
+            </div>
+
+            <div class="filter-section">
+                <h4 class="filter-title">DANH MỤC</h4>
+                <select name="categoryId" class="form-select">
+                    <option value="">-- Chọn danh mục --</option>
+                    <option th:each="category : ${categories}"
+                            th:value="${category.id}"
+                            th:text="${category.name}"
+                            th:selected="${selectedCategoryId != null and selectedCategoryId == category.id}">
+                        Danh mục
+                    </option>
+                </select>
+            </div>
+
+            <div class="filter-section">
+                <h4 class="filter-title">THƯƠNG HIỆU</h4>
+                <select name="brandId" class="form-select">
+                    <option value="">-- Chọn thương hiệu --</option>
+                    <option th:each="brand : ${brands}"
+                            th:value="${brand.id}"
+                            th:text="${brand.name}"
+                            th:selected="${selectedBrandId != null and selectedBrandId == brand.id}">
+                        Thương hiệu
+                    </option>
+                </select>
+            </div>
+
+            <div class="filter-section">
+                <h4 class="filter-title">KIỂU LOẠI</h4>
+                <select name="typeId" class="form-select">
+                    <option value="">-- Chọn kiểu loại --</option>
+                    <option th:each="type : ${types}"
+                            th:value="${type.id}"
+                            th:text="${type.name}"
+                            th:selected="${selectedTypeId != null and selectedTypeId == type.id}">
+                        Kiểu loại
+                    </option>
+                </select>
+            </div>
+
+            <div class="filter-section">
+                <h4 class="filter-title">GIÁ</h4>
+                <div class="price-range">
+                    <input type="number"
+                           name="minPrice"
+                           placeholder="Từ"
+                           th:value="${selectedMinPrice}"
+                           step="1000" min="0">
+                    <span>-</span>
+                    <input type="number"
+                           name="maxPrice"
+                           placeholder="Đến"
+                           th:value="${selectedMaxPrice}"
+                           step="1000" min="0">
+                </div>
+            </div>
+
+            <div class="filter-section">
+                <a th:href="@{/products}" class="btn btn-outline-secondary">
+                    <i class="fas fa-times"></i> Xóa bộ lọc
+                </a>
+            </div>
+        </form>
+    </aside>
+
+    <!-- PRODUCT SECTION -->
+    <main class="product-section">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">
+                    <i class="fas fa-tshirt"></i>
+                    TRANG PHỤC
+                    <span>Bộ sưu tập mới 2025</span>
+                </h1>
+            </div>
+            <div class="page-header-right">
+                <span class="product-count" th:text="${totalElements} + ' sản phẩm'">1442 sản phẩm</span>
+                <select class="sort-dropdown" id="sortSelect" onchange="updateSort()">
+                    <option value="createdAt-desc" th:selected="${selectedSort == null or selectedSort == 'createdAt-desc'}">Mới nhất</option>
+                    <option value="price-asc" th:selected="${selectedSort == 'price-asc'}">Giá thấp đến cao</option>
+                    <option value="price-desc" th:selected="${selectedSort == 'price-desc'}">Giá cao đến thấp</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- PRODUCT GRID -->
+        <div class="product-grid">
+            <div class="product-card" th:each="product : ${products}">
+                <a th:href="@{/product/{id}(id=${product.id})}">
+                    <div class="product-image">
+                        <img th:if="${product.mainImage != null and product.mainImage.url != null}"
+                             th:src="${product.mainImage.url}"
+                             th:alt="${product.product != null ? product.product.name : 'Sản phẩm'}">
+                        <img th:unless="${product.mainImage != null and product.mainImage.url != null}"
+                             src="/images/placeholder.jpg"
+                             alt="Sản phẩm">
+                        <div class="product-badge">NEW</div>
+                    </div>
+                    <div class="product-info">
+                        <h3 class="product-name" th:text="${product.product != null ? product.product.name : 'Sản phẩm'}">Áo sơ mi nam cao cấp</h3>
+                        <div class="product-price">
+                                <span th:if="${product.minPrice != null and product.maxPrice != null and product.minPrice != product.maxPrice}">
+                                    <span th:text="${#numbers.formatDecimal(product.minPrice, 0, 'COMMA', 0, 'POINT')} + 'đ'">850,000đ</span> -
+                                    <span th:text="${#numbers.formatDecimal(product.maxPrice, 0, 'COMMA', 0, 'POINT')} + 'đ'">1,200,000đ</span>
+                                </span>
+                            <span th:if="${product.minPrice != null and (product.maxPrice == null or product.minPrice == product.maxPrice)}">
+                                    <span th:text="${#numbers.formatDecimal(product.minPrice, 0, 'COMMA', 0, 'POINT')} + 'đ'">850,000đ</span>
+                                </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- PAGINATION -->
+        <div class="pagination" th:if="${totalPages > 1}">
+            <a th:if="${currentPage > 0}"
+               th:data-page="${currentPage - 1}"
+               onclick="return goToPage(this.dataset.page)"
+               href="javascript:void(0)">« Trước</a>
+
+            <span th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                  th:class="${i == currentPage} ? 'current' : ''">
+                    <a th:if="${i != currentPage}"
+                       th:data-page="${i}"
+                       onclick="return goToPage(this.dataset.page)"
+                       href="javascript:void(0)"
+                       th:text="${i + 1}">1</a>
+                    <span th:if="${i == currentPage}" th:text="${i + 1}">1</span>
+                </span>
+
+            <a th:if="${currentPage < totalPages - 1}"
+               th:data-page="${currentPage + 1}"
+               onclick="return goToPage(this.dataset.page)"
+               href="javascript:void(0)">Sau »</a>
+        </div>
+    </main>
+</div>
+
+<!-- FOOTER -->
+<div th:replace="~{Layout/footer :: footer}"></div>
+
+<!-- CHAT WIDGET - LIÊN HỆ CHĂM SÓC KHÁCH HÀNG (Chỉ hiển thị khi đã đăng nhập) -->
+<div class="chat-widget" id="chatWidget" sec:authorize="isAuthenticated()">
+    <!-- Chat Button -->
+    <button class="chat-button" id="chatButton" onclick="toggleChat()">
+        <i class="fas fa-headset"></i>
+        <span class="chat-button-text">Liên hệ</span>
+        <span class="chat-badge">1</span>
+    </button>
+
+    <!-- Chat Window -->
+    <div class="chat-window" id="chatWindow">
+        <div class="chat-header">
+            <div class="chat-header-info">
+                <i class="fas fa-headset"></i>
+                <div>
+                    <h4>Chăm Sóc Khách Hàng</h4>
+                    <p>Chúng tôi luôn sẵn sàng hỗ trợ bạn</p>
+                </div>
+            </div>
+            <button class="chat-close" onclick="toggleChat()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="chat-tabs">
+            <button class="chat-tab-btn active" data-tab="question" onclick="switchChatTab('question')">
+                <i class="fas fa-question-circle me-1"></i>Đặt Câu Hỏi
+            </button>
+            <button class="chat-tab-btn" data-tab="message" onclick="switchChatTab('message')">
+                <i class="fas fa-comments me-1"></i>Nhắn Tin
+            </button>
+        </div>
+
+        <div class="chat-body" style="display: flex; flex-direction: column; overflow: hidden; flex: 1; min-height: 0;">
+            <!-- Tab Content: Đặt Câu Hỏi -->
+            <div id="chatQuestionTab" class="chat-tab-content active" style="flex: 1; overflow-y: auto; padding: 20px;">
+                <div class="chat-welcome">
+                    <i class="fas fa-comments"></i>
+                    <p>Xin chào! Bạn cần hỗ trợ gì?</p>
+                    <p class="chat-subtitle">Điền form bên dưới, chúng tôi sẽ phản hồi sớm nhất có thể.</p>
+                </div>
+
+                <form id="contactForm" class="contact-form">
+                    <div class="form-group">
+                        <label for="contactSubject">
+                            <i class="fas fa-tag"></i> Chủ đề
+                        </label>
+                        <input type="text" id="contactSubject" name="subject"
+                               placeholder="Ví dụ: Hỏi về sản phẩm, Đổi trả hàng..."
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contactMessageText">
+                            <i class="fas fa-comment-dots"></i> Nội dung
+                        </label>
+                        <textarea id="contactMessageText" name="message" rows="5"
+                                  placeholder="Mô tả chi tiết vấn đề hoặc câu hỏi của bạn..."
+                                  required></textarea>
+                    </div>
+
+                    <button type="submit" class="submit-btn">
+                        <i class="fas fa-paper-plane"></i>
+                        <span>Gửi liên hệ</span>
+                    </button>
+                </form>
+
+                <div id="contactResponseMessage" class="contact-message" style="display: none;"></div>
+            </div>
+
+            <!-- Tab Content: Nhắn Tin -->
+            <div id="chatMessageTab" class="chat-tab-content" style="display: none; flex: 1; overflow: hidden; min-height: 0; height: 100%;">
+                <!-- Left Sidebar -->
+                <div id="chatSidebar" style="width: 280px; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; background: white; flex-shrink: 0; height: 100%;">
+                    <!-- Sidebar Header -->
+                    <div style="padding: 16px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;">
+                        <h3 style="margin: 0; font-size: 18px; font-weight: 600; color: #333; display: flex; align-items: center; gap: 8px;">
+                            <i class="fas fa-comments"></i> Tin nhắn
+                        </h3>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div style="padding: 12px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;">
+                        <input type="text" id="chatSearchInput" placeholder="Tìm kiếm..."
+                               style="width: 100%; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; outline: none; background: #f8f9fa;">
+                    </div>
+
+                    <!-- Contact List -->
+                    <div id="chatContactList" style="flex: 1; overflow-y: auto; background: white; min-height: 0;">
+                        <div style="padding: 12px; text-align: center; color: #666; font-size: 14px;">
+                            <i class="fas fa-spinner fa-spin"></i> Đang tải...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Chat Area -->
+                <div id="chatMainArea" style="flex: 1; display: flex; flex-direction: column; background: #f8f9fa; min-width: 0; height: 100%;">
+                    <!-- Conversation Header -->
+                    <div id="chatConversationHeader" style="display: none; padding: 16px; background: white; border-bottom: 1px solid #e2e8f0; align-items: center; gap: 12px; flex-shrink: 0;">
+                        <div style="width: 40px; height: 40px; border-radius: 50%; background: #10b981; display: flex; align-items: center; justify-content: center; color: white; flex-shrink: 0;">
+                            <i class="fas fa-headset"></i>
+                        </div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="font-weight: 600; font-size: 16px; color: #333;" id="chatContactName"></div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Messages Area -->
+                    <div id="chatMessagesArea" style="flex: 1; overflow-y: auto; padding: 16px; background: #f8f9fa; min-height: 0;">
+                        <div style="text-align: center; padding: 40px 20px; color: #999;">
+                            <i class="fas fa-comments" style="font-size: 32px; margin-bottom: 8px;"></i>
+                            <p style="font-size: 13px;">Chọn một cuộc trò chuyện để xem tin nhắn</p>
+                        </div>
+                    </div>
+
+                    <!-- Message Input -->
+                    <div id="chatInputArea" style="display: none; padding: 16px; border-top: 1px solid #e2e8f0; background: white; flex-shrink: 0;">
+                        <form id="chatMessageForm" style="display: flex; gap: 10px; align-items: center;">
+                            <input type="text" id="chatMessageInput" placeholder="Nhắn tin..."
+                                   style="flex: 1; padding: 10px 16px; border: 1px solid #e2e8f0; border-radius: 24px; font-size: 14px; outline: none;">
+                            <button type="submit" style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                <i class="fas fa-paper-plane" style="font-size: 16px;"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    // Lấy selectedBrandId và selectedCategoryId từ model
+    const selectedBrandId = /*[[${selectedBrandId}]]*/ null;
+    const selectedCategoryId = /*[[${selectedCategoryId}]]*/ null;
+    const selectedMinPrice = /*[[${selectedMinPrice}]]*/ null;
+    const selectedMaxPrice = /*[[${selectedMaxPrice}]]*/ null;
+    const selectedSort = /*[[${selectedSort}]]*/ null;
+
+    // Đảm bảo dropdown hiển thị đúng giá trị đã chọn khi trang load và thiết lập các event listeners
+    document.addEventListener('DOMContentLoaded', function() {
+        // Đảm bảo sort dropdown hiển thị đúng giá trị đã chọn
+        const sortSelect = document.getElementById('sortSelect');
+        if (sortSelect && selectedSort) {
+            sortSelect.value = selectedSort;
+        } else if (sortSelect && !selectedSort) {
+            sortSelect.value = 'createdAt-desc'; // Mặc định là "Mới nhất"
+        }
+
+        // Xử lý form submit
+        const filterForm = document.getElementById('filterForm');
+        const minPriceInput = document.querySelector('input[name="minPrice"]');
+        const maxPriceInput = document.querySelector('input[name="maxPrice"]');
+
+        // Tự động submit khi dropdown thay đổi
+        const categorySelect = document.querySelector('select[name="categoryId"]');
+        const brandSelect = document.querySelector('select[name="brandId"]');
+        const typeSelect = document.querySelector('select[name="typeId"]');
+
+        if (categorySelect) {
+            categorySelect.addEventListener('change', function() {
+                if (filterForm) {
+                    filterForm.submit();
+                }
+            });
+        }
+
+        if (brandSelect) {
+            brandSelect.addEventListener('change', function() {
+                if (filterForm) {
+                    filterForm.submit();
+                }
+            });
+        }
+
+        if (typeSelect) {
+            typeSelect.addEventListener('change', function() {
+                if (filterForm) {
+                    filterForm.submit();
+                }
+            });
+        }
+
+        // Validation và submit cho phần giá
+        function validatePriceInput() {
+            const minPrice = minPriceInput ? parseFloat(minPriceInput.value) : null;
+            const maxPrice = maxPriceInput ? parseFloat(maxPriceInput.value) : null;
+
+            // Xóa thông báo lỗi cũ và class error
+            const existingError = document.querySelector('.price-error-message');
+            if (existingError) {
+                existingError.remove();
+            }
+            if (minPriceInput) minPriceInput.classList.remove('error');
+            if (maxPriceInput) maxPriceInput.classList.remove('error');
+
+            // Kiểm tra nếu có nhập giá
+            if ((minPriceInput && minPriceInput.value.trim() !== '') || (maxPriceInput && maxPriceInput.value.trim() !== '')) {
+                // Kiểm tra nếu chỉ nhập một trong hai giá trị
+                if ((minPriceInput && minPriceInput.value.trim() === '') || (maxPriceInput && maxPriceInput.value.trim() === '')) {
+                    showPriceError('Vui lòng nhập đầy đủ giá từ và đến');
+                    if (minPriceInput && minPriceInput.value.trim() === '') minPriceInput.classList.add('error');
+                    if (maxPriceInput && maxPriceInput.value.trim() === '') maxPriceInput.classList.add('error');
+                    return false;
+                }
+
+                // Kiểm tra nếu min cao hơn max
+                if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+                    showPriceError('Giá "Từ" không được lớn hơn giá "Đến"');
+                    if (minPriceInput) minPriceInput.classList.add('error');
+                    if (maxPriceInput) maxPriceInput.classList.add('error');
+                    return false;
+                }
+
+                // Kiểm tra giá trị âm
+                if ((minPrice !== null && minPrice < 0) || (maxPrice !== null && maxPrice < 0)) {
+                    showPriceError('Giá không được nhỏ hơn 0');
+                    if (minPrice !== null && minPrice < 0 && minPriceInput) minPriceInput.classList.add('error');
+                    if (maxPrice !== null && maxPrice < 0 && maxPriceInput) maxPriceInput.classList.add('error');
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        function showPriceError(message) {
+            // Xóa thông báo lỗi cũ nếu có
+            const existingError = document.querySelector('.price-error-message');
+            if (existingError) {
+                existingError.remove();
+            }
+
+            // Tạo thông báo lỗi mới
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'price-error-message';
+            errorDiv.style.cssText = 'color: #dc3545; font-size: 12px; margin-top: 8px; padding: 6px 10px; background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 4px; display: flex; align-items: center; gap: 6px;';
+            errorDiv.innerHTML = '<i class="fas fa-exclamation-circle"></i><span>' + message + '</span>';
+
+            // Thêm vào sau phần price-range
+            const priceRange = document.querySelector('.price-range');
+            if (priceRange && priceRange.parentNode) {
+                priceRange.parentNode.insertBefore(errorDiv, priceRange.nextSibling);
+            }
+        }
+
+        // Chỉ submit khi nhấn Enter trong ô giá và validation thành công
+        if (minPriceInput) {
+            minPriceInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (validatePriceInput() && filterForm) {
+                        filterForm.submit();
+                    }
+                }
+            });
+
+            // Validate khi blur (rời khỏi ô input)
+            minPriceInput.addEventListener('blur', function() {
+                validatePriceInput();
+            });
+        }
+
+        if (maxPriceInput) {
+            maxPriceInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (validatePriceInput() && filterForm) {
+                        filterForm.submit();
+                    }
+                }
+            });
+
+            // Validate khi blur (rời khỏi ô input)
+            maxPriceInput.addEventListener('blur', function() {
+                validatePriceInput();
+            });
+        }
+    });
+
+    function buildFilterUrl(page) {
+        const params = new URLSearchParams();
+        params.set('page', page);
+
+        // Thêm brandId (chỉ 1 giá trị)
+        if (selectedBrandId) {
+            params.set('brandId', selectedBrandId);
+        }
+
+        // Thêm categoryId (chỉ 1 giá trị)
+        if (selectedCategoryId) {
+            params.set('categoryId', selectedCategoryId);
+        }
+
+        // Thêm giá
+        if (selectedMinPrice) {
+            params.set('minPrice', selectedMinPrice);
+        }
+        if (selectedMaxPrice) {
+            params.set('maxPrice', selectedMaxPrice);
+        }
+
+        // Thêm sort
+        if (selectedSort) {
+            params.set('sortBy', selectedSort);
+        }
+
+        return '/products?' + params.toString();
+    }
+
+    function goToPage(page) {
+        // Đảm bảo page là số
+        const pageNum = typeof page === 'string' ? parseInt(page, 10) : page;
+        if (isNaN(pageNum)) {
+            console.error('Invalid page number:', page);
+            return false;
+        }
+        window.location.href = buildFilterUrl(pageNum);
+        return false;
+    }
+
+    function updateSort() {
+        const sortSelect = document.getElementById('sortSelect');
+        const sortValue = sortSelect.value;
+
+        // Lấy các tham số filter hiện tại từ URL
+        const urlParams = new URLSearchParams(window.location.search);
+        urlParams.set('sortBy', sortValue);
+        urlParams.set('page', '0'); // Reset về trang đầu khi sort
+
+        // Redirect với các tham số mới
+        window.location.href = '/products?' + urlParams.toString();
+    }
+
+</script>
+
+<!-- Chat Widget JavaScript -->
+<script>
+    function toggleChat() {
+        const chatWindow = document.getElementById('chatWindow');
+        if (chatWindow) {
+            const isOpening = !chatWindow.classList.contains('active');
+            chatWindow.classList.toggle('active');
+
+            if (isOpening) {
+                // Reset về tab "Đặt Câu Hỏi" khi mở lại
+                switchChatTab('question');
+            } else {
+                // Dừng auto-refresh khi đóng chat
+                stopAutoRefresh();
+            }
+        }
+    }
+
+    // Chuyển đổi giữa các tab trong chat widget
+    function switchChatTab(tabName) {
+        const questionTab = document.getElementById('chatQuestionTab');
+        const messageTab = document.getElementById('chatMessageTab');
+
+        // Ẩn tất cả tab content
+        document.querySelectorAll('.chat-tab-content').forEach(tab => {
+            tab.classList.remove('active');
+            tab.style.display = 'none';
+        });
+
+        // Xóa active class từ tất cả tab buttons
+        document.querySelectorAll('.chat-tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+
+        // Hiển thị tab được chọn
+        if (tabName === 'question') {
+            if (questionTab) {
+                questionTab.classList.add('active');
+                questionTab.style.display = 'block';
+            }
+        } else if (tabName === 'message') {
+            if (messageTab) {
+                messageTab.classList.add('active');
+                messageTab.style.display = 'flex';
+                messageTab.style.height = '100%';
+            }
+            // Load contacts khi chuyển sang tab Nhắn Tin
+            loadChatContacts();
+            // Bắt đầu auto-refresh
+            startAutoRefresh();
+        } else {
+            // Dừng auto-refresh khi chuyển sang tab khác
+            stopAutoRefresh();
+        }
+
+        // Thêm active class cho button được chọn
+        const selectedBtn = document.querySelector(`.chat-tab-btn[data-tab="${tabName}"]`);
+        if (selectedBtn) {
+            selectedBtn.classList.add('active');
+        }
+    }
+
+    let currentSelectedContactId = null;
+    let userFullName = '';
+    let autoRefreshInterval = null;
+    let lastMessageCount = 0;
+
+    // Tự động refresh tin nhắn
+    function startAutoRefresh() {
+        // Dừng interval cũ nếu có
+        if (autoRefreshInterval) {
+            clearInterval(autoRefreshInterval);
+        }
+
+        // Refresh mỗi 3 giây
+        autoRefreshInterval = setInterval(() => {
+            // Chỉ refresh nếu đang ở tab "Nhắn Tin"
+            const messageTab = document.getElementById('chatMessageTab');
+            if (messageTab && messageTab.classList.contains('active')) {
+                refreshChatData();
+            }
+        }, 3000);
+    }
+
+    // Dừng auto refresh
+    function stopAutoRefresh() {
+        if (autoRefreshInterval) {
+            clearInterval(autoRefreshInterval);
+            autoRefreshInterval = null;
+        }
+    }
+
+    // Refresh cả contacts và messages
+    function refreshChatData() {
+        // Refresh contacts list
+        fetch('/api/contacts')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.contacts) {
+                    userFullName = data.userFullName || data.fullName || '';
+
+                    // Lấy search text hiện tại
+                    const searchInput = document.getElementById('chatSearchInput');
+                    const searchText = searchInput ? searchInput.value : '';
+
+                    // Render lại contact list (để cập nhật preview và timestamp)
+                    renderContactList(data.contacts, searchText);
+
+                    // Nếu đang có contact được chọn, refresh messages
+                    if (currentSelectedContactId) {
+                        const contact = data.contacts.find(c => c.id === currentSelectedContactId);
+                        if (contact) {
+                            const currentMessageCount = (contact.messages || []).length;
+
+                            // Chỉ refresh nếu có tin nhắn mới
+                            if (currentMessageCount !== lastMessageCount) {
+                                const messagesArea = document.getElementById('chatMessagesArea');
+                                const wasScrolledToBottom = messagesArea ?
+                                    (messagesArea.scrollHeight - messagesArea.scrollTop - messagesArea.clientHeight < 50) : false;
+
+                                lastMessageCount = currentMessageCount;
+                                renderChatMessages(contact.messages || [], contact.message);
+
+                                // Scroll xuống cuối nếu có tin nhắn mới hoặc đã ở cuối
+                                if (messagesArea) {
+                                    setTimeout(() => {
+                                        if (wasScrolledToBottom || currentMessageCount > lastMessageCount) {
+                                            messagesArea.scrollTop = messagesArea.scrollHeight;
+                                        }
+                                    }, 100);
+                                }
+                            }
+                        }
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error refreshing chat data:', error);
+            });
+    }
+
+    // Load danh sách contacts
+    function loadChatContacts() {
+        const contactList = document.getElementById('chatContactList');
+        if (!contactList) return;
+
+        contactList.innerHTML = '<div style="padding: 12px; text-align: center; color: #666; font-size: 14px;"><i class="fas fa-spinner fa-spin"></i> Đang tải...</div>';
+
+        fetch('/api/contacts')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.contacts) {
+                    userFullName = data.userFullName || data.fullName || '';
+                    renderContactList(data.contacts);
+
+                    // Auto-select first contact if available
+                    if (data.contacts.length > 0 && !currentSelectedContactId) {
+                        selectChatContact(data.contacts[0].id, data.contacts[0].subject || 'Liên hệ');
+                    }
+                } else {
+                    contactList.innerHTML = '<div style="padding: 12px; text-align: center; color: #999; font-size: 14px;">Chưa có liên hệ nào</div>';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading contacts:', error);
+                contactList.innerHTML = '<div style="padding: 12px; text-align: center; color: #dc3545; font-size: 14px;">Lỗi khi tải danh sách</div>';
+            });
+    }
+
+    let allContacts = [];
+
+    // Render danh sách contacts
+    function renderContactList(contacts, filterText = '') {
+        const contactList = document.getElementById('chatContactList');
+        if (!contactList) return;
+
+        allContacts = contacts;
+
+        // Filter contacts nếu có search text
+        let filteredContacts = contacts;
+        if (filterText && filterText.trim() !== '') {
+            const searchLower = filterText.toLowerCase().trim();
+            filteredContacts = contacts.filter(contact => {
+                const subject = (contact.subject || '').toLowerCase();
+                const message = (contact.message || '').toLowerCase();
+                return subject.includes(searchLower) || message.includes(searchLower);
+            });
+        }
+
+        if (filteredContacts.length === 0) {
+            contactList.innerHTML = '<div style="padding: 12px; text-align: center; color: #999; font-size: 14px;">Không tìm thấy liên hệ nào</div>';
+            return;
+        }
+
+        let html = '';
+        filteredContacts.forEach(contact => {
+            const lastMessage = contact.messages && contact.messages.length > 0
+                ? contact.messages[contact.messages.length - 1].content
+                : contact.message || '';
+            const time = contact.updatedAt || contact.createdAt;
+            const timeStr = time ? new Date(time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
+            const isSelected = currentSelectedContactId === contact.id;
+
+            html += `
+                    <div class="chat-contact-item" data-contact-id="${contact.id}" onclick="selectChatContact(${contact.id}, '${(contact.subject || 'Liên hệ').replace(/'/g, "\\'")}')"
+                         style="padding: 12px; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: background 0.2s; background: ${isSelected ? '#e0e7ff' : 'transparent'};">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; flex-shrink: 0;">
+                                <i class="fas fa-headset"></i>
+                            </div>
+                            <div style="flex: 1; min-width: 0;">
+                                <div style="font-weight: 600; font-size: 14px; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${contact.subject || 'Liên hệ'}</div>
+                                <div style="font-size: 12px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${lastMessage.substring(0, 40)}${lastMessage.length > 40 ? '...' : ''}</div>
+                            </div>
+                            <div style="font-size: 11px; color: #999; flex-shrink: 0;">${timeStr}</div>
+                        </div>
+                    </div>
+                `;
+        });
+
+        contactList.innerHTML = html;
+    }
+
+    // Chọn một contact để xem tin nhắn
+    function selectChatContact(contactId, contactName) {
+        currentSelectedContactId = contactId;
+
+        // Highlight contact được chọn
+        document.querySelectorAll('.chat-contact-item').forEach(item => {
+            if (parseInt(item.getAttribute('data-contact-id')) === contactId) {
+                item.style.background = '#e0e7ff';
+            } else {
+                item.style.background = 'transparent';
+            }
+        });
+
+        // Hiển thị conversation header
+        const conversationHeader = document.getElementById('chatConversationHeader');
+        const contactNameEl = document.getElementById('chatContactName');
+        if (conversationHeader && contactNameEl) {
+            contactNameEl.textContent = contactName || 'Liên hệ';
+            conversationHeader.style.display = 'flex';
+        }
+
+        // Load messages
+        loadChatMessages(contactId);
+    }
+
+    // Load tin nhắn của một contact
+    function loadChatMessages(contactId) {
+        const messagesArea = document.getElementById('chatMessagesArea');
+        const inputArea = document.getElementById('chatInputArea');
+
+        if (!messagesArea) return;
+
+        messagesArea.innerHTML = '<div style="padding: 20px; text-align: center; color: #999;"><i class="fas fa-spinner fa-spin"></i> Đang tải...</div>';
+        inputArea.style.display = 'none';
+
+        fetch('/api/contacts')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.contacts) {
+                    const contact = data.contacts.find(c => c.id === contactId);
+                    if (contact) {
+                        // Update conversation header
+                        const conversationHeader = document.getElementById('chatConversationHeader');
+                        const contactNameEl = document.getElementById('chatContactName');
+                        if (conversationHeader && contactNameEl) {
+                            contactNameEl.textContent = contact.subject || 'Liên hệ';
+                            conversationHeader.style.display = 'flex';
+                        }
+
+                        // Lưu message count để so sánh sau
+                        lastMessageCount = (contact.messages || []).length;
+
+                        renderChatMessages(contact.messages || [], contact.message);
+                        inputArea.style.display = 'block';
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error loading messages:', error);
+                messagesArea.innerHTML = '<div style="padding: 20px; text-align: center; color: #dc3545;">Lỗi khi tải tin nhắn</div>';
+            });
+    }
+
+    // Render tin nhắn
+    function renderChatMessages(messages, oldMessage) {
+        const messagesArea = document.getElementById('chatMessagesArea');
+        if (!messagesArea) return;
+
+        let html = '';
+
+        // Nếu không có messages, hiển thị tin nhắn cũ từ Contact
+        if (!messages || messages.length === 0) {
+            if (oldMessage) {
+                html += `
+                        <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+                            <div style="max-width: 70%;">
+                                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 10px 14px; border-radius: 12px 12px 4px 12px; font-size: 14px; word-wrap: break-word;">
+                                    ${oldMessage}
+                                </div>
+                                <div style="font-size: 11px; color: #999; margin-top: 4px; text-align: right;">Bạn</div>
+                            </div>
+                        </div>
+                    `;
+            }
+        } else {
+            messages.forEach(msg => {
+                const isCustomer = msg.type === 'customer';
+                const senderName = isCustomer ? (userFullName ? userFullName.charAt(0).toUpperCase() : 'B') : '';
+
+                html += `
+                        <div style="display: flex; justify-content: ${isCustomer ? 'flex-end' : 'flex-start'}; margin-bottom: 12px;">
+                            <div style="max-width: 70%; display: flex; align-items: flex-start; gap: 8px; flex-direction: ${isCustomer ? 'row-reverse' : 'row'};">
+                                <div style="width: 32px; height: 32px; border-radius: 50%; background: ${isCustomer ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : '#10b981'}; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 14px; flex-shrink: 0;">
+                                    ${isCustomer ? senderName : '<i class="fas fa-headset"></i>'}
+                                </div>
+                                <div>
+                                    <div style="background: ${isCustomer ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : '#e5e7eb'}; color: ${isCustomer ? 'white' : '#333'}; padding: 10px 14px; border-radius: ${isCustomer ? '12px 12px 4px 12px' : '12px 12px 12px 4px'}; font-size: 14px; word-wrap: break-word;">
+                                        ${msg.content}
+                                    </div>
+                                    <div style="font-size: 11px; color: #999; margin-top: 4px; text-align: ${isCustomer ? 'right' : 'left'};">
+                                        ${new Date(msg.createdAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+            });
+        }
+
+        messagesArea.innerHTML = html;
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    // Xử lý tìm kiếm contacts
+    document.addEventListener('DOMContentLoaded', function() {
+        const chatSearchInput = document.getElementById('chatSearchInput');
+        if (chatSearchInput) {
+            chatSearchInput.addEventListener('input', function(e) {
+                const searchText = e.target.value;
+                if (allContacts.length > 0) {
+                    renderContactList(allContacts, searchText);
+                }
+            });
+        }
+    });
+
+    // Xử lý gửi tin nhắn
+    document.addEventListener('DOMContentLoaded', function() {
+        const chatMessageForm = document.getElementById('chatMessageForm');
+        if (chatMessageForm) {
+            chatMessageForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                if (!currentSelectedContactId) {
+                    alert('Vui lòng chọn một cuộc trò chuyện');
+                    return;
+                }
+
+                const input = document.getElementById('chatMessageInput');
+                const content = input.value.trim();
+
+                if (!content) {
+                    return;
+                }
+
+                const submitBtn = this.querySelector('button[type="submit"]');
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+                fetch(`/account/contacts/${currentSelectedContactId}/message`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: 'content=' + encodeURIComponent(content)
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            input.value = '';
+                            // Reset lastMessageCount để refresh ngay
+                            lastMessageCount = 0;
+                            // Reload messages
+                            loadChatMessages(currentSelectedContactId);
+                            // Trigger refresh ngay để cập nhật
+                            setTimeout(() => {
+                                refreshChatData();
+                            }, 500);
+                        } else {
+                            alert('Lỗi: ' + (data.message || 'Không thể gửi tin nhắn'));
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error sending message:', error);
+                        alert('Có lỗi xảy ra. Vui lòng thử lại.');
+                    })
+                    .finally(() => {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-paper-plane" style="font-size: 16px;"></i>';
+                    });
+            });
+        }
+    });
+
+    // Đóng chat khi click bên ngoài
+    document.addEventListener('click', function(event) {
+        const chatWidget = document.getElementById('chatWidget');
+        const chatButton = document.getElementById('chatButton');
+        const chatWindow = document.getElementById('chatWindow');
+
+        if (chatWidget && chatButton && chatWindow) {
+            if (!chatWidget.contains(event.target) && chatWindow.classList.contains('active')) {
+                chatWindow.classList.remove('active');
+            }
+        }
+    });
+
+    // Xử lý form submit
+    document.addEventListener('DOMContentLoaded', function() {
+        const contactForm = document.getElementById('contactForm');
+        if (contactForm) {
+            contactForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const form = this;
+                const submitBtn = form.querySelector('.submit-btn');
+                const messageDiv = document.getElementById('contactResponseMessage');
+                const originalBtnText = submitBtn.innerHTML;
+
+                // Disable button và hiển thị loading
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang gửi...';
+
+                // Lấy dữ liệu form
+                const formData = new FormData(form);
+
+                // Gửi AJAX request
+                fetch('/contact', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                })
+                    .then(response => {
+                        if (!response.ok) {
+                            return response.text().then(text => {
+                                throw new Error('HTTP error! status: ' + response.status + ', body: ' + text);
+                            });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        // Hiển thị thông báo
+                        if (messageDiv) {
+                            messageDiv.style.display = 'block';
+                            messageDiv.className = 'contact-message ' + (data.success ? 'success' : 'error');
+                            messageDiv.textContent = data.message || (data.success ? 'Gửi thành công!' : 'Có lỗi xảy ra!');
+                        }
+
+                        if (data.success) {
+                            // Reset form
+                            form.reset();
+                            // Ẩn form sau 3 giây
+                            setTimeout(() => {
+                                if (messageDiv) {
+                                    messageDiv.style.display = 'none';
+                                }
+                                toggleChat();
+                            }, 3000);
+                        } else {
+                            // Nếu có lỗi, giữ form mở để user có thể thử lại
+                            console.error('Contact submission failed:', data);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error submitting contact form:', error);
+                        if (messageDiv) {
+                            messageDiv.style.display = 'block';
+                            messageDiv.className = 'contact-message error';
+                            messageDiv.textContent = 'Có lỗi xảy ra. Vui lòng thử lại sau.';
+                        }
+                    })
+                    .finally(() => {
+                        // Restore button
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = originalBtnText;
+                    });
+            });
+        }
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<aside class="col-12 col-md-3 sidebar" th:fragment="dashsitebar(fullName)" id="sidebar">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="fw-bold">META SHOP</div>
+    <button class="btn btn-sm btn-outline-secondary sidebar-toggle-btn" id="sidebarToggle" title="Đóng/Mở sidebar">
+      <i class="bi bi-list"></i>
+    </button>
+  </div>
+  <!-- Greeting with marquee effect -->
+  <div class="sidebar-greeting">
+    <div class="greeting-marquee">
+      <span>Xin Chào <strong th:text="${fullName} ?: 'Chưa có tên'"></strong></span>
+      <span>Xin Chào <strong th:text="${fullName} ?: 'Chưa có tên'"></strong></span>
+    </div>
+  </div>
+  <ul class="nav flex-column gap-1 sidebar-menu">
+    <li class="nav-item"><a class="nav-link" th:href="@{/admin/dashboard}" data-tooltip="Trang chủ"><i class="bi bi-house me-2"></i><span>Trang chủ</span></a></li>
+    <li class="nav-item"><a class="nav-link" th:href="@{/admin/pos}" data-tooltip="Bán hàng tại quầy"><i class="bi bi-cart-check me-2"></i><span>Bán hàng tại quầy</span></a></li>
+    <li class="nav-item">
+      <button class="nav-link w-100 d-flex align-items-center justify-content-between sidebar-toggle" type="button" data-target="#submenu-products" data-tooltip="Quản Lý Sản Phẩm">
+        <span><i class="bi bi-box-seam me-2"></i>Quản Lý Sản Phẩm</span>
+        <i class="bi bi-caret-right-fill caret"></i>
+      </button>
+      <ul id="submenu-products" class="submenu list-unstyled ms-4 mt-1">
+        <li><a class="nav-link" th:href="@{/admin/products}" data-tooltip="Sản phẩm"><span>Sản phẩm</span></a></li>
+        <li><a class="nav-link" th:href="@{/admin/colors}" data-tooltip="Màu sắc"><span>Màu sắc</span></a></li>
+        <li><a class="nav-link" th:href="@{/admin/sizes}" data-tooltip="Kích thước"><span>Kích thước</span></a></li>
+        <li><a class="nav-link" th:href="@{/admin/images}" data-tooltip="Hình ảnh"><span>Hình ảnh</span></a></li>
+        <li><a class="nav-link" th:href="@{/admin/brands}" data-tooltip="Thương hiệu"><span>Thương hiệu</span></a></li>
+        <li><a class="nav-link" th:href="@{/admin/types}" data-tooltip="Kiểu dáng"><span>Kiểu loại</span></a></li>
+        <li><a class="nav-link" th:href="@{/admin/categories}" data-tooltip="Danh mục"><span>Danh mục</span></a></li>
+      </ul>
+    </li>
+    <li class="nav-item"><a class="nav-link" th:href="@{/admin/promotions}" data-tooltip="Quản Lý Khuyến Mãi"><i class="bi bi-percent me-2"></i><span>Quản Lý Khuyến Mãi</span></a></li>
+    <li class="nav-item"><a class="nav-link" th:href="@{/admin/vouchers}" data-tooltip="Quản Lý Voucher"><i class="bi bi-ticket-perforated me-2"></i><span>Quản Lý Voucher</span></a></li>
+    <li class="nav-item"><a class="nav-link" th:href="@{/admin/invoices}" data-tooltip="Quản Lý Đơn Hàng"><i class="bi bi-receipt me-2"></i><span>Quản Lý Đơn Hàng</span></a></li>
+    <li class="nav-item"><a class="nav-link" th:href="@{/admin/customer-care}" data-tooltip="Chăm Sóc Khách Hàng"><i class="bi bi-headset me-2"></i><span>Chăm Sóc Khách Hàng</span></a></li>
+    <li class="nav-item"><a class="nav-link" th:href="@{/admin/user-info}" data-tooltip="Quản Lý Khách Hàng"><i class="bi bi-person-circle me-2"></i><span>Quản Lý Khách Hàng</span></a></li>
+    <li class="nav-item"><a class="nav-link" th:href="@{/admin/staff-info}" data-tooltip="Quản Lý Nhân Viên"><i class="bi bi-person-badge me-2"></i><span>Quản Lý Nhân Viên</span></a></li>
+    <li class="nav-item"><a class="nav-link" th:href="@{/admin/statistics}" data-tooltip="Thống kê"><i class="bi bi-bar-chart me-2"></i><span>Thống kê</span></a></li>
+  </ul>
+  <!-- Fixed logout at bottom -->
+  <div class="sidebar-footer">
+    <a class="nav-link" th:href="@{/logout}" data-tooltip="Đăng xuất">
+      <i class="bi bi-box-arrow-right me-2"></i><span>Đăng xuất</span>
+    </a>
+  </div>
+  <script>
+    (function(){
+      const storageKey = 'submenu-products-open';
+      const sidebarStorageKey = 'sidebar-collapsed';
+      const sidebarScrollKey = 'sidebar-scroll-position';
+
+      // Sidebar scroll position save and restore (for menu section only)
+      function initSidebarScrollPosition() {
+        const menu = document.querySelector('.sidebar-menu');
+        if (!menu) return;
+
+        // Save scroll position with debounce
+        let scrollTimeout;
+        menu.addEventListener('scroll', function() {
+          clearTimeout(scrollTimeout);
+          scrollTimeout = setTimeout(() => {
+            localStorage.setItem(sidebarScrollKey, menu.scrollTop.toString());
+          }, 150);
+        });
+
+        // Also save before page unload
+        window.addEventListener('beforeunload', function() {
+          localStorage.setItem(sidebarScrollKey, menu.scrollTop.toString());
+        });
+      }
+
+      // Restore scroll position after everything is ready
+      function restoreSidebarScrollPosition() {
+        const menu = document.querySelector('.sidebar-menu');
+        if (!menu) return;
+
+        const savedScrollPosition = localStorage.getItem(sidebarScrollKey);
+        if (savedScrollPosition !== null) {
+          const scrollValue = parseInt(savedScrollPosition, 10);
+          if (!isNaN(scrollValue) && scrollValue >= 0) {
+            // Restore scroll position
+            menu.scrollTop = scrollValue;
+          }
+        }
+      }
+
+      // Initialize scroll position management
+      initSidebarScrollPosition();
+
+      // Sidebar toggle functionality
+      function initSidebarToggle() {
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = document.getElementById('sidebarToggle');
+        const mainContent = document.querySelector('main');
+        
+        if (!sidebar || !toggleBtn) return;
+
+        // Restore sidebar state
+        const isCollapsed = localStorage.getItem(sidebarStorageKey) === 'true';
+        if (isCollapsed) {
+          sidebar.classList.add('collapsed');
+          if (mainContent) mainContent.classList.add('sidebar-collapsed');
+          toggleBtn.innerHTML = '<i class="bi bi-list"></i>';
+        }
+
+        // Toggle button click handler
+        toggleBtn.addEventListener('click', function() {
+          const isCurrentlyCollapsed = sidebar.classList.contains('collapsed');
+          
+          if (isCurrentlyCollapsed) {
+            // Expand sidebar
+            sidebar.classList.remove('collapsed');
+            if (mainContent) mainContent.classList.remove('sidebar-collapsed');
+            toggleBtn.innerHTML = '<i class="bi bi-list"></i>';
+            localStorage.setItem(sidebarStorageKey, 'false');
+          } else {
+            // Collapse sidebar
+            sidebar.classList.add('collapsed');
+            if (mainContent) mainContent.classList.add('sidebar-collapsed');
+            toggleBtn.innerHTML = '<i class="bi bi-list"></i>';
+            localStorage.setItem(sidebarStorageKey, 'true');
+          }
+        });
+      }
+
+      // Initialize sidebar toggle
+      initSidebarToggle();
+
+      // Restore scroll position after sidebar state is restored
+      // Use multiple methods to ensure it works
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+          setTimeout(restoreSidebarScrollPosition, 200);
+        });
+      } else {
+        setTimeout(restoreSidebarScrollPosition, 200);
+      }
+
+      // Also try on window load
+      window.addEventListener('load', function() {
+        setTimeout(restoreSidebarScrollPosition, 100);
+      });
+
+      // Auto-set active menu item based on current URL
+      function setActiveMenuItem() {
+        const currentPath = window.location.pathname;
+        const navLinks = document.querySelectorAll('.nav-link');
+        
+        // Remove active class from all links
+        navLinks.forEach(link => link.classList.remove('active'));
+        
+        // Find and set active link based on current path
+        navLinks.forEach(link => {
+          const href = link.getAttribute('href');
+          if (href && currentPath.includes(href.replace('/admin', ''))) {
+            link.classList.add('active');
+            
+            // If it's a submenu item, also open the parent submenu
+            const submenuItem = link.closest('.submenu');
+            if (submenuItem) {
+              const parentToggle = document.querySelector(`[data-target="#${submenuItem.id}"]`);
+              if (parentToggle) {
+                submenuItem.classList.add('open');
+                const caret = parentToggle.querySelector('.caret');
+                if (caret) caret.classList.add('rotated');
+                localStorage.setItem(storageKey, 'true');
+              }
+            }
+          }
+        });
+      }
+
+      // Set active menu item on page load
+      setActiveMenuItem();
+
+      // Toggle handlers (generic for future reuse)
+      const toggles = document.querySelectorAll('.sidebar-toggle');
+      toggles.forEach(function(btn){
+        const target = document.querySelector(btn.getAttribute('data-target'));
+        const caret = btn.querySelector('.caret');
+
+        // Restore persisted state only for product submenu
+        if (target && target.id === 'submenu-products') {
+          const saved = localStorage.getItem(storageKey);
+          const shouldOpen = saved === 'true';
+          if (shouldOpen) {
+            target.classList.add('open');
+            btn.classList.add('active');
+            if (caret) caret.classList.add('rotated');
+          }
+        }
+
+        btn.addEventListener('click', function(){
+          if(!target) return;
+          const isOpen = target.classList.toggle('open');
+          
+          // Add/remove active class to toggle button
+          if (isOpen) {
+            btn.classList.add('active');
+          } else {
+            btn.classList.remove('active');
+          }
+          
+          if (caret) caret.classList.toggle('rotated', isOpen);
+          if (target.id === 'submenu-products') {
+            localStorage.setItem(storageKey, isOpen ? 'true' : 'false');
+          }
+        });
+      });
+
+      // Lightweight toast
+      function showToast(message){
+        let el = document.getElementById('lite-toast');
+        if(!el){
+          el = document.createElement('div');
+          el.id = 'lite-toast';
+          el.className = 'lite-toast';
+          document.body.appendChild(el);
+        }
+        el.textContent = message;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(function(){ el.classList.remove('show'); }, 2200);
+      }
+
+    })();
+  </script>
+</aside>

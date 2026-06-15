@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Đang phát triển - META SHOP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        .development-container {
+            min-height: 50vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .development-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 20px;
+            padding: 2rem 1.5rem;
+            text-align: center;
+            color: white;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        .development-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.9;
+        }
+        
+        .development-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+        }
+        
+        .development-subtitle {
+            font-size: 0.95rem;
+            opacity: 0.9;
+            margin-bottom: 1.25rem;
+            line-height: 1.5;
+        }
+        
+        .info-alert {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            margin-bottom: 1.25rem;
+            padding: 0.875rem;
+            font-size: 0.875rem;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .progress-container {
+            margin-top: 1.25rem;
+        }
+        
+        .progress-bar {
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            height: 8px;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+        
+        .progress-fill {
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            animation: progressAnimation 1.5s ease-in-out forwards;
+        }
+        
+        @keyframes progressAnimation {
+            to { width: var(--progress, 0%); }
+        }
+        
+        .coming-soon {
+            font-size: 0.8rem;
+            opacity: 0.85;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row g-0">
+        <!-- Sidebar -->
+        <div th:replace="Layout/dashsitebar :: dashsitebar(${fullName})"></div>
+
+        <!-- Main -->
+        <main class="col-12 col-md-9">
+            <div th:replace="Layout/dashheader :: dashheader(fullName=${fullName})"></div>
+
+            <div class="p-4">
+                <div class="development-container">
+                    <div class="development-card">
+                        <div class="development-icon">
+                            <i class="bi bi-cart-check"></i>
+                        </div>
+                        
+                        <h1 class="development-title">Bán Hàng Tại Quầy</h1>
+                        
+                        <p class="development-subtitle">
+                            Tính năng này đang được phát triển và sẽ sớm có mặt.
+                        </p>
+                        
+                        <div class="info-alert">
+                            <i class="bi bi-info-circle"></i>
+                            <span>Vui lòng sử dụng sidebar để điều hướng đến các tính năng khác.</span>
+                        </div>
+                        
+                        <div class="progress-container">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="--progress: 0%;"></div>
+                            </div>
+                            <div class="coming-soon">
+                                <i class="bi bi-clock"></i>
+                                <span>Đang trong giai đoạn lên kế hoạch</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

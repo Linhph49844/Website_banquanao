@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản Lý Sản Phẩm - Nhân Viên</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+
+<body>
+<div class="container-fluid g-0">
+    <div class="row g-0">
+
+        <!-- SIDEBAR -->
+        <div th:replace="~{Layout/employeesidebar :: employeesidebar(${fullName})}"></div>
+
+        <!-- MAIN CONTENT -->
+        <main class="col-12 col-md-9 ms-auto px-4">
+
+            <!-- HEADER -->
+            <header th:replace="~{Layout/dashheader :: dashheader(${fullName})}"></header>
+
+            <section class="mt-3">
+
+                <h3 class="fw-bold mb-3">
+                    <i class="bi bi-box-seam"></i> Quản lý sản phẩm
+                </h3>
+
+                <!-- FILTER -->
+                <div class="card p-3 shadow-sm mb-3">
+
+                    <!-- CHỈ GỌI JS - KHÔNG SUBMIT MVC -->
+                    <form id="filter-form"
+                          onsubmit="filterProducts(); return false;"
+                          class="row gy-2 gx-2">
+
+                        <div class="col-md-3">
+                            <input type="text" class="form-control"
+                                   name="keyword"
+                                   placeholder="Tìm kiếm theo tên/mã sản phẩm...">
+                        </div>
+
+                        <div class="col-md-2">
+                            <select class="form-select" name="brandId">
+                                <option value="">-- Thương hiệu --</option>
+                                <option th:each="b : ${brands}"
+                                        th:value="${b.id}"
+                                        th:text="${b.name}">
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-2">
+                            <select class="form-select" name="categoryId">
+                                <option value="">-- Danh mục --</option>
+                                <option th:each="c : ${categories}"
+                                        th:value="${c.id}"
+                                        th:text="${c.name}">
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- nếu bạn chưa dùng typeId ở UI thì để ẩn -->
+                        <input type="hidden" name="typeId" value=""/>
+
+                        <div class="col-md-2">
+                            <select class="form-select" name="status">
+                                <option value="">-- Trạng thái --</option>
+                                <option value="1">Đang bán</option>
+                                <option value="0">Dừng bán</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3 text-end">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-funnel"></i> Lọc
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="resetFilter()">
+                                Xóa lọc
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- TABLE -->
+                <div class="card shadow-sm">
+                    <div class="card-body">
+
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-primary text-center">
+                            <tr>
+                                <th>STT</th>
+                                <th>Mã SP</th>
+                                <th>Tên sản phẩm</th>
+                                <th>Thương hiệu</th>
+                                <th>Danh mục</th>
+<!--                                <th>SL</th>-->
+<!--                                <th>Trạng thái</th>-->
+                                <th>Thao tác</th>
+                            </tr>
+                            </thead>
+
+                            <!-- JS SẼ GHI ĐÈ -->
+                            <tbody id="product-tbody">
+                            <tr th:each="p, stat : ${products}">
+                                <td th:text="${stat.index + 1}"></td>
+                                <td th:text="${p.code}"></td>
+                                <td th:text="${p.name}"></td>
+                                <td th:text="${p.brand.name}"></td>
+                                <td th:text="${p.category.name}"></td>
+<!--                                <td>0</td>-->
+<!--                                <td th:text="${p.status == 1 ? 'ĐANG BÁN' : 'DỪNG BÁN'}"></td>-->
+                                <td class="text-center">
+                                    <a th:href="@{/employee/product-detail(id=${p.id})}"
+                                       class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            </tbody>
+
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+</div>
+<script>
+    function resetFilter() {
+        document.getElementById("filter-form").reset();
+        filterProducts();
+    }
+
+    function filterProducts() {
+        const form = document.getElementById("filter-form");
+        const params = new URLSearchParams(new FormData(form));
+
+        // bỏ param rỗng
+        for (const [k, v] of params.entries()) {
+            if (!v || String(v).trim() === "") params.delete(k);
+        }
+
+        fetch("/api/employee/products/filter?" + params.toString(), {
+            method: "GET",
+            headers: { "Accept": "application/json" }
+        })
+            .then(res => {
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                return res.json();
+            })
+            .then(rows => renderTable(rows))
+            .catch(err => {
+                console.error(err);
+                const tbody = document.getElementById("product-tbody");
+                tbody.innerHTML = `
+              <tr><td colspan="8" class="text-center text-danger">
+                Lỗi lọc: ${err.message}
+              </td></tr>`;
+            });
+    }
+
+    function renderTable(rows) {
+        const tbody = document.getElementById("product-tbody");
+        tbody.innerHTML = "";
+
+        if (!rows || rows.length === 0) {
+            tbody.innerHTML = `
+              <tr><td colspan="8" class="text-center text-muted">Không có sản phẩm</td></tr>`;
+            return;
+        }
+
+        rows.forEach((r, i) => {
+            tbody.innerHTML += `
+            <tr>
+                <td>${i + 1}</td>
+                <td class="fw-bold">${r.code ?? ""}</td>
+                <td>${r.name ?? ""}</td>
+                <td>${r.brandName ?? ""}</td>
+                <td>${r.categoryName ?? ""}</td>
+                <td>${r.totalQty ?? 0}</td>
+                <td>${(r.status === 1 || r.status === "1") ? "ĐANG BÁN" : "DỪNG BÁN"}</td>
+                <td class="text-center">
+                    <a href="/employee/product-detail?id=${r.id}"
+                       class="btn btn-outline-primary btn-sm">
+                       <i class="bi bi-eye"></i>
+                    </a>
+                </td>
+            </tr>`;
+        });
+    }
+</script>
+
+
+
+</body>
+</html>

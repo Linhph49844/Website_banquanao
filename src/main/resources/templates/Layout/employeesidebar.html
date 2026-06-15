@@ -1,0 +1,131 @@
+<aside class="col-12 col-md-3 sidebar" th:fragment="employeesidebar(fullName)" id="sidebar">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="fw-bold">META SHOP</div>
+    <button class="btn btn-sm btn-outline-secondary sidebar-toggle-btn" id="sidebarToggle" title="Đóng/Mở sidebar">
+      <i class="bi bi-list"></i>
+    </button>
+  </div>
+  <!-- Greeting with marquee effect -->
+  <div class="sidebar-greeting">
+    <div class="greeting-marquee">
+      <span>Xin Chào <strong th:text="${fullName} ?: 'Chưa có tên'"></strong></span>
+      <span>Xin Chào <strong th:text="${fullName} ?: 'Chưa có tên'"></strong></span>
+    </div>
+  </div>
+  <ul class="nav flex-column gap-1 sidebar-menu">
+    <li class="nav-item"><a class="nav-link" th:href="@{/employee/point-of-sale}" data-tooltip="Bán hàng tại quầy"><i class="bi bi-cart-check me-2"></i><span>Bán hàng tại quầy</span></a></li>
+    <li class="nav-item"><a class="nav-link" th:href="@{/employee/products}" data-tooltip="Quản lý sản phẩm"><i class="bi bi-box-seam me-2"></i><span>Quản lý sản phẩm</span></a></li>
+    <li class="nav-item"><a class="nav-link" th:href="@{/employee/invoices}" data-tooltip="Quản lý hóa đơn"><i class="bi bi-receipt me-2"></i><span>Quản lý hóa đơn</span></a></li>
+    <li class="nav-item"><a class="nav-link" th:href="@{/employee/customers}" data-tooltip="Quản lý khách hàng"><i class="bi bi-people me-2"></i><span>Quản lý khách hàng</span></a></li>
+    <li class="nav-item"><a class="nav-link" th:href="@{/employee/customer-care}" data-tooltip="Chăm sóc khách hàng"><i class="bi bi-headset me-2"></i><span>Chăm sóc khách hàng</span></a></li>
+  </ul>
+  <!-- Fixed logout at bottom -->
+  <div class="sidebar-footer">
+    <a class="nav-link" th:href="@{/logout}" data-tooltip="Đăng xuất">
+      <i class="bi bi-box-arrow-right me-2"></i><span>Đăng xuất</span>
+    </a>
+  </div>
+  <script>
+    (function(){
+      const sidebarStorageKey = 'employee-sidebar-collapsed';
+      const sidebarScrollKey = 'employee-sidebar-scroll-position';
+
+      // Sidebar scroll position save and restore (for menu section only)
+      function initSidebarScrollPosition() {
+        const menu = document.querySelector('.sidebar-menu');
+        if (!menu) return;
+
+        let scrollTimeout;
+        menu.addEventListener('scroll', function() {
+          clearTimeout(scrollTimeout);
+          scrollTimeout = setTimeout(() => {
+            localStorage.setItem(sidebarScrollKey, menu.scrollTop.toString());
+          }, 150);
+        });
+
+        window.addEventListener('beforeunload', function() {
+          localStorage.setItem(sidebarScrollKey, menu.scrollTop.toString());
+        });
+      }
+
+      function restoreSidebarScrollPosition() {
+        const menu = document.querySelector('.sidebar-menu');
+        if (!menu) return;
+
+        const savedScrollPosition = localStorage.getItem(sidebarScrollKey);
+        if (savedScrollPosition !== null) {
+          const scrollValue = parseInt(savedScrollPosition, 10);
+          if (!isNaN(scrollValue) && scrollValue >= 0) {
+            menu.scrollTop = scrollValue;
+          }
+        }
+      }
+
+      initSidebarScrollPosition();
+
+      // Sidebar toggle functionality
+      function initSidebarToggle() {
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = document.getElementById('sidebarToggle');
+        const mainContent = document.querySelector('main');
+        
+        if (!sidebar || !toggleBtn) return;
+
+        const isCollapsed = localStorage.getItem(sidebarStorageKey) === 'true';
+        if (isCollapsed) {
+          sidebar.classList.add('collapsed');
+          if (mainContent) mainContent.classList.add('sidebar-collapsed');
+          toggleBtn.innerHTML = '<i class="bi bi-list"></i>';
+        }
+
+        toggleBtn.addEventListener('click', function() {
+          const isCurrentlyCollapsed = sidebar.classList.contains('collapsed');
+          
+          if (isCurrentlyCollapsed) {
+            sidebar.classList.remove('collapsed');
+            if (mainContent) mainContent.classList.remove('sidebar-collapsed');
+            toggleBtn.innerHTML = '<i class="bi bi-list"></i>';
+            localStorage.setItem(sidebarStorageKey, 'false');
+          } else {
+            sidebar.classList.add('collapsed');
+            if (mainContent) mainContent.classList.add('sidebar-collapsed');
+            toggleBtn.innerHTML = '<i class="bi bi-list"></i>';
+            localStorage.setItem(sidebarStorageKey, 'true');
+          }
+        });
+      }
+
+      initSidebarToggle();
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+          setTimeout(restoreSidebarScrollPosition, 200);
+        });
+      } else {
+        setTimeout(restoreSidebarScrollPosition, 200);
+      }
+
+      window.addEventListener('load', function() {
+        setTimeout(restoreSidebarScrollPosition, 100);
+      });
+
+      // Auto-set active menu item based on current URL
+      function setActiveMenuItem() {
+        const currentPath = window.location.pathname;
+        const navLinks = document.querySelectorAll('.nav-link');
+        
+        navLinks.forEach(link => link.classList.remove('active'));
+        
+        navLinks.forEach(link => {
+          const href = link.getAttribute('href');
+          if (href && currentPath.includes(href.replace('/employee', ''))) {
+            link.classList.add('active');
+          }
+        });
+      }
+
+      setActiveMenuItem();
+    })();
+  </script>
+</aside>
+

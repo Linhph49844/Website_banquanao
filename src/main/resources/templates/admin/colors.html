@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý màu sắc</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes blink {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.1); }
+        }
+        @keyframes shimmer {
+            0% {
+                background-position: -1000px 0;
+            }
+            100% {
+                background-position: 1000px 0;
+            }
+        }
+        
+        /* Global improvements */
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        
+        /* Page title */
+        h4 {
+            font-weight: 700;
+            color: #2d3748;
+            position: relative;
+            padding-bottom: 0.75rem;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        h4::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+        
+        /* Card enhancements */
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.6s ease-out;
+            animation-delay: 0.2s;
+            animation-fill-mode: both;
+            overflow: hidden;
+        }
+        .card:hover {
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+            transform: translateY(-2px);
+        }
+        
+        /* Table enhancements */
+        .table {
+            margin-bottom: 0;
+        }
+        .table thead,
+        .table thead.table-light {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        }
+        .table thead th,
+        .table thead.table-light th {
+            color: #ffffff !important;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            padding: 1rem;
+            border: none;
+            background: transparent !important;
+        }
+        .table tbody tr {
+            transition: all 0.2s ease;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .table tbody tr:hover {
+            background: linear-gradient(135deg, #f8f9fa 0%, #f0f4ff 100%);
+            transform: scale(1.01);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+        .table tbody td {
+            padding: 1rem;
+            vertical-align: middle;
+            color: #374151;
+            font-weight: 500;
+        }
+        
+        /* Buttons */
+        .btn {
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            color: white;
+            box-shadow: 0 4px 12px rgba(245, 87, 108, 0.3);
+        }
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
+            color: white;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(67, 233, 123, 0.3);
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(67, 233, 123, 0.4);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(250, 112, 154, 0.3);
+        }
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(250, 112, 154, 0.4);
+        }
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.3);
+        }
+        .btn-info:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4);
+        }
+        
+        /* Hiệu ứng nháy mắt khi hover */
+        .btn-eye-hover i {
+            transition: transform 0.3s ease;
+        }
+        .btn-eye-hover:hover i {
+            animation: blink 0.5s ease 2;
+        }
+        
+        /* Modal enhancements */
+        .modal-content {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px 16px 0 0;
+            border-bottom: none;
+            padding: 1.5rem;
+        }
+        .modal-header .btn-close {
+            filter: invert(1);
+            opacity: 0.9;
+        }
+        .modal-header .btn-close:hover {
+            opacity: 1;
+            transform: rotate(90deg);
+        }
+        .modal-title {
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+        .modal-body {
+            padding: 1.5rem;
+        }
+        .modal-footer {
+            border-top: 1px solid #f1f5f9;
+            padding: 1rem 1.5rem;
+        }
+        
+        /* Fixed modal content */
+        #detailModal .modal-body {
+            padding: 1rem;
+        }
+        
+        /* Only scroll the table container */
+        #detailModal .table-responsive {
+            max-height: 400px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        /* Fixed header when scrolling */
+        #detailModal .table thead,
+        #detailModal .table thead.table-light {
+            position: sticky;
+            top: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            z-index: 10;
+        }
+        #detailModal .table thead th,
+        #detailModal .table thead.table-light th {
+            color: #ffffff !important;
+            border: none;
+            background: transparent !important;
+        }
+        
+        /* Smooth scrolling */
+        #detailModal .table-responsive {
+            scroll-behavior: smooth;
+        }
+        
+        /* Form controls */
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+            padding: 0.75rem 1rem;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+            transform: translateY(-1px);
+        }
+        
+        /* Badge */
+        .badge {
+            font-weight: 600;
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #5568d3 0%, #63468a 100%);
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row g-0">
+        <div th:replace="Layout/dashsitebar :: dashsitebar(${fullName})"></div>
+
+        <main class="col-12 col-md-9">
+            <div th:replace="Layout/dashheader :: dashheader(fullName=${fullName})"></div>
+
+            <div class="p-3">
+                <h4 class="mb-3">Quản lý màu sắc sản phẩm</h4>
+
+                <!-- Add button -->
+                <div class="d-flex justify-content-end mb-3">
+                    <button id="btnAddColor" class="btn btn-warning text-white fw-semibold">
+                        <i class="bi bi-plus-lg me-1"></i> Thêm màu sắc
+                    </button>
+                </div>
+
+                <!-- Simple Table -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 60px;">STT</th>
+                                        <th>Tên màu sắc</th>
+                                        <th style="width: 100px;" class="text-end">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="colorBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="colorModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="colorModalLabel">Thêm màu sắc</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Tên màu sắc</label>
+          <input id="colorName" type="text" class="form-control" placeholder="Nhập tên màu sắc">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Mã màu (Hex)</label>
+          <div class="input-group">
+            <input id="colorCode" type="color" class="form-control form-control-color" value="#000000">
+            <input id="colorCodeText" type="text" class="form-control" placeholder="#000000" maxlength="7">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button id="saveColorBtn" type="button" class="btn btn-primary">Lưu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="detailModalLabel">Chi tiết màu sắc</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="detailContent">
+          <!-- Content will be loaded here -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="confirmCreateModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Xác nhận</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="confirmMessage">Bạn chắc chắn muốn thêm màu sắc:</div>
+        <div class="fw-semibold mt-1" id="confirmColorName"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="button" id="confirmCreateBtn" class="btn btn-warning text-white">Lưu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Render color table - fetch products detail with colors
+  async function fetchProductsDetail(){
+    try {
+      console.log('Fetching products detail...');
+      const res = await fetch('/admin/products-detail');
+      console.log('Fetch products detail response status:', res.status);
+      if (!res.ok) {
+        throw new Error('Failed to fetch products detail');
+      }
+      const data = await res.json();
+      console.log('Fetched products detail:', data);
+      return data;
+    } catch (e) {
+      console.error('Error fetching products detail:', e);
+      return [];
+    }
+  }
+
+  async function fetchColors(){
+    try {
+      console.log('Fetching colors...');
+      const res = await fetch('/admin/colors/api');
+      console.log('Fetch colors response status:', res.status);
+      if (!res.ok) {
+        throw new Error('Failed to fetch colors');
+      }
+      const data = await res.json();
+      console.log('Fetched colors:', data);
+      return data;
+    } catch (e) {
+      console.error('Error fetching colors:', e);
+      return [];
+    }
+  }
+  
+  let allColors = [];
+  let allProductsDetail = [];
+  let confirmContext = null; // {action: 'create'|'update', handled: boolean}
+  let currentPage = 1;
+  const itemsPerPage = 10;
+
+  // Notification (top-right)
+  function notify(type, message){
+    // type: 'success' | 'error' | 'warning'
+    let stack = document.getElementById('toastStack');
+    if(!stack){
+      stack = document.createElement('div');
+      stack.id = 'toastStack';
+      stack.style.position = 'fixed';
+      stack.style.top = '16px';
+      stack.style.right = '16px';
+      stack.style.zIndex = '2000';
+      stack.style.display = 'flex';
+      stack.style.flexDirection = 'column';
+      stack.style.gap = '10px';
+      document.body.appendChild(stack);
+    }
+    const card = document.createElement('div');
+    card.style.minWidth = '280px';
+    card.style.maxWidth = '380px';
+    card.style.borderRadius = '10px';
+    card.style.boxShadow = '0 6px 20px rgba(0,0,0,0.08)';
+    card.style.padding = '10px 14px';
+    card.style.display = 'flex';
+    card.style.alignItems = 'center';
+    card.style.justifyContent = 'space-between';
+    card.style.color = '#111827';
+    card.style.background = '#ffffff';
+    card.style.animation = 'slideInRight 0.3s ease-out';
+    const left = document.createElement('div');
+    left.style.display = 'flex';
+    left.style.alignItems = 'center';
+    const icon = document.createElement('span');
+    icon.style.display = 'inline-flex';
+    icon.style.width = '28px';
+    icon.style.height = '28px';
+    icon.style.borderRadius = '50%';
+    icon.style.alignItems = 'center';
+    icon.style.justifyContent = 'center';
+    icon.style.marginRight = '8px';
+    if(type === 'success'){ icon.textContent = '✓'; icon.style.background = '#DCFCE7'; icon.style.color = '#166534'; }
+    else if(type === 'warning'){ icon.textContent = '!'; icon.style.background = '#FEF9C3'; icon.style.color = '#854D0E'; }
+    else if(type === 'info'){ icon.textContent = 'i'; icon.style.background = '#DBEAFE'; icon.style.color = '#1E40AF'; }
+    else { icon.textContent = '!'; icon.style.background = '#FEE2E2'; icon.style.color = '#991B1B'; }
+    const msg = document.createElement('div');
+    msg.textContent = message;
+    left.appendChild(icon); left.appendChild(msg);
+    const close = document.createElement('button');
+    close.textContent = '×';
+    close.style.background = 'transparent';
+    close.style.border = 'none';
+    close.style.fontSize = '20px';
+    close.style.lineHeight = '1';
+    close.style.color = '#6B7280';
+    close.onclick = function(){ 
+      card.style.animation = 'slideOutRight 0.3s ease-in';
+      setTimeout(function(){ if(card.parentNode){ stack.removeChild(card); } }, 300);
+    };
+    card.appendChild(left); card.appendChild(close);
+    stack.appendChild(card);
+    // Auto remove after timeout: Success/Warning/Error: 3 seconds, Info: 4 seconds
+    const timeout = type === 'info' ? 4000 : 3000;
+    setTimeout(function(){ 
+      if(card.parentNode){ 
+        card.style.animation = 'slideOutRight 0.3s ease-in';
+        setTimeout(function(){ if(card.parentNode){ stack.removeChild(card); } }, 300);
+      } 
+    }, timeout);
+  }
+  
+  // Add CSS animations
+  if(!document.getElementById('toastAnimations')){
+    const style = document.createElement('style');
+    style.id = 'toastAnimations';
+    style.textContent = `
+      @keyframes slideInRight {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      @keyframes slideOutRight {
+        from {
+          transform: translateX(0);
+          opacity: 1;
+        }
+        to {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  async function renderColors(){
+    const body = document.getElementById('colorBody');
+    
+    console.log('Rendering colors with data:', allColors);
+    
+    if (allColors.length === 0) {
+      body.innerHTML = '<tr><td colspan="3" class="text-center py-4">' +
+                      '<i class="bi bi-inbox display-4 text-muted"></i>' +
+                      '<p class="mt-2 text-muted">Không có màu sắc nào</p>' +
+                      '</td></tr>';
+      return;
+    }
+    
+    body.innerHTML = allColors.map(function(color, idx){
+      const colorName = color.name || '';
+      const colorCode = color.colorCode || color.color_code || '';
+      
+      // Tạo màu sắc hiển thị
+      let colorDisplay = '';
+      if (colorCode) {
+        colorDisplay = '<div class="d-flex align-items-center gap-2">' +
+                      '<div style="width: 20px; height: 20px; background-color: ' + colorCode + '; border: 1px solid #ddd; border-radius: 3px;"></div>' +
+                      '<span>' + colorName + '</span>' +
+                      '</div>';
+      } else {
+        colorDisplay = '<span>' + colorName + '</span>';
+      }
+      
+      return '<tr>'+
+             '<td>'+ (idx + 1) +'</td>'+
+             '<td>'+ colorDisplay +'</td>'+
+             '<td class="text-end">'+
+               '<button class="btn btn-sm btn-outline-info btn-eye-hover" onclick="viewColorDetails('+ color.id +', \''+ colorName +'\')" title="Xem chi tiết"><i class="bi bi-eye"></i></button>'+
+             '</td>'+
+             '</tr>';
+    }).join('');
+  }
+
+  async function initFilters(){
+    allColors = await fetchColors();
+  }
+
+  async function initEventListeners(){
+    // No event listeners needed for simple list
+  }
+
+  async function boot(){
+    try{
+      await initFilters();
+      await initEventListeners();
+      renderColors();
+    }catch(e){
+      notify('error','Không tải được dữ liệu.');
+    }
+  }
+
+  // Check duplicate color name (case-insensitive, trimmed)
+  function colorExistsByName(name){
+    const n = (name || '').trim().toLowerCase();
+    return allColors.some(function(c){ return (c.name || '').trim().toLowerCase() === n; });
+  }
+
+  // Color CRUD operations
+  async function createColor(name, colorCode){
+    try{
+      console.log('Creating color:', name, colorCode);
+      const res = await fetch('/admin/colors/api', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:name, colorCode:colorCode})});
+      console.log('Response status:', res.status);
+      if(!res.ok){ 
+        const errorText = await res.text();
+        console.error('Error response:', errorText);
+        throw new Error('create-failed'); 
+      }
+      notify('success','Thêm màu sắc thành công.');
+      allColors = await fetchColors();
+      await renderColors();
+    }catch(e){
+      console.error('Create color error:', e);
+      notify('error','Thêm màu sắc thất bại.');
+    }
+  }
+
+  async function updateColor(id, name, colorCode){
+    try{
+      const res = await fetch('/admin/colors/api/'+id, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:name, colorCode:colorCode})});
+      if(!res.ok){ throw new Error('update-failed'); }
+      notify('success','Cập nhật màu sắc thành công.');
+      allColors = await fetchColors();
+      await renderColors();
+    }catch(e){
+      notify('error','Cập nhật màu sắc thất bại.');
+    }
+  }
+
+  async function deleteColor(id){
+    if(!confirm('Xóa màu sắc này?')) return;
+    try{
+      const res = await fetch('/admin/colors/api/'+id, {method:'DELETE'});
+      if(!res.ok){ throw new Error('delete-failed'); }
+      notify('success','Xóa màu sắc thành công.');
+      allColors = await fetchColors();
+      await renderColors();
+    }catch(e){
+      notify('error','Xóa màu sắc thất bại.');
+    }
+  }
+
+  function editColor(id, oldName){
+    // Tìm màu sắc hiện tại để lấy colorCode
+    const currentColor = allColors.find(c => c.id === id);
+    
+    document.getElementById('colorModalLabel').textContent = 'Sửa màu sắc';
+    
+    // Thay thế nội dung modal body cho edit color
+    const modalBody = document.querySelector('#colorModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <label class="form-label">Tên màu sắc</label>
+        <input id="colorName" type="text" class="form-control" value="${oldName}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Mã màu (Hex)</label>
+        <div class="input-group">
+          <input id="colorCode" type="color" class="form-control form-control-color" value="${currentColor?.colorCode || '#000000'}">
+          <input id="colorCodeText" type="text" class="form-control" value="${currentColor?.colorCode || '#000000'}" maxlength="7">
+        </div>
+      </div>
+    `;
+    
+    // Setup color sync after creating new elements
+    setupColorSync();
+    
+    const modal = new bootstrap.Modal(document.getElementById('colorModal'));
+    modal.show();
+    
+    // Clear any existing event listeners
+    const saveBtn = document.getElementById('saveColorBtn');
+    saveBtn.onclick = null;
+    
+    saveBtn.onclick = async function(){
+      const nameInput = document.getElementById('colorName');
+      const colorCodeInput = document.getElementById('colorCodeText');
+      const name = nameInput.value.trim();
+      const colorCode = colorCodeInput.value.trim();
+      
+      if(!name){
+        notify('warning','Vui lòng nhập tên màu sắc.');
+        setTimeout(function(){ nameInput.focus(); }, 0);
+        return;
+      }
+      
+      if(!colorCode || !colorCode.match(/^#[0-9A-Fa-f]{6}$/)){
+        notify('warning','Vui lòng nhập mã màu hợp lệ (ví dụ: #FF0000).');
+        setTimeout(function(){ colorCodeInput.focus(); }, 0);
+        return;
+      }
+      
+      // Allow same name as old; otherwise prevent duplicates
+      if (name !== (oldName || '')){
+        if(colorExistsByName(name)){
+          modal.hide();
+          notify('warning','Đã có màu sắc này.');
+          return;
+        }
+      }
+      await updateColor(id, name, colorCode);
+      modal.hide();
+    }
+  }
+
+  // Function to view color details
+  async function viewColorDetails(colorId, colorName) {
+    try {
+      // Fetch products that use this color
+      const response = await fetch(`/admin/api/products-by-color/${colorId}`);
+      const products = await response.ok ? await response.json() : [];
+      
+      // Update modal title
+      document.getElementById('detailModalLabel').textContent = `Chi tiết màu sắc: ${colorName}`;
+      
+      // Build content
+      let content = `
+        <div class='mb-3'>
+          <h6 class='fw-semibold'>Màu sắc: ${colorName}</h6>
+        </div>
+      `;
+      
+      if (products.length === 0) {
+        content += `
+          <div class='text-center py-4'>
+            <i class='bi bi-inbox display-4 text-muted'></i>
+            <p class='mt-2 text-muted'>Không có sản phẩm nào sử dụng màu này</p>
+          </div>
+        `;
+      } else {
+        content += `
+          <div class='mb-3'>
+            <span class='badge bg-primary'>Tổng: ${products.length} sản phẩm</span>
+          </div>
+          <div class='table-responsive'>
+            <table class='table table-sm table-hover'>
+              <thead class='table-light'>
+                <tr>
+                  <th>STT</th>
+                  <th>Mã sản phẩm</th>
+                  <th>Tên sản phẩm</th>
+                  <th>Màu sắc</th>
+                  <th>Số lượng</th>
+                  <th>Giá</th>
+                </tr>
+              </thead>
+              <tbody>
+        `;
+        
+        products.forEach((product, index) => {
+          content += `
+            <tr>
+              <td>${index + 1}</td>
+              <td><small><strong>${product.products_code || 'N/A'}</strong></small></td>
+              <td><small>${product.products_name || 'N/A'}</small></td>
+              <td><span class='badge bg-info'>${colorName}</span></td>
+              <td><span class='badge bg-success'>${product.quantity || 0}</span></td>
+              <td><small>${(product.price || 0).toLocaleString('vi-VN')} VNĐ</small></td>
+            </tr>
+          `;
+        });
+        
+        content += `
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      
+      document.getElementById('detailContent').innerHTML = content;
+      
+      // Show modal
+      const modal = new bootstrap.Modal(document.getElementById('detailModal'));
+      modal.show();
+      
+    } catch (error) {
+      console.error('Error loading color details:', error);
+      notify('error', 'Không thể tải chi tiết màu sắc');
+    }
+  }
+  function editProductDetailColor(productDetailId, productName, currentColorName, productCode){
+    // Tìm màu sắc hiện tại
+    const currentColor = allColors.find(c => c.name === currentColorName);
+    
+    // Cập nhật modal để sửa màu sắc sản phẩm
+    document.getElementById('colorModalLabel').textContent = 'Sửa màu sắc';
+    
+    // Thay thế toàn bộ nội dung modal body
+    const modalBody = document.querySelector('#colorModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <div class="fw-semibold text-muted mb-1">Sản phẩm:</div>
+        <div class="text-dark">${productName}</div>
+      </div>
+      
+      <div class="mb-3">
+        <div class="fw-semibold text-muted mb-1">Mã sản phẩm:</div>
+        <div class="text-dark">${productCode}</div>
+      </div>
+      
+      <div class="mb-3">
+        <div class="fw-semibold text-muted mb-1">Màu sắc hiện tại:</div>
+        <div class="d-flex align-items-center gap-2">
+          <div style="width: 20px; height: 20px; background-color: ${currentColor?.colorCode || '#000000'}; border: 1px solid #ddd; border-radius: 3px;"></div>
+          <span class="text-dark">${currentColorName}</span>
+        </div>
+      </div>
+      
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Chọn màu sắc mới:</label>
+        <select id="newColorSelect" class="form-select">
+          <option value="">-- Chọn màu sắc mới --</option>
+          ${allColors.map(color => 
+            `<option value="${color.id}" ${color.name === currentColorName ? 'disabled' : ''}>
+              ${color.name} ${color.name === currentColorName ? '(màu hiện tại)' : ''}
+             </option>`
+          ).join('')}
+        </select>
+      </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('colorModal'));
+    modal.show();
+    
+    // Clear any existing event listeners
+    const saveBtn = document.getElementById('saveColorBtn');
+    saveBtn.onclick = null;
+    
+    saveBtn.onclick = async function(){
+      const newColorSelect = document.getElementById('newColorSelect');
+      const selectedColorId = newColorSelect.value;
+      
+      if(!selectedColorId){
+        notify('warning','Vui lòng chọn màu sắc mới.');
+        return;
+      }
+      
+      const selectedColor = allColors.find(c => c.id == selectedColorId);
+      if(!selectedColor){
+        notify('error','Màu sắc không hợp lệ.');
+        return;
+      }
+      
+      // Đóng modal sửa màu sắc
+      modal.hide();
+      
+      // Hiển thị modal xác nhận
+      document.getElementById('confirmMessage').textContent = 'Bạn chắc chắn muốn thay đổi màu sắc sản phẩm:';
+      document.getElementById('confirmColorName').innerHTML = `
+        <div><strong>Sản phẩm:</strong> ${productName}</div>
+        <div><strong>Màu cũ:</strong> ${currentColorName}</div>
+        <div><strong>Màu mới:</strong> ${selectedColor.name}</div>
+      `;
+      const cfmEl = document.getElementById('confirmCreateModal');
+      const cfm = new bootstrap.Modal(cfmEl);
+      confirmContext = {action:'update', handled:false, productDetailId: productDetailId, selectedColorId: selectedColorId};
+      cfm.show();
+      
+      // Clear any existing event listeners
+      const confirmBtn = document.getElementById('confirmCreateBtn');
+      confirmBtn.onclick = null;
+      
+      confirmBtn.onclick = async function(){
+        if(confirmContext) confirmContext.handled = true;
+        await updateProductDetailColor(confirmContext.productDetailId, confirmContext.selectedColorId);
+        cfm.hide();
+      }
+    }
+  }
+
+  // Function to update product detail color
+  async function updateProductDetailColor(productDetailId, newColorId){
+    try{
+      console.log('Updating product detail color:', productDetailId, newColorId);
+      const res = await fetch('/admin/update-product-color', {
+        method: 'POST', 
+        headers: {'Content-Type': 'application/json'}, 
+        body: JSON.stringify({
+          productDetailId: productDetailId,
+          newColorId: newColorId
+        })
+      });
+      
+      if(!res.ok){ 
+        const errorText = await res.text();
+        console.error('Error response:', errorText);
+        throw new Error('update-failed'); 
+      }
+      
+      notify('success','Cập nhật màu sắc sản phẩm thành công.');
+      allProductsDetail = await fetchProductsDetail();
+      await renderColors();
+    }catch(e){
+      console.error('Update product detail color error:', e);
+      notify('error','Cập nhật màu sắc sản phẩm thất bại.');
+    }
+  }
+
+  // Function to sync color picker and text input
+  function setupColorSync() {
+    const colorPicker = document.getElementById('colorCode');
+    const colorText = document.getElementById('colorCodeText');
+    
+    if (colorPicker && colorText) {
+      // Remove existing listeners to avoid duplicates
+      colorPicker.removeEventListener('input', syncColorPickerToText);
+      colorText.removeEventListener('input', syncTextToColorPicker);
+      
+      // Add new listeners
+      colorPicker.addEventListener('input', syncColorPickerToText);
+      colorText.addEventListener('input', syncTextToColorPicker);
+    }
+  }
+  
+  function syncColorPickerToText() {
+    const colorText = document.getElementById('colorCodeText');
+    if (colorText) {
+      colorText.value = this.value;
+    }
+  }
+  
+  function syncTextToColorPicker() {
+    const colorPicker = document.getElementById('colorCode');
+    if (colorPicker && this.value.match(/^#[0-9A-Fa-f]{6}$/)) {
+      colorPicker.value = this.value;
+    }
+  }
+
+  // Reset modal when closed
+  document.getElementById('colorModal').addEventListener('hidden.bs.modal', function(){
+    // Reset modal to add color mode
+    document.getElementById('colorModalLabel').textContent = 'Thêm màu sắc mới';
+    
+    // Khôi phục nội dung modal body gốc
+    const modalBody = document.querySelector('#colorModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <label class="form-label">Tên màu sắc</label>
+        <input id="colorName" type="text" class="form-control" placeholder="Nhập tên màu sắc">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Mã màu (Hex)</label>
+        <div class="input-group">
+          <input id="colorCode" type="color" class="form-control form-control-color" value="#000000">
+          <input id="colorCodeText" type="text" class="form-control" placeholder="#000000" maxlength="7">
+        </div>
+      </div>
+    `;
+    
+    // Setup color sync after reset
+    setupColorSync();
+  });
+
+  document.getElementById('btnAddColor').addEventListener('click', function(){
+    document.getElementById('colorModalLabel').textContent = 'Thêm màu sắc mới';
+    
+    // Đảm bảo modal body có nội dung gốc
+    const modalBody = document.querySelector('#colorModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <label class="form-label">Tên màu sắc</label>
+        <input id="colorName" type="text" class="form-control" placeholder="Nhập tên màu sắc">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Mã màu (Hex)</label>
+        <div class="input-group">
+          <input id="colorCode" type="color" class="form-control form-control-color" value="#000000">
+          <input id="colorCodeText" type="text" class="form-control" placeholder="#000000" maxlength="7">
+        </div>
+      </div>
+    `;
+    
+    // Setup color sync after creating new elements
+    setupColorSync();
+    
+    const modal = new bootstrap.Modal(document.getElementById('colorModal'));
+    modal.show();
+    
+    // Clear any existing event listeners
+    const saveBtn = document.getElementById('saveColorBtn');
+    saveBtn.onclick = null;
+    
+    saveBtn.onclick = function(){
+      const nameInput = document.getElementById('colorName');
+      const colorCodeInput = document.getElementById('colorCodeText');
+      const name = nameInput.value.trim();
+      const colorCode = colorCodeInput.value.trim();
+      
+      if(!name){
+        notify('warning','Vui lòng nhập tên màu sắc.');
+        setTimeout(function(){ nameInput.focus(); }, 0);
+        return;
+      }
+      
+      if(!colorCode || !colorCode.match(/^#[0-9A-Fa-f]{6}$/)){
+        notify('warning','Vui lòng nhập mã màu hợp lệ (ví dụ: #FF0000).');
+        setTimeout(function(){ colorCodeInput.focus(); }, 0);
+        return;
+      }
+      
+      // Check for duplicates
+      if(colorExistsByName(name)){
+        modal.hide();
+        notify('warning','Đã có màu sắc này.');
+        return;
+      }
+      // Close input modal and open confirm modal
+      modal.hide();
+      document.getElementById('confirmMessage').textContent = 'Bạn chắc chắn muốn thêm màu sắc:';
+      document.getElementById('confirmColorName').innerHTML = `<div><strong>${name}</strong> (${colorCode})</div>`;
+      const cfmEl = document.getElementById('confirmCreateModal');
+      const cfm = new bootstrap.Modal(cfmEl);
+      confirmContext = {action:'create', handled:false};
+      cfm.show();
+      
+      // Clear any existing event listeners
+      const confirmBtn = document.getElementById('confirmCreateBtn');
+      confirmBtn.onclick = null;
+      
+      confirmBtn.onclick = async function(){
+        if(confirmContext) confirmContext.handled = true;
+        await createColor(name, colorCode);
+        cfm.hide();
+      }
+    }
+  });
+
+  // When confirm modal is dismissed without confirming, show failure toast
+  (function(){
+    const cfmEl = document.getElementById('confirmCreateModal');
+    cfmEl.addEventListener('hidden.bs.modal', function(){
+      if (confirmContext && !confirmContext.handled){
+        if (confirmContext.action === 'create') {
+          notify('error', 'Thêm màu sắc thất bại.');
+        } else if (confirmContext.action === 'update') {
+          notify('error', 'Cập nhật màu sắc sản phẩm thất bại.');
+        }
+      }
+      confirmContext = null;
+    });
+  })();
+
+  // initial
+  boot();
+</script>
+</body>
+</html>

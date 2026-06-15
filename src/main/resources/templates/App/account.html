@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Thông Tin Cá Nhân</title>
+
+  <link th:href="@{/css/layout.css}" rel="stylesheet" >
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  
+  <!-- CSS Override để đồng bộ header với trang products -->
+  <style>
+    /* HEADER - Đồng bộ với trang products */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000 !important;
+      background: white;
+    }
+
+    .main-header {
+      background: white !important;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+    }
+
+    .main-header::before {
+      display: none !important;
+    }
+
+    .header-content {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      padding: 15px 20px !important;
+      max-width: 1200px !important;
+      margin: 0 auto !important;
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 800 !important;
+      text-decoration: none;
+      white-space: nowrap;
+      display: flex !important;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      transition: all 0.3s ease;
+    }
+
+    .logo-icon {
+      font-size: 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      animation: iconBounce 2s ease-in-out infinite;
+    }
+
+    @keyframes iconBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(5deg); }
+    }
+
+    .logo-text {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #8B0000 100%) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      letter-spacing: 1px;
+      position: relative;
+    }
+
+    .logo-decoration {
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    .logo:hover .logo-decoration {
+      width: 100%;
+    }
+
+    .logo:hover {
+      transform: scale(1.05) !important;
+    }
+
+    .main-nav {
+      display: flex;
+      gap: 30px !important;
+    }
+
+    .nav-link {
+      color: #333 !important;
+      text-decoration: none;
+      font-weight: 500 !important;
+      position: relative;
+      padding: 0 !important;
+      border-radius: 0 !important;
+      background: none !important;
+    }
+
+    .nav-link::before {
+      display: none !important;
+    }
+
+    .nav-link:hover {
+      color: #8B0000 !important;
+      transform: none !important;
+    }
+
+    .nav-icon {
+      color: #333 !important;
+    }
+
+    .nav-link:hover .nav-icon {
+      transform: none !important;
+      color: #8B0000 !important;
+    }
+
+    /* Ẩn search box ở các trang khác (chỉ giữ ở trang products) */
+    .search-form,
+    .search-box {
+      display: none !important;
+    }
+
+    /* Giữ nguyên badge và các hiệu ứng từ layout.css - không override */
+
+    .header-icons {
+      display: flex !important;
+      align-items: center !important;
+      gap: 15px !important;
+    }
+
+    /* Giữ nguyên các hiệu ứng icon từ layout.css - không override */
+
+    /* Responsive - Đồng bộ với trang products */
+    @media (max-width: 768px) {
+      .main-nav {
+        display: none !important;
+      }
+    }
+
+    /* Account page styles */
+    :root{ --radius:14px; --shadow:0 8px 24px rgba(16,24,40,.06); }
+    body{ background:#f6f7fb; color:#111; }
+    .account-container{ display:flex; gap:32px; padding:24px 0 48px; }
+    .sidebar{ width:260px; flex:0 0 260px; }
+    .menu{ margin:0; padding:0; list-style:none; border:1px solid #eee; border-radius:10px; overflow:hidden; background:#fff; box-shadow:var(--shadow); }
+    .menu li{ border-bottom:1px solid #eee; } .menu li:last-child{ border-bottom:none; }
+    .menu a{ display:flex; align-items:center; gap:10px; padding:14px 16px; color:#111827; text-decoration:none; }
+    .menu a:hover{ background:#f9f9f9; }
+    .content{ flex:1; }
+    .page-title{ font-weight:800; margin-bottom:14px; letter-spacing:.2px; }
+    .info-form {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .info-form label {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .info-form input,
+    .info-form select {
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+      width: 100%;
+      font-family: inherit;
+    }
+
+    .info-form select {
+      cursor: pointer;
+      background: white;
+    }
+
+    .info-form input[type="date"] {
+      cursor: pointer;
+    }
+
+    .info-form input[type="date"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+    }
+
+    .info-form input[readonly] {
+      background: #f8f9fa;
+    }
+
+    .info-form button {
+      background: #000;
+      color: #fff;
+      padding: 14px;
+      border: none;
+      border-radius: 4px;
+      font-weight: bold;
+      margin-top: 10px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .info-form button:hover {
+      background: #333;
+    }
+
+    /* Toast Notification */
+    #toastStack {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast-item {
+      min-width: 280px;
+      max-width: 380px;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #111827;
+      background: #ffffff;
+      border-left: 4px solid;
+      animation: slideInRight 0.3s ease-out;
+    }
+
+    .toast-item.success {
+      border-left-color: #10b981;
+    }
+
+    .toast-item.error {
+      border-left-color: #ef4444;
+    }
+
+    .toast-item.info {
+      border-left-color: #3b82f6;
+    }
+
+    .toast-item.warning {
+      border-left-color: #f59e0b;
+    }
+
+    .toast-content {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .toast-icon {
+      font-size: 20px;
+    }
+
+    .toast-item.success .toast-icon {
+      color: #10b981;
+    }
+
+    .toast-item.error .toast-icon {
+      color: #ef4444;
+    }
+
+    .toast-item.info .toast-icon {
+      color: #3b82f6;
+    }
+
+    .toast-item.warning .toast-icon {
+      color: #f59e0b;
+    }
+
+    .toast-message {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .toast-close {
+      background: none;
+      border: none;
+      color: #6b7280;
+      cursor: pointer;
+      font-size: 18px;
+      padding: 0;
+      margin-left: 12px;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+
+    .toast-close:hover {
+      opacity: 1;
+    }
+
+    @keyframes slideInRight {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes slideOutRight {
+      from {
+        opacity: 1;
+        transform: translateX(0);
+      }
+      to {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    /* Phone validation styles */
+    .info-form input.is-invalid {
+      border-color: #dc3545 !important;
+      box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.15);
+    }
+    
+    .info-form input.is-valid {
+      border-color: #28a745 !important;
+      box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.15);
+    }
+
+    @media (max-width: 992px){
+      .account-container{ flex-direction:column; }
+      .sidebar{ width:100%; flex:0 0 auto; }
+    }
+  </style>
+</head>
+<body>
+<div th:replace="~{Layout/header :: header}"></div>
+
+<div class="container">
+<div class="account-container">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <p class="mb-1">Xin Chào</p>
+    <h5 class="fw-bold" th:text="${user.fullName}">User Name</h5>
+    <a th:href="@{/logout}" class="link-danger d-inline-block mb-3"><i class="bi bi-box-arrow-right me-1"></i>Đăng Xuất</a>
+
+    <ul class="menu">
+      <li><a th:href="@{/account}"><i class="bi bi-person"></i> Thông Tin Cá Nhân</a></li>
+      <li><a th:href="@{/orders}"><i class="bi bi-card-checklist"></i> Lịch Sử Đặt Hàng</a></li>
+      <li><a th:href="@{/account/shipping}"><i class="bi bi-truck"></i> Thông Tin Giao Hàng</a></li>
+    </ul>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    <h2>THÔNG TIN CÁ NHÂN</h2>
+    <form id="accountEditForm" th:action="@{/account}" method="post" th:object="${user}" class="info-form">
+      <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+      
+      <div class="form-field">
+        <label>Họ & Tên</label>
+        <input type="text" name="fullName" th:value="${user.fullName}" required />
+      </div>
+      
+      <div class="form-field">
+        <label>Email</label>
+        <input type="email" th:value="${user.email}" readonly>
+      </div>
+
+      <div class="form-field">
+        <label>Số Điện Thoại</label>
+        <input type="tel" name="phoneNumber" id="phoneNumber" th:value="${user.phoneNumber}" 
+               placeholder="VD: 0912345678" maxlength="10"
+               oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10); validatePhone();" />
+        <div class="invalid-feedback" id="phoneError" style="display: none; color: #dc3545; font-size: 13px; margin-top: 4px;">
+          <i class="bi bi-exclamation-circle me-1"></i>Số điện thoại phải bắt đầu bằng số 0 và đủ 10 chữ số
+        </div>
+        <small class="form-text text-muted">Bắt đầu bằng số 0, đúng 10 chữ số</small>
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label>Giới Tính</label>
+          <select name="gender">
+            <option value="">-- Chọn giới tính --</option>
+            <option value="male" th:selected="${user.gender == 'male'}">Nam</option>
+            <option value="female" th:selected="${user.gender == 'female'}">Nữ</option>
+            <option value="other" th:selected="${user.gender == 'other'}">Khác</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Ngày Sinh</label>
+          <input type="date" name="dateOfBirth" th:value="${user.dateOfBirth != null ? #dates.format(user.dateOfBirth, 'yyyy-MM-dd') : ''}" />
+        </div>
+      </div>
+
+      <button type="submit" id="saveBtn">LƯU THAY ĐỔI</button>
+    </form>
+
+    <!-- Confirmation Modal -->
+    <div class="modal fade" id="confirmSaveModal" tabindex="-1" aria-labelledby="confirmSaveModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="confirmSaveModalLabel">
+              <i class="bi bi-question-circle-fill text-primary me-2"></i>
+              Xác nhận lưu thay đổi
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p>Bạn có chắc chắn muốn lưu thay đổi thông tin cá nhân?</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+            <button type="button" class="btn btn-primary" id="confirmSaveBtn">Lưu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Success/Error Message -->
+    <div th:if="${param.updated != null}" class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+      <i class="bi bi-check-circle me-2"></i>
+      <strong>Thành công!</strong> Thông tin cá nhân đã được cập nhật.
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${param.error != null && param.error != 'invalid_phone'}" class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+      <i class="bi bi-exclamation-triangle me-2"></i>
+      <strong>Lỗi!</strong> Không thể cập nhật thông tin. Vui lòng thử lại.
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    
+    <div th:if="${param.error == 'invalid_phone'}" class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+      <i class="bi bi-exclamation-triangle me-2"></i>
+      <strong>Lỗi!</strong> Số điện thoại phải bắt đầu bằng số 0 và đủ 10 chữ số.
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  </div>
+</div>
+</div>
+<div th:replace="~{Layout/footer :: footer}"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Lưu giá trị ban đầu khi trang load
+  let originalValues = {
+    fullName: '',
+    phoneNumber: '',
+    gender: '',
+    dateOfBirth: ''
+  };
+  
+  // Validate phone number - phải bắt đầu bằng 0 và đúng 10 số
+  function validatePhone() {
+    const phoneInput = document.getElementById('phoneNumber');
+    const phoneError = document.getElementById('phoneError');
+    const value = phoneInput.value;
+    
+    if (value.length === 0) {
+      phoneInput.classList.remove('is-invalid', 'is-valid');
+      phoneError.style.display = 'none';
+      return true;
+    }
+    
+    if (value.length === 10 && /^0[0-9]{9}$/.test(value)) {
+      phoneInput.classList.remove('is-invalid');
+      phoneInput.classList.add('is-valid');
+      phoneError.style.display = 'none';
+      return true;
+    } else {
+      phoneInput.classList.add('is-invalid');
+      phoneInput.classList.remove('is-valid');
+      phoneError.style.display = 'block';
+      return false;
+    }
+  }
+
+  // Toast notification function
+  function showToast(type, message) {
+    let stack = document.getElementById('toastStack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.id = 'toastStack';
+      document.body.appendChild(stack);
+    }
+    
+    const toast = document.createElement('div');
+    toast.className = `toast-item ${type}`;
+    
+    const icons = {
+      success: 'bi-check-circle-fill',
+      error: 'bi-x-circle-fill',
+      info: 'bi-info-circle-fill',
+      warning: 'bi-exclamation-triangle-fill'
+    };
+    
+    toast.innerHTML = `
+      <div class="toast-content">
+        <i class="bi ${icons[type] || icons.info} toast-icon"></i>
+        <span class="toast-message">${message}</span>
+      </div>
+      <button class="toast-close" onclick="this.parentElement.remove()">&times;</button>
+    `;
+    
+    stack.appendChild(toast);
+    
+    // Auto remove after 3 seconds
+    setTimeout(() => {
+      toast.style.animation = 'slideOutRight 0.3s ease-out';
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  }
+
+  // Kiểm tra xem có thay đổi không
+  function hasChanges() {
+    const form = document.getElementById('accountEditForm');
+    const currentFullName = form.querySelector('input[name="fullName"]').value.trim();
+    const currentPhoneNumber = form.querySelector('input[name="phoneNumber"]').value.trim();
+    const currentGender = form.querySelector('select[name="gender"]').value;
+    const currentDateOfBirth = form.querySelector('input[name="dateOfBirth"]').value;
+
+    return (
+      currentFullName !== originalValues.fullName ||
+      currentPhoneNumber !== originalValues.phoneNumber ||
+      currentGender !== originalValues.gender ||
+      currentDateOfBirth !== originalValues.dateOfBirth
+    );
+  }
+
+  // Lưu giá trị ban đầu
+  document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('accountEditForm');
+    originalValues.fullName = form.querySelector('input[name="fullName"]').value.trim();
+    originalValues.phoneNumber = form.querySelector('input[name="phoneNumber"]')?.value.trim() || '';
+    originalValues.gender = form.querySelector('select[name="gender"]').value || '';
+    originalValues.dateOfBirth = form.querySelector('input[name="dateOfBirth"]').value || '';
+
+    // Check URL parameters for success/error messages
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('updated') === 'true') {
+      showToast('success', 'Thông tin cá nhân đã được cập nhật thành công!');
+      // Update original values after successful save
+      originalValues.fullName = form.querySelector('input[name="fullName"]').value.trim();
+      originalValues.phoneNumber = form.querySelector('input[name="phoneNumber"]')?.value.trim() || '';
+      originalValues.gender = form.querySelector('select[name="gender"]').value || '';
+      originalValues.dateOfBirth = form.querySelector('input[name="dateOfBirth"]').value || '';
+      // Clean URL
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    if (urlParams.get('error')) {
+      if (urlParams.get('error') === 'invalid_phone') {
+        showToast('error', 'Số điện thoại phải bắt đầu bằng số 0 và đủ 10 chữ số!');
+        document.getElementById('phoneNumber').classList.add('is-invalid');
+        document.getElementById('phoneError').style.display = 'block';
+      } else {
+        showToast('error', 'Không thể cập nhật thông tin. Vui lòng thử lại.');
+      }
+      // Clean URL
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  });
+
+  // Form confirmation before submit
+  document.getElementById('accountEditForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    // Validate phone number trước
+    const phoneInput = document.getElementById('phoneNumber');
+    const phoneValue = phoneInput.value.trim();
+    if (phoneValue.length > 0 && !/^0[0-9]{9}$/.test(phoneValue)) {
+      showToast('error', 'Số điện thoại phải bắt đầu bằng số 0 và đủ 10 chữ số!');
+      phoneInput.classList.add('is-invalid');
+      document.getElementById('phoneError').style.display = 'block';
+      phoneInput.focus();
+      return;
+    }
+    
+    // Kiểm tra xem có thay đổi không
+    if (!hasChanges()) {
+      showToast('warning', 'Không có thay đổi nào để lưu!');
+      return;
+    }
+    
+    // Hiển thị modal xác nhận
+    const confirmModal = new bootstrap.Modal(document.getElementById('confirmSaveModal'));
+    confirmModal.show();
+  });
+
+  // Xử lý khi click nút "Lưu" trong modal
+  document.getElementById('confirmSaveBtn').addEventListener('click', function() {
+    const form = document.getElementById('accountEditForm');
+    const confirmModal = bootstrap.Modal.getInstance(document.getElementById('confirmSaveModal'));
+    confirmModal.hide();
+    
+    // Submit form
+    form.submit();
+  });
+</script>
+</body>
+</html>

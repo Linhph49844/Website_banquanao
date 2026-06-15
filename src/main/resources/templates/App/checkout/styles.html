@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+<th:block th:fragment="styles">
+    <style>
+        .checkout h2{font-weight:800; letter-spacing:.2px}
+        .checkout .card{border:1px solid #eee; border-radius:16px}
+        .checkout .card-title{font-weight:700}
+        .checkout .sticky-summary{position:sticky; top:88px}
+        .checkout .price-row{display:flex; justify-content:space-between; padding:.35rem 0}
+        .checkout .price-row .label{color:#6b7280}
+        .checkout .total-row{border-top:1px solid #eaeaea; margin-top:.5rem; padding-top:.75rem}
+        .payment-option{border:1px solid #e5e7eb; border-radius:12px; padding:.9rem 1rem; display:flex; gap:.75rem; align-items:center; cursor:pointer}
+        .payment-option:hover{background:#fafafa; border-color:#111}
+        .payment-option input{transform:translateY(1px)}
+        .form-icon .input-group-text{background:#fff}
+        .pay-symbol{width:48px;min-width:48px;height:32px;display:flex;align-items:center;justify-content:center}
+        .pay-logo{max-width:100%;max-height:28px;object-fit:contain}
+        .pay-icon{font-size:1.3rem;color:#111}
+        .method-tags .badge{font-weight:500}
+    </style>
+</th:block>
+
+</body>
+</html>

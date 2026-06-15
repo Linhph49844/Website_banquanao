@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý kiểu loại</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes blink {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.1); }
+        }
+        
+        /* Global improvements */
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        
+        /* Page title */
+        h4 {
+            font-weight: 700;
+            color: #2d3748;
+            position: relative;
+            padding-bottom: 0.75rem;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        h4::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+        
+        /* Card enhancements */
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.6s ease-out;
+            animation-delay: 0.2s;
+            animation-fill-mode: both;
+            overflow: hidden;
+        }
+        .card:hover {
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+            transform: translateY(-2px);
+        }
+        
+        /* Table enhancements */
+        .table {
+            margin-bottom: 0;
+        }
+        .table thead,
+        .table thead.table-light {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        }
+        .table thead th,
+        .table thead.table-light th {
+            color: #ffffff !important;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            padding: 1rem;
+            border: none;
+            background: transparent !important;
+        }
+        .table tbody tr {
+            transition: all 0.2s ease;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .table tbody tr:hover {
+            background: linear-gradient(135deg, #f8f9fa 0%, #f0f4ff 100%);
+            transform: scale(1.01);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+        .table tbody td {
+            padding: 1rem;
+            vertical-align: middle;
+            color: #374151;
+            font-weight: 500;
+        }
+        
+        /* Buttons */
+        .btn {
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            color: white;
+            box-shadow: 0 4px 12px rgba(245, 87, 108, 0.3);
+        }
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
+            color: white;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(67, 233, 123, 0.3);
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(67, 233, 123, 0.4);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(250, 112, 154, 0.3);
+        }
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(250, 112, 154, 0.4);
+        }
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.3);
+        }
+        .btn-info:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4);
+        }
+        
+        /* Hiệu ứng nháy mắt khi hover */
+        .btn-eye-hover i {
+            transition: transform 0.3s ease;
+        }
+        .btn-eye-hover:hover i {
+            animation: blink 0.5s ease 2;
+        }
+        
+        /* Modal enhancements */
+        .modal-content {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px 16px 0 0;
+            border-bottom: none;
+            padding: 1.5rem;
+        }
+        .modal-header .btn-close {
+            filter: invert(1);
+            opacity: 0.9;
+        }
+        .modal-header .btn-close:hover {
+            opacity: 1;
+            transform: rotate(90deg);
+        }
+        .modal-title {
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+        .modal-body {
+            padding: 1.5rem;
+        }
+        .modal-footer {
+            border-top: 1px solid #f1f5f9;
+            padding: 1rem 1.5rem;
+        }
+        
+        /* Fixed modal content */
+        #detailModal .modal-body {
+            padding: 1rem;
+        }
+        
+        /* Only scroll the table container */
+        #detailModal .table-responsive {
+            max-height: 400px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        /* Fixed header when scrolling */
+        #detailModal .table thead,
+        #detailModal .table thead.table-light {
+            position: sticky;
+            top: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            z-index: 10;
+        }
+        #detailModal .table thead th,
+        #detailModal .table thead.table-light th {
+            color: #ffffff !important;
+            border: none;
+            background: transparent !important;
+        }
+        
+        /* Smooth scrolling */
+        #detailModal .table-responsive {
+            scroll-behavior: smooth;
+        }
+        
+        /* Form controls */
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+            padding: 0.75rem 1rem;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+            transform: translateY(-1px);
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #5568d3 0%, #63468a 100%);
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row g-0">
+        <div th:replace="Layout/dashsitebar :: dashsitebar(${fullName})"></div>
+
+        <main class="col-12 col-md-9">
+            <div th:replace="Layout/dashheader :: dashheader(fullName=${fullName})"></div>
+
+            <div class="p-3">
+                <h4 class="mb-3">Quản lý kiểu loại sản phẩm</h4>
+
+                <!-- Add button -->
+                <div class="d-flex justify-content-end mb-3">
+                    <button id="btnAddType" class="btn btn-warning text-white fw-semibold">
+                        <i class="bi bi-plus-lg me-1"></i> Thêm kiểu loại
+                    </button>
+                </div>
+
+                <!-- Simple Table -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 60px;">STT</th>
+                                        <th>Tên kiểu loại</th>
+                                        <th style="width: 100px;" class="text-end">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="typeBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="typeModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="typeModalLabel">Thêm kiểu loại</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Tên kiểu loại</label>
+          <input id="typeName" type="text" class="form-control" placeholder="Nhập tên kiểu loại">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button id="saveTypeBtn" type="button" class="btn btn-primary">Lưu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="detailModalLabel">Chi tiết kiểu loại</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="detailContent">
+          <!-- Content will be loaded here -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="confirmCreateModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Xác nhận</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="confirmMessage">Bạn chắc chắn muốn thêm kiểu loại:</div>
+        <div class="fw-semibold mt-1" id="confirmTypeName"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="button" id="confirmCreateBtn" class="btn btn-warning text-white">Lưu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Render type table with products detail
+  async function fetchTypes(){
+    try {
+      console.log('Fetching types...');
+      const res = await fetch('/admin/types/api');
+      console.log('Fetch types response status:', res.status);
+      if (!res.ok) {
+        throw new Error('Failed to fetch types');
+      }
+      const data = await res.json();
+      console.log('Fetched types:', data);
+      return data;
+    } catch (e) {
+      console.error('Error fetching types:', e);
+      return [];
+    }
+  }
+  
+  async function fetchProductsDetail(){
+    try {
+      console.log('Fetching products detail...');
+      const res = await fetch('/admin/products-detail');
+      console.log('Fetch products detail response status:', res.status);
+      if (!res.ok) {
+        throw new Error('Failed to fetch products detail');
+      }
+      const data = await res.json();
+      console.log('Fetched products detail:', data);
+      return data;
+    } catch (e) {
+      console.error('Error fetching products detail:', e);
+      return [];
+    }
+  }
+  
+  let allTypes = [];
+  let allProductsDetail = [];
+  let confirmContext = null; // {action: 'create'|'update', handled: boolean}
+  let currentPage = 1;
+  const itemsPerPage = 10;
+
+  // Notification (top-right)
+  function notify(type, message){
+    // type: 'success' | 'error' | 'warning'
+    let stack = document.getElementById('toastStack');
+    if(!stack){
+      stack = document.createElement('div');
+      stack.id = 'toastStack';
+      stack.style.position = 'fixed';
+      stack.style.top = '16px';
+      stack.style.right = '16px';
+      stack.style.zIndex = '2000';
+      stack.style.display = 'flex';
+      stack.style.flexDirection = 'column';
+      stack.style.gap = '10px';
+      document.body.appendChild(stack);
+    }
+    const card = document.createElement('div');
+    card.style.minWidth = '280px';
+    card.style.maxWidth = '380px';
+    card.style.borderRadius = '10px';
+    card.style.boxShadow = '0 6px 20px rgba(0,0,0,0.08)';
+    card.style.padding = '10px 14px';
+    card.style.display = 'flex';
+    card.style.alignItems = 'center';
+    card.style.justifyContent = 'space-between';
+    card.style.color = '#111827';
+    card.style.background = '#ffffff';
+    card.style.animation = 'slideInRight 0.3s ease-out';
+    const left = document.createElement('div');
+    left.style.display = 'flex';
+    left.style.alignItems = 'center';
+    const icon = document.createElement('span');
+    icon.style.display = 'inline-flex';
+    icon.style.width = '28px';
+    icon.style.height = '28px';
+    icon.style.borderRadius = '50%';
+    icon.style.alignItems = 'center';
+    icon.style.justifyContent = 'center';
+    icon.style.marginRight = '8px';
+    if(type === 'success'){ icon.textContent = '✓'; icon.style.background = '#DCFCE7'; icon.style.color = '#166534'; }
+    else if(type === 'warning'){ icon.textContent = '!'; icon.style.background = '#FEF9C3'; icon.style.color = '#854D0E'; }
+    else if(type === 'info'){ icon.textContent = 'i'; icon.style.background = '#DBEAFE'; icon.style.color = '#1E40AF'; }
+    else { icon.textContent = '!'; icon.style.background = '#FEE2E2'; icon.style.color = '#991B1B'; }
+    const msg = document.createElement('div');
+    msg.textContent = message;
+    left.appendChild(icon); left.appendChild(msg);
+    const close = document.createElement('button');
+    close.textContent = '×';
+    close.style.background = 'transparent';
+    close.style.border = 'none';
+    close.style.fontSize = '20px';
+    close.style.lineHeight = '1';
+    close.style.color = '#6B7280';
+    close.onclick = function(){ 
+      card.style.animation = 'slideOutRight 0.3s ease-in';
+      setTimeout(function(){ if(card.parentNode){ stack.removeChild(card); } }, 300);
+    };
+    card.appendChild(left); card.appendChild(close);
+    stack.appendChild(card);
+    // Auto remove after timeout: Success/Warning/Error: 3 seconds, Info: 4 seconds
+    const timeout = type === 'info' ? 4000 : 3000;
+    setTimeout(function(){ 
+      if(card.parentNode){ 
+        card.style.animation = 'slideOutRight 0.3s ease-in';
+        setTimeout(function(){ if(card.parentNode){ stack.removeChild(card); } }, 300);
+      } 
+    }, timeout);
+  }
+  
+  // Add CSS animations
+  if(!document.getElementById('toastAnimations')){
+    const style = document.createElement('style');
+    style.id = 'toastAnimations';
+    style.textContent = `
+      @keyframes slideInRight {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      @keyframes slideOutRight {
+        from {
+          transform: translateX(0);
+          opacity: 1;
+        }
+        to {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  async function renderTypes(){
+    const body = document.getElementById('typeBody');
+    
+    console.log('Rendering types with data:', allTypes);
+    
+    if (allTypes.length === 0) {
+      body.innerHTML = '<tr><td colspan="3" class="text-center py-4">' +
+                      '<i class="bi bi-inbox display-4 text-muted"></i>' +
+                      '<p class="mt-2 text-muted">Không có kiểu loại nào</p>' +
+                      '</td></tr>';
+      return;
+    }
+    
+    body.innerHTML = allTypes.map(function(type, idx){
+      const typeName = type.name || '';
+      
+      return '<tr>'+
+             '<td>'+ (idx + 1) +'</td>'+
+             '<td><span class="badge bg-secondary">'+ typeName +'</span></td>'+
+                          '<td class="text-end">'+
+                '<button class="btn btn-sm btn-outline-info btn-eye-hover" onclick="viewTypeDetails('+ type.id +', \''+ typeName +'\')" title="Xem chi tiết"><i class="bi bi-eye"></i></button>'+
+              '</td>'+
+             '</tr>';
+    }).join('');
+  }
+
+  async function initFilters(){
+    allTypes = await fetchTypes();
+  }
+
+  async function initEventListeners(){
+    // No event listeners needed for simple list
+  }
+
+  async function boot(){
+    try{
+      await initFilters();
+      await initEventListeners();
+      renderTypes();
+    }catch(e){
+      notify('error','Không tải được dữ liệu.');
+    }
+  }
+
+  // Check duplicate type name (case-insensitive, trimmed)
+  function typeExistsByName(name){
+    const n = (name || '').trim().toLowerCase();
+    return allTypes.some(function(t){ return (t.name || '').trim().toLowerCase() === n; });
+  }
+
+  // Type CRUD operations
+  async function createType(name){
+    try{
+      console.log('Creating type:', name);
+      const res = await fetch('/admin/types/api', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:name})});
+      console.log('Response status:', res.status);
+      if(!res.ok){ 
+        const errorText = await res.text();
+        console.error('Error response:', errorText);
+        throw new Error('create-failed'); 
+      }
+      notify('success','Thêm kiểu loại thành công.');
+      allTypes = await fetchTypes();
+      await renderTypes();
+    }catch(e){
+      console.error('Create type error:', e);
+      notify('error','Thêm kiểu loại thất bại.');
+    }
+  }
+
+  async function updateType(id, name){
+    try{
+      const res = await fetch('/admin/types/api/'+id, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:name})});
+      if(!res.ok){ throw new Error('update-failed'); }
+      notify('success','Cập nhật kiểu loại thành công.');
+      allTypes = await fetchTypes();
+      await renderTypes();
+    }catch(e){
+      notify('error','Cập nhật kiểu loại thất bại.');
+    }
+  }
+
+  async function deleteType(id){
+    if(!confirm('Xóa kiểu loại này?')) return;
+    try{
+      const res = await fetch('/admin/types/api/'+id, {method:'DELETE'});
+      if(!res.ok){ throw new Error('delete-failed'); }
+      notify('success','Xóa kiểu loại thành công.');
+      allTypes = await fetchTypes();
+      await renderTypes();
+    }catch(e){
+      notify('error','Xóa kiểu loại thất bại.');
+    }
+  }
+
+  function editType(id, oldName){
+    document.getElementById('typeModalLabel').textContent = 'Sửa kiểu loại';
+    document.getElementById('typeName').value = oldName;
+    const modal = new bootstrap.Modal(document.getElementById('typeModal'));
+    modal.show();
+    
+    // Clear any existing event listeners
+    const saveBtn = document.getElementById('saveTypeBtn');
+    saveBtn.onclick = null;
+    
+    saveBtn.onclick = async function(){
+      const input = document.getElementById('typeName');
+      const name = input.value.trim();
+      if(!name){
+        notify('warning','Vui lòng nhập tên kiểu loại.');
+        setTimeout(function(){ input.focus(); }, 0);
+        return;
+      }
+      // Allow same name as old; otherwise prevent duplicates
+      if (name !== (oldName || '')){
+        if(typeExistsByName(name)){
+          modal.hide();
+          notify('warning','Đã có kiểu loại này.');
+          return;
+        }
+      }
+      await updateType(id, name);
+      modal.hide();
+    }
+  }
+
+  // Function to view type details
+  async function viewTypeDetails(typeId, typeName) {
+    try {
+      // Fetch products that use this type
+      const response = await fetch(`/admin/api/products-by-type/${typeId}`);
+      const products = await response.ok ? await response.json() : [];
+      
+      // Update modal title
+      document.getElementById('detailModalLabel').textContent = `Chi tiết kiểu loại: ${typeName}`;
+      
+      // Build content
+      let content = `
+        <div class='mb-3'>
+          <h6 class='fw-semibold'>Kiểu loại: ${typeName}</h6>
+        </div>
+      `;
+      
+      if (products.length === 0) {
+        content += `
+          <div class='text-center py-4'>
+            <i class='bi bi-inbox display-4 text-muted'></i>
+            <p class='mt-2 text-muted'>Không có sản phẩm nào thuộc kiểu loại này</p>
+          </div>
+        `;
+      } else {
+        content += `
+          <div class='mb-3'>
+            <span class='badge bg-primary'>Tổng: ${products.length} sản phẩm</span>
+          </div>
+          <div class='table-responsive'>
+            <table class='table table-sm table-hover'>
+              <thead class='table-light'>
+                <tr>
+                  <th>STT</th>
+                  <th>Mã sản phẩm</th>
+                  <th>Tên sản phẩm</th>
+                  <th>Kiểu loại</th>
+                  <th>Số lượng</th>
+                  <th>Giá</th>
+                </tr>
+              </thead>
+              <tbody>
+        `;
+        
+        products.forEach((product, index) => {
+          content += `
+            <tr>
+              <td>${index + 1}</td>
+              <td><small><strong>${product.products_code || 'N/A'}</strong></small></td>
+              <td><small>${product.products_name || 'N/A'}</small></td>
+              <td><span class='badge bg-primary'>${typeName}</span></td>
+              <td><span class='badge bg-success'>${product.quantity || 0}</span></td>
+              <td><small>${(product.price || 0).toLocaleString('vi-VN')} VNĐ</small></td>
+            </tr>
+          `;
+        });
+        
+        content += `
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      
+      document.getElementById('detailContent').innerHTML = content;
+      
+      // Show modal
+      const modal = new bootstrap.Modal(document.getElementById('detailModal'));
+      modal.show();
+      
+    } catch (error) {
+      console.error('Error loading type details:', error);
+      notify('error', 'Không thể tải chi tiết kiểu loại');
+    }
+  }
+  function editProductDetailType(productDetailId, productName, currentTypeName, productCode){
+    // Tìm kiểu dáng hiện tại
+    const currentType = allTypes.find(t => t.name === currentTypeName);
+    
+    // Cập nhật modal để sửa kiểu dáng sản phẩm
+    document.getElementById('typeModalLabel').textContent = 'Sửa kiểu loại';
+    
+    // Thay thế toàn bộ nội dung modal body
+    const modalBody = document.querySelector('#typeModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <div class="fw-semibold text-muted mb-1">Sản phẩm:</div>
+        <div class="text-dark">${productName}</div>
+      </div>
+      
+      <div class="mb-3">
+        <div class="fw-semibold text-muted mb-1">Mã sản phẩm:</div>
+        <div class="text-dark">${productCode}</div>
+      </div>
+      
+      <div class="mb-3">
+        <div class="fw-semibold text-muted mb-1">Kiểu loại hiện tại:</div>
+        <div class="text-dark">${currentTypeName}</div>
+      </div>
+      
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Chọn kiểu loại mới:</label>
+        <select id="newTypeSelect" class="form-select">
+          <option value="">-- Chọn kiểu loại mới --</option>
+          ${allTypes.map(type => 
+            `<option value="${type.id}" ${type.name === currentTypeName ? 'disabled' : ''}>
+              ${type.name} ${type.name === currentTypeName ? '(kiểu loại hiện tại)' : ''}
+             </option>`
+          ).join('')}
+        </select>
+      </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('typeModal'));
+    modal.show();
+    
+    // Clear any existing event listeners
+    const saveBtn = document.getElementById('saveTypeBtn');
+    saveBtn.onclick = null;
+    
+    saveBtn.onclick = async function(){
+      const newTypeSelect = document.getElementById('newTypeSelect');
+      const selectedTypeId = newTypeSelect.value;
+      
+      if(!selectedTypeId){
+        notify('warning','Vui lòng chọn kiểu loại mới.');
+        return;
+      }
+      
+      const selectedType = allTypes.find(t => t.id == selectedTypeId);
+      if(!selectedType){
+        notify('error','Kiểu loại không hợp lệ.');
+        return;
+      }
+      
+      // Đóng modal sửa kiểu loại
+      modal.hide();
+      
+      // Hiển thị modal xác nhận
+      document.getElementById('confirmMessage').textContent = 'Bạn chắc chắn muốn thay đổi kiểu loại sản phẩm:';
+      document.getElementById('confirmTypeName').innerHTML = `
+        <div><strong>Sản phẩm:</strong> ${productName}</div>
+        <div><strong>Kiểu loại cũ:</strong> ${currentTypeName}</div>
+        <div><strong>Kiểu loại mới:</strong> ${selectedType.name}</div>
+      `;
+      const cfmEl = document.getElementById('confirmCreateModal');
+      const cfm = new bootstrap.Modal(cfmEl);
+      confirmContext = {action:'update', handled:false, productDetailId: productDetailId, selectedTypeId: selectedTypeId};
+      cfm.show();
+      
+      // Clear any existing event listeners
+      const confirmBtn = document.getElementById('confirmCreateBtn');
+      confirmBtn.onclick = null;
+      
+      confirmBtn.onclick = async function(){
+        if(confirmContext) confirmContext.handled = true;
+        await updateProductDetailType(confirmContext.productDetailId, confirmContext.selectedTypeId);
+        cfm.hide();
+      }
+    }
+  }
+
+  // Function to update product detail type
+  async function updateProductDetailType(productDetailId, newTypeId){
+    try{
+      console.log('Updating product detail type:', productDetailId, newTypeId);
+      const res = await fetch('/admin/update-product-type', {
+        method: 'POST', 
+        headers: {'Content-Type': 'application/json'}, 
+        body: JSON.stringify({
+          productDetailId: productDetailId,
+          newTypeId: newTypeId
+        })
+      });
+      
+      if(!res.ok){ 
+        const errorText = await res.text();
+        console.error('Error response:', errorText);
+        throw new Error('update-failed'); 
+      }
+      
+      notify('success','Cập nhật kiểu loại sản phẩm thành công.');
+      allProductsDetail = await fetchProductsDetail();
+      await renderTypes();
+    }catch(e){
+      console.error('Update product detail type error:', e);
+      notify('error','Cập nhật kiểu loại sản phẩm thất bại.');
+    }
+  }
+
+  document.getElementById('btnAddType').addEventListener('click', function(){
+    document.getElementById('typeModalLabel').textContent = 'Thêm kiểu loại mới';
+    
+    // Đảm bảo modal body có nội dung gốc
+    const modalBody = document.querySelector('#typeModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <label class="form-label">Tên kiểu loại</label>
+        <input id="typeName" type="text" class="form-control" placeholder="Nhập tên kiểu loại">
+      </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('typeModal'));
+    modal.show();
+    
+    // Clear any existing event listeners
+    const saveBtn = document.getElementById('saveTypeBtn');
+    saveBtn.onclick = null;
+    
+    saveBtn.onclick = function(){
+      const input = document.getElementById('typeName');
+      const name = input.value.trim();
+      if(!name){
+        notify('warning','Vui lòng nhập tên kiểu loại.');
+        setTimeout(function(){ input.focus(); }, 0);
+        return;
+      }
+      // Check for duplicates
+      if(typeExistsByName(name)){
+        modal.hide();
+        notify('warning','Đã có kiểu loại này.');
+        return;
+      }
+      // Close input modal and open confirm modal
+      modal.hide();
+      document.getElementById('confirmMessage').textContent = 'Bạn chắc chắn muốn thêm kiểu dáng:';
+      document.getElementById('confirmTypeName').innerHTML = `<div><strong>${name}</strong></div>`;
+      const cfmEl = document.getElementById('confirmCreateModal');
+      const cfm = new bootstrap.Modal(cfmEl);
+      confirmContext = {action:'create', handled:false};
+      cfm.show();
+      
+      // Clear any existing event listeners
+      const confirmBtn = document.getElementById('confirmCreateBtn');
+      confirmBtn.onclick = null;
+      
+      confirmBtn.onclick = async function(){
+        if(confirmContext) confirmContext.handled = true;
+        await createType(name);
+        cfm.hide();
+      }
+    }
+  });
+
+  // When confirm modal is dismissed without confirming, show failure toast
+  (function(){
+    const cfmEl = document.getElementById('confirmCreateModal');
+    cfmEl.addEventListener('hidden.bs.modal', function(){
+      if (confirmContext && !confirmContext.handled){
+        if (confirmContext.action === 'create') {
+          notify('error', 'Thêm kiểu loại thất bại.');
+        } else if (confirmContext.action === 'update') {
+          notify('error', 'Cập nhật kiểu loại sản phẩm thất bại.');
+        }
+      }
+      confirmContext = null;
+    });
+  })();
+
+  // Reset modal when closed
+  document.getElementById('typeModal').addEventListener('hidden.bs.modal', function(){
+    // Reset modal to add type mode
+    document.getElementById('typeModalLabel').textContent = 'Thêm kiểu loại mới';
+    
+    // Khôi phục nội dung modal body gốc
+    const modalBody = document.querySelector('#typeModal .modal-body');
+    modalBody.innerHTML = `
+      <div class="mb-3">
+        <label class="form-label">Tên kiểu loại</label>
+        <input id="typeName" type="text" class="form-control" placeholder="Nhập tên kiểu loại">
+      </div>
+    `;
+  });
+
+  // initial
+  boot();
+</script>
+</body>
+</html>

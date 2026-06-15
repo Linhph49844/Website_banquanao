@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Footer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+<footer th:fragment="footer" class="footer">
+    <div class="footer-content">
+        <div>
+            <h4>Liên hệ</h4>
+            <p>Hotline: 0393 118 789</p>
+            <p>Email: meta.shop.official@gmail.com</p>
+        </div>
+        <div>
+            <h4>Chính sách</h4>
+            <p>Điều khoản dịch vụ</p>
+            <p>Chính sách bảo mật</p>
+        </div>
+        <div>
+            <h4>Kết nối</h4>
+            <p>Facebook | Instagram | YouTube</p>
+        </div>
+    </div>
+    <p class="copy">© 2025 Aristino. All rights reserved.</p>
+</footer>
+
+<!-- Script xử lý lỗi từ browser extensions -->
+<script>
+    (function() {
+        'use strict';
+        
+        /**
+         * XỬ LÝ LỖI TỪ BROWSER EXTENSIONS
+         * 
+         * Các lỗi này thường đến từ:
+         * 1. Wallet extensions (MetaMask, Coinbase Wallet) inject window.ethereum
+         *    → Lỗi: "Cannot redefine property: ethereum"
+         * 2. Scripts từ extensions (như evmAsk.js) cố gắng redefine properties đã tồn tại
+         * 3. Extensions cố kết nối đến các domain không tồn tại (infragrid.v.network)
+         *    → Lỗi: "ERR_NAME_NOT_RESOLVED"
+         * 
+         * Giải pháp: Catch và suppress các lỗi này để không ảnh hưởng đến trải nghiệm người dùng
+         */
+        
+        // ===== XỬ LÝ LỖI GLOBAL ERROR EVENT =====
+        // Catch các lỗi từ extensions trước khi chúng hiển thị như uncaught exceptions
+        const errorHandler = function(event) {
+            const errorMessage = event.message || '';
+            const errorSource = event.filename || event.source || '';
+            
+            // Kiểm tra xem lỗi có đến từ browser extension không
+            const isExtensionError = 
+                // Lỗi từ evmAsk.js (thường từ wallet extensions)
+                errorSource.includes('evmAsk.js') ||
+                // Lỗi từ các extension schemes
+                errorSource.includes('extension://') ||
+                errorSource.includes('chrome-extension://') ||
+                errorSource.includes('moz-extension://') ||
+                errorSource.includes('safari-extension://') ||
+                // Lỗi redefine ethereum property (các biến thể khác nhau)
+                errorMessage.includes('Cannot redefine property: ethereum') ||
+                (errorMessage.includes('Cannot redefine property') && errorMessage.includes('ethereum')) ||
+                // Lỗi network từ infragrid
+                errorMessage.includes('infragrid.v.network');
+            
+            if (isExtensionError) {
+                // Ngăn lỗi hiển thị trong console như uncaught exception
+                event.preventDefault();
+                event.stopPropagation();
+                // Chỉ log trong development mode để debug
+                if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                    console.debug('[Meta Shop] Đã bỏ qua lỗi từ browser extension:', errorMessage.substring(0, 80));
+                }
+                return false;
+            }
+        };
+        
+        // Đăng ký error handler với capture phase để catch sớm
+        window.addEventListener('error', errorHandler, true);
+        
+        // ===== XỬ LÝ UNHANDLED PROMISE REJECTIONS =====
+        // Catch các lỗi network từ extensions (như infragrid.v.network)
+        const rejectionHandler = function(event) {
+            const reason = event.reason;
+            let reasonString = '';
+            
+            // Lấy error message từ nhiều định dạng khác nhau
+            if (reason) {
+                if (typeof reason === 'string') {
+                    reasonString = reason;
+                } else if (reason.message) {
+                    reasonString = reason.message;
+                } else if (reason.toString) {
+                    reasonString = reason.toString();
+                }
+            }
+            
+            // Kiểm tra xem có phải lỗi network từ extension không
+            const isExtensionNetworkError = 
+                reasonString.includes('infragrid.v.network') ||
+                (reasonString.includes('ERR_NAME_NOT_RESOLVED') && reasonString.includes('infragrid')) ||
+                (reasonString.includes('Failed to fetch') && reasonString.includes('infragrid')) ||
+                (reasonString.includes('NetworkError') && reasonString.includes('infragrid'));
+            
+            if (isExtensionNetworkError) {
+                // Ngăn unhandled rejection hiển thị trong console
+                event.preventDefault();
+                event.stopPropagation();
+                // Chỉ log trong development mode
+                if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                    console.debug('[Meta Shop] Đã bỏ qua network error từ browser extension');
+                }
+                return false;
+            }
+        };
+        
+        // Đăng ký rejection handler
+        window.addEventListener('unhandledrejection', rejectionHandler);
+        
+        // Log thông báo khởi tạo (chỉ trong development)
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+            console.log('✅ [Meta Shop] Error handler đã được khởi tạo - Bảo vệ khỏi lỗi từ browser extensions');
+        }
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${productDetail.product.name} + ' - META SHOP'">Chi tiết sản phẩm - META SHOP</title>
+    <meta th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:content="${_csrf.token}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link th:href="@{/css/layout.css}" rel="stylesheet">
+    <style>
+        /* Ẩn search box ở trang product-detail (chỉ giữ ở trang products) */
+        .search-form,
+        .search-box {
+            display: none !important;
+        }
+
+        .product-detail {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        .product-detail-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 50px;
+            margin-bottom: 50px;
+        }
+
+        .product-images {
+            position: relative;
+        }
+
+        .main-image {
+            width: 100%;
+            height: 500px;
+            object-fit: contain;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            background: #f8f8f8;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .main-image:hover {
+            transform: scale(1.02);
+        }
+
+        .image-gallery {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 10px 0;
+            scrollbar-width: thin;
+            scrollbar-color: #ddd #f8f8f8;
+        }
+
+        .image-gallery::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .image-gallery::-webkit-scrollbar-track {
+            background: #f8f8f8;
+            border-radius: 3px;
+        }
+
+        .image-gallery::-webkit-scrollbar-thumb {
+            background: #ddd;
+            border-radius: 3px;
+        }
+
+        .image-gallery::-webkit-scrollbar-thumb:hover {
+            background: #bbb;
+        }
+
+        .thumbnail {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex-shrink: 0;
+            background: #f8f8f8;
+        }
+
+        .thumbnail:hover {
+            border-color: #dc3545;
+            transform: scale(1.05);
+        }
+
+        .thumbnail.selected {
+            border-color: #dc3545;
+            border-width: 3px;
+            box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
+        }
+
+        .product-info {
+            padding: 20px 0;
+        }
+
+        .product-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .product-code {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .product-status {
+            display: inline-block;
+            padding: 6px 14px;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 6px rgba(40, 167, 69, 0.3);
+        }
+
+        .promotion-badge {
+            margin-bottom: 20px;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(255, 107, 107, 0.3);
+        }
+
+        .promotion-content {
+            color: white;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .promotion-content::before {
+            content: "🎁";
+            font-size: 20px;
+        }
+
+        .promotion-content strong {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .product-price-container {
+            margin-bottom: 20px;
+        }
+
+        .current-price {
+            font-size: 28px;
+            font-weight: bold;
+            color: #dc3545;
+        }
+
+        .original-price {
+            text-decoration: line-through;
+            color: #999;
+            font-size: 20px;
+            margin-right: 10px;
+        }
+
+        .discounted-price {
+            color: #dc3545;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .normal-price {
+            color: #dc3545;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .promotion-type-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .old-price {
+            font-size: 18px;
+            color: #999;
+            text-decoration: line-through;
+            margin-left: 10px;
+        }
+
+        .discount-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #8B0000;
+            color: white;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .product-description {
+            margin-bottom: 25px;
+            line-height: 1.6;
+            color: #666;
+        }
+
+        .product-attributes {
+            margin-bottom: 25px;
+        }
+
+        .attribute-row {
+            display: flex;
+            margin-bottom: 10px;
+        }
+
+        .attribute-label {
+            font-weight: bold;
+            width: 150px;
+            color: #333;
+        }
+
+        .attribute-value {
+            color: #666;
+        }
+
+        .color-selector, .size-selector {
+            margin-bottom: 25px;
+        }
+
+        .color-options, .size-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .color-option {
+            width: 50px;
+            height: 50px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .color-option.selected {
+            border-color: #dc3545;
+            border-width: 3px;
+        }
+
+        .color-option.selected::after {
+            content: '✓';
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            box-shadow: 0 2px 4px rgba(220, 53, 69, 0.4);
+        }
+
+        .size-option {
+            padding: 10px 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            min-width: 50px;
+        }
+
+        .size-option:hover:not(.disabled) {
+            border-color: #dc3545;
+            background: #fff5f5;
+        }
+
+        .size-option.selected {
+            border-color: #dc3545;
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
+        }
+
+        .size-option.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            text-decoration: line-through;
+        }
+
+        .quantity-selector {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .quantity-btn {
+            padding: 10px 15px;
+            border: none;
+            background: #f8f8f8;
+            cursor: pointer;
+            font-size: 16px;
+            color: #555;
+            transition: all 0.2s;
+        }
+
+        .quantity-btn:hover {
+            background: #dc3545;
+            color: white;
+        }
+
+        .quantity-input {
+            width: 60px;
+            padding: 10px;
+            border: none;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+            flex: 1;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #c82333 0%, #bd2130 100%);
+            box-shadow: 0 6px 16px rgba(220, 53, 69, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #dc3545;
+            border: 2px solid #dc3545;
+            box-shadow: 0 2px 8px rgba(220, 53, 69, 0.15);
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #fff5f5 0%, #ffe5e5 100%);
+            border-color: #c82333;
+            color: #c82333;
+            box-shadow: 0 4px 12px rgba(220, 53, 69, 0.25);
+            transform: translateY(-1px);
+        }
+
+        @media (max-width: 768px) {
+            .product-detail-content {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+
+            .main-image {
+                height: 400px;
+            }
+        }
+
+        /* Custom notification modal */
+        .custom-notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            padding: 20px 30px;
+            z-index: 10000;
+            display: none;
+            min-width: 300px;
+            text-align: center;
+        }
+
+        .custom-notification.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -60%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        .custom-notification-content {
+            margin-bottom: 20px;
+        }
+
+        .custom-notification-content i {
+            font-size: 48px;
+            color: #ff6b6b;
+            margin-bottom: 10px;
+        }
+
+        .custom-notification-content p {
+            font-size: 16px;
+            color: #333;
+            margin: 0;
+        }
+
+        .custom-notification-close {
+            background: #8B0000;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 10px 30px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+
+        .custom-notification-close:hover {
+            background: #A00000;
+        }
+
+        /* Animation cho sản phẩm nhảy vào giỏ hàng */
+        .product-fly-to-cart {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .product-fly-to-cart img {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #8B0000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .success-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            animation: slideInRight 0.3s ease-out;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .success-toast.show {
+            display: flex;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.2);
+            }
+        }
+
+        .cart-icon-bounce {
+            animation: bounce 0.5s ease-in-out;
+        }
+
+        .notification-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            display: none;
+        }
+
+        .notification-overlay.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+<!-- Include header fragment -->
+<div th:replace="~{Layout/header :: header}"></div>
+
+<!-- PRODUCT DETAIL -->
+<div class="product-detail">
+    <div class="product-detail-content">
+        <!-- PRODUCT IMAGES -->
+        <div class="product-images">
+            <img class="main-image"
+                 th:src="${productDetail.mainImage != null and productDetail.mainImage.url != null ? productDetail.mainImage.url : '/images/placeholder.jpg'}"
+                 th:alt="${productDetail.product.name}"
+                 id="mainImage">
+
+            <!-- Image Gallery Thumbnails -->
+            <div class="image-gallery" id="imageGallery">
+                <!-- Thumbnails sẽ được load bởi JavaScript -->
+                <div class="text-muted" style="text-align: center; padding: 20px;">Đang tải ảnh...</div>
+            </div>
+        </div>
+
+        <!-- PRODUCT INFO -->
+        <div class="product-info">
+            <h1 class="product-title" th:text="${productDetail.product.name}">Tên sản phẩm</h1>
+            <!-- Đã xóa product code -->
+            <div class="product-status">Còn hàng</div>
+
+            <!-- Giá chỉ hiển thị khi đã chọn variant (màu và size) -->
+            <div class="product-price-container" id="priceContainer" style="display: none;">
+                <div id="priceDisplay">
+                    <!-- Giá gốc và giá khuyến mãi sẽ được cập nhật bởi JavaScript -->
+                </div>
+            </div>
+
+            <!-- Promotion Info - Hiển thị khuyến mãi "mua x tặng y" -->
+            <div class="promotion-badge" id="promotionBadge" style="display: none;">
+                <div class="promotion-content" id="promotionContent">
+                    <!-- Nội dung sẽ được cập nhật bởi JavaScript -->
+                </div>
+            </div>
+
+            <div class="product-description" th:if="${productDetail.product.description != null and !productDetail.product.description.isEmpty()}">
+                <h3 class="attribute-label" style="margin-bottom: 10px;">Giới thiệu sản phẩm:</h3>
+                <div th:utext="${productDetail.product.description}" style="line-height: 1.8; color: #666;">
+                    Mô tả sản phẩm
+                </div>
+            </div>
+
+            <div class="product-attributes">
+                <div class="attribute-row">
+                    <span class="attribute-label">Thương hiệu:</span>
+                    <span class="attribute-value" th:text="${productDetail.product.brand != null ? productDetail.product.brand.name : 'N/A'}">N/A</span>
+                </div>
+                <div class="attribute-row">
+                    <span class="attribute-label">Danh mục:</span>
+                    <span class="attribute-value" th:text="${productDetail.product.category != null ? productDetail.product.category.name : 'N/A'}">N/A</span>
+                </div>
+                <div class="attribute-row">
+                    <span class="attribute-label">Loại:</span>
+                    <span class="attribute-value" th:text="${productDetail.product.type != null ? productDetail.product.type.name : 'N/A'}">N/A</span>
+                </div>
+            </div>
+
+            <!-- COLOR SELECTOR -->
+            <div class="color-selector">
+                <label class="attribute-label">Màu sắc:</label>
+                <div class="color-options" id="colorOptions">
+                    <!-- Sử dụng th:each với distinct để đảm bảo mỗi màu chỉ hiển thị một lần -->
+                    <div th:if="${variantsByColor != null and !variantsByColor.empty}"
+                         th:each="colorEntry : ${variantsByColor}"
+                         th:with="colorVariants=${colorEntry.value}, firstVariant=${colorVariants[0]}"
+                         th:data-color-id="${colorEntry.key}"
+                         th:data-variant-id="${firstVariant.id}"
+                         th:data-image-url="${firstVariant.mainImage != null and firstVariant.mainImage.url != null ? firstVariant.mainImage.url : '/images/placeholder.jpg'}"
+                         th:data-price="${firstVariant.price}"
+                         th:data-discounted-price="${firstVariant.discountedPrice != null ? firstVariant.discountedPrice : firstVariant.price}"
+                         class="color-option"
+                         th:style="'background-color: ' + (${firstVariant.color != null and firstVariant.color.colorCode != null} ? ${firstVariant.color.colorCode} : '#ccc')"
+                         th:title="${firstVariant.color != null ? firstVariant.color.name : 'Màu sắc'}"
+                         th:attr="data-color-name=${firstVariant.color != null ? firstVariant.color.name : ''}">
+                    </div>
+                    <div th:if="${variantsByColor == null or variantsByColor.empty}" class="text-muted">
+                        Chưa có màu sắc
+                    </div>
+                </div>
+            </div>
+
+            <!-- SIZE SELECTOR -->
+            <div class="size-selector">
+                <label class="attribute-label">Kích thước:</label>
+                <div class="size-options" id="sizeOptions">
+                    <!-- Size options sẽ được render bởi JavaScript trong DOMContentLoaded -->
+                    <div class="text-muted" id="sizeOptionsPlaceholder">Đang tải...</div>
+                </div>
+                <a href="#" style="font-size: 12px; color: #666; text-decoration: underline; margin-top: 5px; display: inline-block;">Hướng dẫn chọn size</a>
+            </div>
+
+            <div class="quantity-selector">
+                <label class="attribute-label">Số lượng:</label>
+                <div class="quantity-controls">
+                    <button type="button" class="quantity-btn" onclick="decreaseQuantity()">−</button>
+                    <input type="number" class="quantity-input" value="1" min="1" th:max="${productDetail.quantity}" id="quantity">
+                    <button type="button" class="quantity-btn" onclick="increaseQuantity()">+</button>
+                </div>
+                <span id="stockInfo" class="attribute-value" style="margin-left: 10px;">Còn <span th:text="${productDetail.quantity}">0</span> sản phẩm</span>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn btn-secondary" onclick="addToCart()">
+                    THÊM VÀO GIỎ
+                </button>
+                <button class="btn btn-primary" onclick="buyNow()">
+                    MUA NGAY
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Include footer fragment -->
+<div th:replace="~{Layout/footer :: footer}"></div>
+
+<!-- Success Toast Notification -->
+<div id="successToast" class="success-toast">
+    <i class="fas fa-check-circle" style="font-size: 20px;"></i>
+    <span id="successToastMessage">Đã thêm vào giỏ hàng</span>
+</div>
+
+<!-- Custom Notification Modal -->
+<div class="notification-overlay" id="notificationOverlay"></div>
+<div class="custom-notification" id="customNotification">
+    <div class="custom-notification-content">
+        <i class="fas fa-exclamation-circle"></i>
+        <p id="notificationMessage">Vui lòng chọn màu sắc và kích thước</p>
+    </div>
+    <button class="custom-notification-close" onclick="closeNotification()">Đóng</button>
+</div>
+
+<!-- Hidden elements chứa variants data -->
+<div id="variantsData" style="display: none;">
+    <div th:each="variant : ${allVariants}"
+         th:data-variant-id="${variant.id}"
+         th:data-color-id="${variant.color.id}"
+         th:data-color-name="${variant.color.name}"
+         th:data-color-code="${variant.color.colorCode != null ? variant.color.colorCode : ''}"
+         th:data-size-id="${variant.size.id}"
+         th:data-size-name="${variant.size.name}"
+         th:data-price="${variant.price}"
+         th:data-quantity="${variant.quantity}"
+         th:data-discounted-price="${variant.discountedPrice != null ? variant.discountedPrice : variant.price}"
+         th:data-image-url="${variant.mainImage != null and variant.mainImage.url != null ? variant.mainImage.url : ''}">
+    </div>
+</div>
+
+<script th:inline="javascript">
+    // Global variables - ĐỊNH NGHĨA TRƯỚC để các hàm có thể sử dụng
+    let allVariants = [];
+    let variantsByColor = {};
+    let variantMap = {};
+    let selectedColorId = /*[[${productDetail.color.id}]]*/ null;
+    let selectedSizeId = /*[[${productDetail.size.id}]]*/ null;
+    let selectedVariantId = /*[[${productDetail.id}]]*/ null;
+
+    // Định nghĩa các hàm TRƯỚC khi sử dụng
+
+    // Show custom notification modal
+    function showNotification(message) {
+        const notification = document.getElementById('customNotification');
+        const overlay = document.getElementById('notificationOverlay');
+        const messageElement = document.getElementById('notificationMessage');
+
+        if (messageElement) {
+            messageElement.textContent = message;
+        }
+
+        if (notification && overlay) {
+            overlay.classList.add('show');
+            notification.classList.add('show');
+        }
+    }
+
+    // Close custom notification modal
+    function closeNotification() {
+        const notification = document.getElementById('customNotification');
+        const overlay = document.getElementById('notificationOverlay');
+
+        if (notification && overlay) {
+            overlay.classList.remove('show');
+            notification.classList.remove('show');
+        }
+    }
+
+    // Close modal when clicking on overlay
+    document.addEventListener('DOMContentLoaded', function() {
+        const overlay = document.getElementById('notificationOverlay');
+        if (overlay) {
+            overlay.addEventListener('click', closeNotification);
+        }
+    });
+
+    function selectColor(element) {
+        if (!element) {
+            console.error('selectColor: element is null');
+            return;
+        }
+
+        console.log('selectColor called with:', element.dataset.colorId);
+
+        // Remove selected từ tất cả color options
+        document.querySelectorAll('.color-option').forEach(opt => {
+            opt.classList.remove('selected');
+        });
+        element.classList.add('selected');
+
+        selectedColorId = element.dataset.colorId;
+
+        // Update hình ảnh - chỉ đổi ảnh chính, không thay đổi gallery
+        const imageUrl = element.dataset.imageUrl;
+        const variantId = element.dataset.variantId;
+
+        // Nếu có variantId, lấy ảnh chính từ variant (để đảm bảo hiển thị đúng ảnh chính của variant)
+        if (variantId) {
+            updateMainImageForVariant(variantId);
+        } else if (imageUrl) {
+            // Fallback: dùng ảnh từ data attribute
+            const mainImage = document.getElementById('mainImage');
+            if (mainImage) {
+                const newUrl = imageUrl + (imageUrl.includes('?') ? '&' : '?') + '_t=' + Date.now();
+                mainImage.src = newUrl;
+                console.log('Updated main image to:', newUrl);
+
+                // Update selected thumbnail trong gallery (tìm thumbnail có URL khớp)
+                updateSelectedThumbnail(imageUrl);
+            }
+        }
+
+        // Chỉ hiển thị giá khi đã chọn cả màu VÀ size
+        // (Giá sẽ được update khi chọn size)
+        updatePriceVisibility();
+
+        // Hiển thị promotion khi chọn variant
+        updatePromotionDisplay();
+
+        // Update size options
+        updateSizeOptions(selectedColorId);
+
+        // Auto-select size đầu tiên nếu có
+        setTimeout(() => {
+            const sizeOptions = document.querySelectorAll('#sizeOptions .size-option:not(.disabled)');
+            console.log('Available size options (not disabled):', sizeOptions.length);
+            if (sizeOptions.length > 0) {
+                selectSize(sizeOptions[0]);
+            } else {
+                console.warn('No available size options for color:', selectedColorId);
+            }
+        }, 100);
+    }
+
+    function displayAllSizes() {
+        const sizeContainer = document.getElementById('sizeOptions');
+        if (!sizeContainer) return;
+
+        sizeContainer.innerHTML = '';
+
+        // Lấy tất cả sizes có sẵn từ allVariants
+        const allSizes = {};
+        allVariants.forEach(v => {
+            if (!allSizes[v.size.id]) {
+                allSizes[v.size.id] = v.size;
+            }
+        });
+
+        // Sắp xếp sizes theo thứ tự (S, M, L, XL, ...)
+        const sortedSizes = Object.values(allSizes).sort((a, b) => {
+            const sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+            const aIndex = sizeOrder.indexOf(a.name.toUpperCase());
+            const bIndex = sizeOrder.indexOf(b.name.toUpperCase());
+            if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex;
+            if (aIndex !== -1) return -1;
+            if (bIndex !== -1) return 1;
+            return a.name.localeCompare(b.name);
+        });
+
+        // Hiển thị tất cả sizes (chưa có gạch ngang vì chưa chọn màu)
+        sortedSizes.forEach(size => {
+            const sizeOption = document.createElement('div');
+            sizeOption.className = 'size-option';
+            sizeOption.textContent = size.name;
+            sizeOption.dataset.sizeId = size.id;
+            sizeContainer.appendChild(sizeOption);
+        });
+
+        console.log('Displayed all sizes:', sortedSizes.length);
+    }
+
+    function updateSizeOptions(colorId) {
+        const sizeContainer = document.getElementById('sizeOptions');
+        if (!sizeContainer) return;
+
+        // Chuyển colorId sang number để đảm bảo type matching
+        const colorIdNum = parseInt(colorId);
+
+        // Tìm variant đầu tiên để lấy colorCode/name
+        const firstVariantWithColor = allVariants.find(v => parseInt(v.color.id) === colorIdNum);
+        if (!firstVariantWithColor) {
+            return;
+        }
+
+        // Tạo colorKey từ colorCode hoặc name
+        const colorKey = firstVariantWithColor.color.colorCode ||
+            firstVariantWithColor.color.name ||
+            String(firstVariantWithColor.color.id);
+
+        // Tìm TẤT CẢ variants có cùng colorKey (không chỉ cùng color ID)
+        let variants = allVariants.filter(v => {
+            const vColorKey = v.color.colorCode || v.color.name || String(v.color.id);
+            return vColorKey.toLowerCase() === colorKey.toLowerCase();
+        });
+
+        if (!variants || variants.length === 0) {
+            // Fallback: tìm theo color ID
+            variants = variantsByColor[colorIdNum] || variantsByColor[colorId] || [];
+        }
+
+        console.log('updateSizeOptions - colorId:', colorId, 'colorKey:', colorKey, 'variants count:', variants.length);
+
+        // Tạo map: sizeId -> variant cho màu này (quantity > 0)
+        const sizeVariantMap = {};
+        variants.forEach(v => {
+            const sizeId = parseInt(v.size.id);
+            if (!sizeVariantMap[sizeId] && v.quantity > 0) {
+                sizeVariantMap[sizeId] = v;
+            }
+        });
+
+        console.log('Size variant map for color', colorId, ':', Object.keys(sizeVariantMap).map(k => ({
+            sizeId: k,
+            sizeName: sizeVariantMap[k].size.name
+        })));
+
+        // Update tất cả size options: disable những size không có variant hoặc hết hàng
+        const sizeOptions = sizeContainer.querySelectorAll('.size-option');
+        sizeOptions.forEach(sizeOption => {
+            const sizeIdNum = parseInt(sizeOption.dataset.sizeId);
+
+            // Kiểm tra xem có variant cho color và size này không
+            let variant = sizeVariantMap[sizeIdNum];
+
+            // Nếu không tìm thấy trong sizeVariantMap, thử tìm trong variantMap
+            if (!variant) {
+                const key1 = colorIdNum + '_' + sizeIdNum;
+                variant = variantMap[key1];
+
+                if (!variant) {
+                    const key2 = colorId + '_' + sizeIdNum;
+                    variant = variantMap[key2];
+                }
+
+                if (!variant) {
+                    variant = variants.find(v => parseInt(v.size.id) === sizeIdNum && v.quantity > 0);
+                }
+            }
+
+            console.log('Size', sizeOption.textContent, 'variant:', variant ? 'Found' : 'Not found');
+
+            if (variant && variant.quantity > 0) {
+                // Có variant và còn hàng - enable
+                sizeOption.classList.remove('disabled');
+                sizeOption.style.textDecoration = '';
+                sizeOption.style.opacity = '1';
+                sizeOption.dataset.variantId = variant.id;
+                sizeOption.dataset.quantity = variant.quantity;
+                sizeOption.dataset.price = variant.price;
+                sizeOption.dataset.discountedPrice = variant.discountedPrice || variant.price;
+                sizeOption.onclick = function() { selectSize(this); };
+            } else {
+                // Không có variant hoặc hết hàng - disable với gạch ngang
+                sizeOption.classList.add('disabled');
+                sizeOption.style.textDecoration = 'line-through';
+                sizeOption.style.opacity = '0.5';
+                sizeOption.onclick = null;
+            }
+        });
+
+        console.log('Updated size options for color:', colorId);
+    }
+
+    function selectSize(element) {
+        if (!element || element.classList.contains('disabled')) return;
+
+        // Remove selected từ tất cả size options
+        document.querySelectorAll('.size-option').forEach(opt => {
+            opt.classList.remove('selected');
+        });
+        element.classList.add('selected');
+
+        selectedSizeId = element.dataset.sizeId;
+        selectedVariantId = parseInt(element.dataset.variantId);
+
+        // Update giá (sử dụng hàm updatePriceDisplay)
+        updatePriceDisplay();
+
+        // Update số lượng tối đa
+        const quantity = parseInt(element.dataset.quantity);
+        const quantityInput = document.getElementById('quantity');
+        const stockInfo = document.getElementById('stockInfo');
+        if (quantityInput) {
+            quantityInput.max = quantity;
+            quantityInput.value = Math.min(1, quantity);
+        }
+        if (stockInfo) {
+            stockInfo.textContent = 'Còn ' + quantity + ' sản phẩm';
+        }
+
+        // Update ảnh chính từ variant mới (nếu có) - chỉ đổi ảnh chính, không thay đổi gallery
+        const key = selectedColorId + '_' + selectedSizeId;
+        const variant = variantMap[key];
+        if (variant && selectedVariantId) {
+            // Lấy ảnh chính của variant này từ API
+            updateMainImageForVariant(selectedVariantId);
+        } else if (variant && variant.mainImage && variant.mainImage.url) {
+            // Fallback: dùng ảnh từ variantMap
+            const mainImage = document.getElementById('mainImage');
+            if (mainImage) {
+                const newUrl = variant.mainImage.url + (variant.mainImage.url.includes('?') ? '&' : '?') + '_t=' + Date.now();
+                mainImage.src = newUrl;
+                console.log('Updated main image from variant:', newUrl);
+
+                // Update selected thumbnail trong gallery (tìm thumbnail có URL khớp)
+                updateSelectedThumbnail(variant.mainImage.url);
+            }
+        }
+
+        // Hiển thị giá khi đã chọn cả màu VÀ size
+        updatePriceVisibility();
+        updatePriceDisplay();
+
+        // Hiển thị promotion info nếu có
+        updatePromotionDisplay();
+    }
+
+    // Function to extract Y from description (Tặng Y)
+    function extractYFromDescription(description) {
+        if (!description) return null;
+        const match = description.match(/Tặng\s*(\d+)/i);
+        return match ? match[1] : null;
+    }
+
+    // Function to update promotion display
+    function updatePromotionDisplay() {
+        const promotionBadge = document.getElementById('promotionBadge');
+        const promotionContent = document.getElementById('promotionContent');
+        if (!promotionBadge || !promotionContent) {
+            return;
+        }
+
+        // Chỉ hiển thị khi đã chọn variant
+        if (!selectedColorId || !selectedSizeId || !selectedVariantId) {
+            promotionBadge.style.display = 'none';
+            return;
+        }
+
+        // CHỈ lấy promotion info từ map dựa trên selectedVariantId
+        // KHÔNG fallback về window.promotionInfo vì mỗi variant có promotion riêng
+        const promo = window.promotionInfoMap && window.promotionInfoMap[selectedVariantId];
+
+        if (!promo) {
+            promotionBadge.style.display = 'none';
+            console.log('No promotion found for variant ID:', selectedVariantId);
+            return;
+        }
+
+        console.log('Found promotion for variant ID:', selectedVariantId, promo);
+
+        // Hiển thị promotion theo loại
+        if (promo.type === 'buy_x_get_y') {
+            const y = extractYFromDescription(promo.description || '');
+            const x = promo.value || 0;
+            promotionContent.innerHTML = `<strong>Mua ${x}</strong> được <strong>Tặng ${y || 'Y'}</strong>`;
+            promotionBadge.style.display = 'block';
+            console.log('Displaying buy_x_get_y promotion: Mua', x, 'Tặng', y);
+        } else if (promo.type === 'percentage') {
+            promotionContent.innerHTML = `<strong>Giảm ${promo.value}%</strong>`;
+            promotionBadge.style.display = 'block';
+            console.log('Displaying percentage promotion:', promo.value + '%');
+        } else if (promo.type === 'fixed_amount') {
+            const discountAmount = Math.round(promo.value).toLocaleString('vi-VN');
+            promotionContent.innerHTML = `<strong>Giảm ${discountAmount}₫</strong>`;
+            promotionBadge.style.display = 'block';
+            console.log('Displaying fixed_amount promotion:', discountAmount + '₫');
+        } else {
+            promotionBadge.style.display = 'none';
+        }
+
+        // Cập nhật lại giá để hiển thị promotion type
+        updatePriceDisplay();
+    }
+
+    function formatPrice(price) {
+        return Math.round(price).toLocaleString('vi-VN');
+    }
+
+    // Function to update price visibility (chỉ hiển thị khi NGƯỜI DÙNG đã chọn cả màu VÀ size)
+    function updatePriceVisibility() {
+        const priceContainer = document.getElementById('priceContainer');
+        if (!priceContainer) return;
+
+        // Chỉ hiển thị giá khi NGƯỜI DÙNG đã chọn cả màu VÀ size
+        // selectedColorId và selectedSizeId phải được set từ user click, không phải từ auto-select
+        if (selectedColorId !== null && selectedSizeId !== null && selectedVariantId) {
+            priceContainer.style.display = 'block';
+        } else {
+            priceContainer.style.display = 'none';
+        }
+    }
+
+    // Function to update price display
+    function updatePriceDisplay() {
+        if (!selectedColorId || !selectedSizeId) {
+            return; // Không cập nhật giá nếu chưa chọn đủ variant
+        }
+
+        const key = selectedColorId + '_' + selectedSizeId;
+        const variant = variantMap[key];
+        if (!variant) return;
+
+        const priceDisplay = document.getElementById('priceDisplay');
+        const promotionTypeDisplay = document.getElementById('promotionTypeDisplay');
+        if (!priceDisplay) return;
+
+        const price = variant.price || 0;
+        const discountedPrice = variant.discountedPrice || price;
+        const hasDiscount = discountedPrice < price;
+
+        // Hiển thị giá
+        if (hasDiscount) {
+            priceDisplay.innerHTML =
+                '<span class="original-price">' + formatPrice(price) + '₫</span>' +
+                '<span class="discounted-price">' + formatPrice(discountedPrice) + '₫</span>';
+        } else {
+            priceDisplay.innerHTML = '<span class="normal-price">' + formatPrice(price) + '₫</span>';
+        }
+
+    }
+
+    function increaseQuantity() {
+        const quantityInput = document.getElementById('quantity');
+        if (!quantityInput) return;
+        const max = parseInt(quantityInput.max);
+        const current = parseInt(quantityInput.value);
+        if (current < max) {
+            quantityInput.value = current + 1;
+        }
+    }
+
+    function decreaseQuantity() {
+        const quantityInput = document.getElementById('quantity');
+        if (!quantityInput) return;
+        const current = parseInt(quantityInput.value);
+        if (current > 1) {
+            quantityInput.value = current - 1;
+        }
+    }
+
+    // Setup validation cho quantity input để giới hạn không quá max
+    function setupQuantityValidation() {
+        const quantityInput = document.getElementById('quantity');
+        if (!quantityInput) return;
+
+        // Validate khi người dùng nhập số
+        quantityInput.addEventListener('input', function() {
+            const max = parseInt(this.max);
+            const current = parseInt(this.value);
+            if (current > max) {
+                this.value = max;
+            } else if (current < 1) {
+                this.value = 1;
+            }
+        });
+
+        // Validate khi blur (rời khỏi ô input)
+        quantityInput.addEventListener('blur', function() {
+            const max = parseInt(this.max);
+            const current = parseInt(this.value);
+            if (!current || current < 1) {
+                this.value = 1;
+            } else if (current > max) {
+                this.value = max;
+            }
+        });
+    }
+
+    function addToCart(buyNow = false) {
+        if (!selectedVariantId) {
+            showNotification('Vui lòng chọn màu sắc và kích thước');
+            return;
+        }
+
+        // Nếu là buyNow, vẫn dùng form submit để redirect
+        if (buyNow) {
+            const qty = document.getElementById('quantity').value;
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/cart/add';
+
+            const pdInput = document.createElement('input');
+            pdInput.type = 'hidden';
+            pdInput.name = 'pd';
+            pdInput.value = selectedVariantId;
+
+            const qtyInput = document.createElement('input');
+            qtyInput.type = 'hidden';
+            qtyInput.name = 'qty';
+            qtyInput.value = qty;
+
+            const buyNowInput = document.createElement('input');
+            buyNowInput.type = 'hidden';
+            buyNowInput.name = 'buyNow';
+            buyNowInput.value = 'true';
+
+            const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+            if (csrfToken) {
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = '_csrf';
+                csrfInput.value = csrfToken;
+                form.appendChild(csrfInput);
+            }
+
+            form.appendChild(pdInput);
+            form.appendChild(qtyInput);
+            form.appendChild(buyNowInput);
+            document.body.appendChild(form);
+            form.submit();
+            return;
+        }
+
+        // Thêm vào giỏ hàng bằng AJAX
+        const qty = document.getElementById('quantity').value;
+        const addToCartBtn = document.querySelector('.btn-secondary');
+
+        // Disable button trong lúc xử lý
+        if (addToCartBtn) {
+            addToCartBtn.disabled = true;
+            addToCartBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang thêm...';
+        }
+
+        // Lấy ảnh sản phẩm để tạo animation
+        const mainImage = document.querySelector('.main-image');
+        const productImageUrl = mainImage ? mainImage.src : '';
+
+        // Lấy vị trí nút và icon giỏ hàng
+        const cartIcon = document.querySelector('header .icon-btn');
+        const cartIconRect = cartIcon ? cartIcon.getBoundingClientRect() : null;
+        const buttonRect = addToCartBtn ? addToCartBtn.getBoundingClientRect() : null;
+
+        // Tạo animation fly to cart
+        if (productImageUrl && buttonRect && cartIconRect) {
+            createFlyToCartAnimation(productImageUrl, buttonRect, cartIconRect);
+        }
+
+        // Gọi AJAX
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+        const formData = new FormData();
+        formData.append('pd', selectedVariantId);
+        formData.append('qty', qty);
+        if (csrfToken) {
+            formData.append('_csrf', csrfToken);
+        }
+
+        fetch('/cart/add-ajax', {
+            method: 'POST',
+            body: formData
+        })
+            .then(response => {
+                // Kiểm tra nếu response là redirect (302) hoặc unauthorized (401/403)
+                if (response.status === 302 || response.status === 401 || response.status === 403) {
+                    // Redirect đến trang đăng nhập
+                    window.location.href = '/auth/login';
+                    return null;
+                }
+                
+                // Kiểm tra content-type để đảm bảo là JSON
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    // Nếu không phải JSON, có thể là HTML (trang login)
+                    window.location.href = '/auth/login';
+                    return null;
+                }
+                
+                return response.json();
+            })
+            .then(data => {
+                // Nếu data là null (đã redirect), không xử lý tiếp
+                if (data === null) return;
+                
+                // Enable button lại
+                if (addToCartBtn) {
+                    addToCartBtn.disabled = false;
+                    addToCartBtn.innerHTML = 'THÊM VÀO GIỎ';
+                }
+
+                if (data.success) {
+                    // Hiển thị thông báo thành công
+                    showSuccessToast(data.message || 'Đã thêm vào giỏ hàng');
+
+                    // Cập nhật số lượng trong badge giỏ hàng
+                    if (data.cartItemCount !== undefined) {
+                        const cartBadge = document.querySelector('header .icon-btn .badge');
+                        if (cartBadge) {
+                            cartBadge.textContent = data.cartItemCount;
+                            // Animation bounce cho badge
+                            cartBadge.classList.add('cart-icon-bounce');
+                            setTimeout(() => {
+                                cartBadge.classList.remove('cart-icon-bounce');
+                            }, 500);
+                        }
+                    }
+
+                    // Animation bounce cho icon giỏ hàng
+                    if (cartIcon) {
+                        cartIcon.classList.add('cart-icon-bounce');
+                        setTimeout(() => {
+                            cartIcon.classList.remove('cart-icon-bounce');
+                        }, 500);
+                    }
+                } else {
+                    if (data.redirect) {
+                        window.location.href = data.redirect;
+                    } else {
+                        showNotification(data.message || 'Có lỗi xảy ra');
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                if (addToCartBtn) {
+                    addToCartBtn.disabled = false;
+                    addToCartBtn.innerHTML = 'THÊM VÀO GIỎ';
+                }
+                // Nếu có lỗi parse JSON, có thể là do Spring Security redirect
+                // Redirect đến trang đăng nhập
+                window.location.href = '/auth/login';
+            });
+    }
+
+    function createFlyToCartAnimation(imageUrl, startRect, endRect) {
+        // Tạo element ảnh bay
+        const flyImage = document.createElement('div');
+        flyImage.className = 'product-fly-to-cart';
+        flyImage.innerHTML = `<img src="${imageUrl}" alt="Product">`;
+
+        // Vị trí ban đầu (từ nút)
+        const startX = startRect.left + startRect.width / 2;
+        const startY = startRect.top + startRect.height / 2;
+
+        // Vị trí đích (icon giỏ hàng)
+        const endX = endRect.left + endRect.width / 2;
+        const endY = endRect.top + endRect.height / 2;
+
+        // Đặt vị trí ban đầu
+        flyImage.style.left = startX + 'px';
+        flyImage.style.top = startY + 'px';
+        flyImage.style.transform = 'translate(-50%, -50%) scale(1)';
+
+        document.body.appendChild(flyImage);
+
+        // Trigger animation
+        setTimeout(() => {
+            flyImage.style.left = endX + 'px';
+            flyImage.style.top = endY + 'px';
+            flyImage.style.transform = 'translate(-50%, -50%) scale(0.3)';
+            flyImage.style.opacity = '0.8';
+        }, 50);
+
+        // Xóa element sau khi animation hoàn thành
+        setTimeout(() => {
+            flyImage.remove();
+        }, 650);
+    }
+
+    function showSuccessToast(message) {
+        const toast = document.getElementById('successToast');
+        const toastMessage = document.getElementById('successToastMessage');
+        if (toast && toastMessage) {
+            toastMessage.textContent = message;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+    }
+
+    function buyNow() {
+        if (!selectedVariantId) {
+            showNotification('Vui lòng chọn màu sắc và kích thước');
+            return;
+        }
+
+        // Thêm vào giỏ rồi redirect đến trang thanh toán
+        addToCart(true);
+    }
+
+    // Build allVariants từ hidden elements - phải chờ DOM sẵn sàng
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('=== DOMContentLoaded: Building variants from hidden elements ===');
+
+        // Build allVariants từ hidden elements
+        const variantsDataDiv = document.getElementById('variantsData');
+        if (!variantsDataDiv) {
+            console.error('variantsData div not found!');
+            return;
+        }
+
+        const variantElements = variantsDataDiv.querySelectorAll('div[data-variant-id]');
+        console.log('Found variant elements:', variantElements.length);
+
+        if (variantElements.length === 0) {
+            console.error('No variant elements found! Check if allVariants is passed from controller.');
+            const sizeContainer = document.getElementById('sizeOptions');
+            if (sizeContainer) {
+                sizeContainer.innerHTML = '<div class="text-muted">Chưa có kích thước</div>';
+            }
+            return;
+        }
+
+        variantElements.forEach((el, index) => {
+            try {
+                const variant = {
+                    id: parseInt(el.dataset.variantId) || 0,
+                    color: {
+                        id: parseInt(el.dataset.colorId) || 0,
+                        name: el.dataset.colorName || '',
+                        colorCode: el.dataset.colorCode || ''
+                    },
+                    size: {
+                        id: parseInt(el.dataset.sizeId) || 0,
+                        name: el.dataset.sizeName || ''
+                    },
+                    price: parseFloat(el.dataset.price) || 0,
+                    discountedPrice: parseFloat(el.dataset.discountedPrice) || parseFloat(el.dataset.price) || 0,
+                    quantity: parseInt(el.dataset.quantity) || 0,
+                    mainImage: {
+                        url: el.dataset.imageUrl || ''
+                    }
+                };
+                allVariants.push(variant);
+                console.log(`Added variant ${index + 1}:`, variant);
+            } catch (e) {
+                console.error('Error parsing variant element:', e, el);
+            }
+        });
+
+        console.log('Total variants loaded:', allVariants.length);
+
+        if (allVariants.length === 0) {
+            console.error('allVariants is empty! Cannot proceed.');
+            const sizeContainer = document.getElementById('sizeOptions');
+            if (sizeContainer) {
+                sizeContainer.innerHTML = '<div class="text-muted">Chưa có kích thước</div>';
+            }
+            return;
+        }
+
+        // Build map: colorId -> [variants] (nhưng gộp các color IDs có cùng colorCode/name)
+        // Map để lưu colorKey (colorCode hoặc name) -> List<color IDs>
+        const colorKeyToColorIds = /*[[${colorKeyToColorIds}]]*/ {};
+
+        // Build map theo colorCode/name để gộp các color IDs giống nhau
+        const variantsByColorKey = {};
+        allVariants.forEach(v => {
+            // Tạo colorKey từ colorCode hoặc name
+            const colorKey = v.color.colorCode || v.color.name || String(v.color.id);
+
+            if (!variantsByColorKey[colorKey]) {
+                variantsByColorKey[colorKey] = [];
+            }
+            variantsByColorKey[colorKey].push(v);
+        });
+
+        // Build variantsByColor: mỗi color ID đều trỏ đến variants của cùng màu (cùng colorKey)
+        allVariants.forEach(v => {
+            const colorKey = v.color.colorCode || v.color.name || String(v.color.id);
+            const variantsForThisColor = variantsByColorKey[colorKey] || [];
+
+            // Tạo entry cho color ID này, nhưng trỏ đến tất cả variants của màu này (không chỉ riêng color ID này)
+            if (!variantsByColor[v.color.id]) {
+                variantsByColor[v.color.id] = [];
+            }
+            // Chỉ thêm variant nếu chưa có trong list (tránh duplicate)
+            if (!variantsByColor[v.color.id].some(v2 => v2.id === v.id)) {
+                variantsByColor[v.color.id].push(v);
+            }
+        });
+
+        // QUAN TRỌNG: Gộp thêm variants từ cùng colorKey vào mỗi color ID
+        allVariants.forEach(v => {
+            const colorKey = v.color.colorCode || v.color.name || String(v.color.id);
+            const allVariantsForColorKey = variantsByColorKey[colorKey] || [];
+
+            // Thêm tất cả variants của cùng colorKey vào color ID này
+            allVariantsForColorKey.forEach(v2 => {
+                if (!variantsByColor[v.color.id].some(v3 => v3.id === v2.id)) {
+                    variantsByColor[v.color.id].push(v2);
+                }
+            });
+        });
+
+        // Build map: colorId + sizeId -> variant
+        allVariants.forEach(v => {
+            const key = v.color.id + '_' + v.size.id;
+            variantMap[key] = v;
+        });
+
+        // Cũng build map với colorCode/name để tìm variant khi click vào màu
+        allVariants.forEach(v => {
+            const colorKey = v.color.colorCode || v.color.name || String(v.color.id);
+            const keyByColorKey = colorKey + '_' + v.size.id;
+            if (!variantMap[keyByColorKey]) {
+                variantMap[keyByColorKey] = v;
+            }
+        });
+
+        console.log('variantsByColor:', variantsByColor);
+        console.log('variantMap:', variantMap);
+        console.log('selectedColorId:', selectedColorId);
+        console.log('selectedSizeId:', selectedSizeId);
+        console.log('selectedVariantId:', selectedVariantId);
+
+        // Khi mới vào trang, KHÔNG tự động chọn variant nào
+        // Reset tất cả các biến selection để người dùng phải chủ động chọn
+        selectedColorId = null;
+        selectedSizeId = null;
+        selectedVariantId = null; // Reset để bắt buộc người dùng phải chọn biến thể
+
+        // Hiển thị tất cả sizes (chưa có gạch ngang vì chưa chọn màu)
+        displayAllSizes();
+
+        // Không hiển thị stock info và quantity khi chưa chọn biến thể
+        const stockInfo = document.getElementById('stockInfo');
+        const quantityInput = document.getElementById('quantity');
+        if (stockInfo) {
+            stockInfo.textContent = '';
+        }
+        if (quantityInput) {
+            quantityInput.max = 0;
+            quantityInput.value = 1;
+        }
+
+        // LUÔN ẨN GIÁ khi mới vào trang (người dùng chưa chọn gì)
+        updatePriceVisibility();
+
+        // Setup event listeners cho color options sau khi DOM ready
+        // Loại bỏ trùng lặp màu sắc dựa trên color ID
+        const colorOptions = document.querySelectorAll('.color-option');
+        const seenColorIds = new Set();
+        const uniqueColorOptions = [];
+
+        colorOptions.forEach(colorOption => {
+            const colorId = colorOption.dataset.colorId;
+            if (colorId && !seenColorIds.has(colorId)) {
+                seenColorIds.add(colorId);
+                uniqueColorOptions.push(colorOption);
+            } else if (colorId && seenColorIds.has(colorId)) {
+                // Nếu trùng lặp, ẩn color option này
+                console.warn('Duplicate color found, hiding:', colorId, colorOption);
+                colorOption.style.display = 'none';
+            }
+        });
+
+        console.log('Setting up click listeners for color options:', uniqueColorOptions.length, '(unique), total:', colorOptions.length);
+        uniqueColorOptions.forEach(colorOption => {
+            colorOption.addEventListener('click', function() {
+                console.log('Color option clicked:', this.dataset.colorId);
+                selectColor(this);
+            });
+        });
+
+        // Đảm bảo các buttons hiển thị
+        const addToCartBtn = document.querySelector('.btn-secondary');
+        const buyNowBtn = document.querySelector('.btn-primary');
+        console.log('Add to Cart button found:', addToCartBtn !== null);
+        console.log('Buy Now button found:', buyNowBtn !== null);
+
+        if (!addToCartBtn) {
+            console.error('Add to Cart button not found!');
+        }
+        if (!buyNowBtn) {
+            console.error('Buy Now button not found!');
+        }
+
+        // Setup validation cho quantity input
+        setupQuantityValidation();
+
+        // Load ảnh chính của variant hiện tại trước (nếu có)
+        if (selectedVariantId) {
+            console.log('Loading main image for initial variant:', selectedVariantId);
+            updateMainImageForVariant(selectedVariantId).then(() => {
+                // Sau đó load tất cả ảnh vào gallery
+                loadProductImages();
+            });
+        } else {
+            // Nếu không có variant, load tất cả ảnh
+            loadProductImages();
+        }
+
+        // Đảm bảo giá được ẩn nếu chưa chọn đủ variant (màu VÀ size)
+        updatePriceVisibility();
+
+        // Lấy promotion info map từ Thymeleaf
+        const promotionInfoMap = /*[[${promotionInfoMap}]]*/ {};
+
+        // Lưu promotion info map để sử dụng khi chọn variant
+        // Map này chứa promotion cho từng variant ID cụ thể
+        window.promotionInfoMap = promotionInfoMap;
+
+        console.log('Loaded promotionInfoMap:', promotionInfoMap);
+        console.log('Promotion map keys (variant IDs with promotion):', Object.keys(promotionInfoMap));
+
+        // KHÔNG lưu window.promotionInfo nữa vì mỗi variant có promotion riêng
+        // Chỉ hiển thị promotion khi variant được chọn có trong map
+
+        console.log('=== Initialization complete ===');
+    });
+
+    // Function to load product images gallery
+    async function loadProductImages() {
+        try {
+            const productId = /*[[${productDetail.product.id}]]*/ null;
+            const productDetailId = /*[[${productDetail.id}]]*/ null;
+
+            if (!productId) {
+                console.error('Product ID not found');
+                return;
+            }
+
+            console.log('Loading product images for productId:', productId);
+
+            // Lấy tất cả ảnh của product (shared pool)
+            const response = await fetch(`/api/products/${productId}/images`);
+            if (!response.ok) {
+                console.error('Failed to fetch product images:', response.status);
+                return;
+            }
+
+            const images = await response.json();
+            console.log('Product images loaded:', images);
+
+            const gallery = document.getElementById('imageGallery');
+            if (!gallery) return;
+
+            if (!images || images.length === 0) {
+                gallery.innerHTML = '<div class="text-muted" style="text-align: center; padding: 20px;">Chưa có ảnh</div>';
+                return;
+            }
+
+            // Clear gallery
+            gallery.innerHTML = '';
+
+            // Get main image URL (đã được set từ variant hoặc từ Thymeleaf)
+            const mainImage = document.getElementById('mainImage');
+            const mainImageUrl = mainImage ? mainImage.src : '';
+            let selectedImageUrl = mainImageUrl;
+
+            // Create thumbnails
+            images.forEach((image, index) => {
+                const thumbnail = document.createElement('img');
+                thumbnail.className = 'thumbnail';
+                thumbnail.src = image.url || '';
+                thumbnail.alt = image.name || `Ảnh ${index + 1}`;
+                thumbnail.title = image.name || `Ảnh ${index + 1}`;
+
+                // Check if this is the main image (compare URLs) - bỏ qua query params và cache busting
+                if (mainImageUrl && image.url) {
+                    const thumbPath = image.url.split('?')[0].split('/').pop();
+                    const mainPath = mainImageUrl.split('?')[0].split('/').pop();
+                    if (thumbPath === mainPath || mainImageUrl.includes(thumbPath) || image.url.includes(mainPath)) {
+                        thumbnail.classList.add('selected');
+                        selectedImageUrl = image.url;
+                        console.log('Selected thumbnail matches main image:', image.url);
+                    }
+                }
+
+                // Click handler to change main image
+                thumbnail.addEventListener('click', function() {
+                    // Remove selected from all thumbnails
+                    document.querySelectorAll('.thumbnail').forEach(t => {
+                        t.classList.remove('selected');
+                    });
+                    // Add selected to clicked thumbnail
+                    this.classList.add('selected');
+
+                    // Update main image
+                    const mainImage = document.getElementById('mainImage');
+                    if (mainImage) {
+                        const newUrl = image.url + (image.url.includes('?') ? '&' : '?') + '_t=' + Date.now();
+                        mainImage.src = newUrl;
+                        console.log('Changed main image to:', newUrl);
+                    }
+                });
+
+                // Error handling for thumbnails
+                thumbnail.onerror = function() {
+                    console.error('Failed to load thumbnail:', image.url);
+                    this.src = '/images/placeholder.jpg';
+                };
+
+                gallery.appendChild(thumbnail);
+            });
+
+            // Sau khi tất cả thumbnails đã được tạo, kiểm tra lại main image để highlight đúng thumbnail
+            const mainImg = document.getElementById('mainImage');
+            if (mainImg) {
+                const currentMainUrl = mainImg.src;
+                // Cập nhật selected thumbnail dựa trên main image hiện tại
+                updateSelectedThumbnail(currentMainUrl);
+            }
+
+            // Nếu không có thumbnail nào được selected, chọn thumbnail đầu tiên và update main image
+            const selectedThumbnails = gallery.querySelectorAll('.thumbnail.selected');
+            if (selectedThumbnails.length === 0 && images.length > 0) {
+                const firstThumbnail = gallery.querySelector('.thumbnail');
+                if (firstThumbnail) {
+                    firstThumbnail.classList.add('selected');
+                    console.log('Auto-selected first thumbnail');
+
+                    // Update main image để hiển thị ảnh đầu tiên
+                    if (mainImg && images.length > 0) {
+                        const firstImageUrl = images[0].url;
+                        const newUrl = firstImageUrl + (firstImageUrl.includes('?') ? '&' : '?') + '_t=' + Date.now();
+                        mainImg.src = newUrl;
+                        console.log('Updated main image to first image:', newUrl);
+                    }
+                }
+            }
+
+        } catch (error) {
+            console.error('Error loading product images:', error);
+            const gallery = document.getElementById('imageGallery');
+            if (gallery) {
+                gallery.innerHTML = '<div class="text-muted" style="text-align: center; padding: 20px;">Lỗi khi tải ảnh</div>';
+            }
+        }
+    }
+
+    // Function to update selected thumbnail trong gallery
+    function updateSelectedThumbnail(imageUrl) {
+        if (!imageUrl) return;
+
+        const thumbnails = document.querySelectorAll('.thumbnail');
+        thumbnails.forEach(t => {
+            t.classList.remove('selected');
+            const thumbUrl = t.src.split('?')[0];
+            const newImageUrl = imageUrl.split('?')[0];
+
+            // So sánh URL (bỏ qua query params và cache busting)
+            const thumbPath = thumbUrl.split('/').pop();
+            const newImagePath = newImageUrl.split('/').pop();
+
+            if (thumbPath === newImagePath || thumbUrl.includes(newImagePath) || newImageUrl.includes(thumbPath)) {
+                t.classList.add('selected');
+                console.log('Updated selected thumbnail:', thumbUrl);
+            }
+        });
+    }
+
+    // Function to get main image for a variant (chỉ để update ảnh chính, không thay đổi gallery)
+    async function updateMainImageForVariant(variantId) {
+        try {
+            console.log('Getting main image for variant:', variantId);
+
+            const response = await fetch(`/api/product-detail/${variantId}/images`);
+            if (!response.ok) {
+                console.error('Failed to fetch variant images:', response.status);
+                return;
+            }
+
+            const images = await response.json();
+            console.log('Variant images loaded:', images);
+
+            if (!images || images.length === 0) {
+                return;
+            }
+
+            // Tìm ảnh chính (main image)
+            const mainImage = images.find(img => img.isMain == 1 || img.isMain === '1' || img.isMain === true);
+            const mainImageUrl = mainImage ? mainImage.url : (images.length > 0 ? images[0].url : '');
+
+            // Update main image nếu tìm thấy
+            if (mainImageUrl) {
+                const mainImg = document.getElementById('mainImage');
+                if (mainImg) {
+                    const newUrl = mainImageUrl + (mainImageUrl.includes('?') ? '&' : '?') + '_t=' + Date.now();
+                    mainImg.src = newUrl;
+                    console.log('Updated main image from variant:', newUrl);
+
+                    // Update selected thumbnail (sẽ được gọi sau khi gallery load xong)
+                    // Nhưng nếu gallery đã load rồi, update ngay
+                    setTimeout(() => {
+                        updateSelectedThumbnail(mainImageUrl);
+                    }, 100);
+                }
+            }
+
+            return Promise.resolve();
+
+        } catch (error) {
+            console.error('Error getting main image for variant:', error);
+            return Promise.resolve();
+        }
+    }
+</script>
+</body>
+</html>

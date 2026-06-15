@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:content="${_csrf.token}">
+    <title>Meta Shopping</title>
+
+    <!-- CSS Bootstrap + Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- (giữ) CSS của bạn -->
+    <link th:href="@{/css/layout.css}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+
+<!-- BODY -->
+<main class="checkout container-xxl py-4">
+    <style>
+        /* Nút quay về */
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.98) 100%);
+            backdrop-filter: blur(10px);
+            color: #667eea;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border: 2px solid rgba(102, 126, 234, 0.2);
+        }
+        .btn-back:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateX(-5px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            border-color: #667eea;
+        }
+        .btn-back i {
+            transition: transform 0.3s ease;
+        }
+        .btn-back:hover i {
+            transform: translateX(-3px);
+        }
+        
+        /* giữ toàn bộ style gốc */
+        .checkout h2 { font-weight: 800; letter-spacing: 2px }
+        .checkout .card { border:1px solid #eee; border-radius:16px }
+        .checkout .card-title { font-weight:700 }
+        .checkout .sticky-summary { position:sticky; top:88px }
+        .checkout .price-row { display:flex; justify-content:space-between; padding:.35rem 0 }
+        .checkout .price-row .label { color:#6b7280 }
+        .checkout .total-row { border-top:1px solid #eaeaea; margin-top:.5rem; padding-top:.75rem }
+        .payment-option{border:1px solid #e5e7eb;border-radius:12px;padding:.9rem 1rem;display:flex;gap:.9rem;align-items:center;cursor:pointer}
+        .payment-option:hover{background:#fafafa;border-color:#111}
+        .payment-option input{transform:translateY(1px)}
+        .form-icon .input-group-text{background:#fff}
+        .pay-symbol{width:48px;min-width:48px;height:32px;display:flex;align-items:center;justify-content:center}
+        .pay-logo{max-width:100%;max-height:28px;object-fit:contain}
+        .pay-icon{font-size:1.3rem;color:#111}
+        .method-tags .badge{font-weight:500}
+        
+        /* Style cho invalid fields */
+        .is-invalid {
+            border-color: #dc3545 !important;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath d='m5.8 3.6 .4.4.4-.4m0 4.8h-.8'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right calc(0.375em + 0.1875rem) center;
+            background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+        }
+        .is-invalid:focus {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+        }
+        
+        /* Custom confirmation modal */
+        .custom-confirmation-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            padding: 0;
+            z-index: 10000;
+            display: none;
+            min-width: 400px;
+            max-width: 90%;
+            animation: slideIn 0.3s ease-out;
+        }
+        .custom-confirmation-modal.show {
+            display: block;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translate(-50%, -60%); }
+            to { opacity: 1; transform: translate(-50%, -50%); }
+        }
+        .modal-header-custom {
+            padding: 20px 24px;
+            border-bottom: 1px solid #e5e7eb;
+            border-radius: 12px 12px 0 0;
+            background: #f9fafb;
+        }
+        .modal-header-custom h5 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #111827;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .modal-header-custom h5 i {
+            color: #3b82f6;
+            font-size: 24px;
+        }
+        .modal-body-custom {
+            padding: 24px;
+        }
+        .modal-body-custom p {
+            margin: 0;
+            font-size: 15px;
+            color: #374151;
+            line-height: 1.6;
+        }
+        .modal-footer-custom {
+            padding: 16px 24px;
+            border-top: 1px solid #e5e7eb;
+            border-radius: 0 0 12px 12px;
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+        .btn-confirm-ok {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 24px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .btn-confirm-ok:hover {
+            background: #2563eb;
+        }
+        .btn-confirm-cancel {
+            background: #e5e7eb;
+            color: #374151;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 24px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .btn-confirm-cancel:hover {
+            background: #d1d5db;
+        }
+        .confirmation-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            display: none;
+        }
+        .confirmation-overlay.show {
+            display: block;
+        }
+        .custom-alert-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            padding: 20px 30px;
+            z-index: 10000;
+            display: none;
+            min-width: 300px;
+            text-align: center;
+        }
+        .custom-alert-modal.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+        .alert-modal-content {
+            margin-bottom: 20px;
+        }
+        .alert-modal-content i {
+            font-size: 48px;
+            color: #ff6b6b;
+            margin-bottom: 10px;
+        }
+        .alert-modal-content p {
+            font-size: 16px;
+            color: #333;
+            margin: 0;
+        }
+        .alert-modal-close {
+            background: #8B0000;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 10px 30px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+        .alert-modal-close:hover {
+            background: #A00000;
+        }
+        
+        /* Style cho vouchers bị ẩn */
+        .voucher-hidden {
+            display: none !important;
+        }
+        
+        /* Style cho modal voucher với scrollbar */
+        #voucherModal .modal-body {
+            max-height: 60vh;
+            overflow-y: auto;
+            padding-right: 15px;
+        }
+        
+        /* Custom scrollbar cho modal body */
+        #voucherModal .modal-body::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        #voucherModal .modal-body::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        #voucherModal .modal-body::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        
+        #voucherModal .modal-body::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        /* Style cho modal footer */
+        #voucherModal .modal-footer {
+            border-top: 1px solid #dee2e6;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        
+        /* Style cho danh sách địa chỉ */
+        .address-card-item {
+            transition: all 0.2s ease;
+            border: 1px solid #e5e7eb;
+            position: relative; /* Đảm bảo badge không bị lệch */
+        }
+        .address-card-item:hover {
+            border-color: #2563eb;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.1);
+            transform: translateY(-2px);
+        }
+        .address-card-item.border-primary {
+            border-width: 2px;
+            background-color: #eff6ff;
+        }
+        
+        /* Đảm bảo dòng tiêu đề địa chỉ có đủ khoảng cách */
+        .address-card-item .d-flex.flex-wrap {
+            gap: 0.5rem;
+        }
+        
+        /* Thanh cuộn cho danh sách địa chỉ khi có nhiều hơn 3 địa chỉ */
+        #addressList {
+            max-height: 500px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 8px;
+        }
+        
+        /* Custom scrollbar cho danh sách địa chỉ */
+        #addressList::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        #addressList::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        #addressList::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        
+        #addressList::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+
+    <!-- Nút quay về -->
+    <div class="mb-3">
+        <a th:href="@{/cart}" class="btn-back">
+            <i class="fas fa-arrow-left me-2"></i>Quay về giỏ hàng
+        </a>
+    </div>
+
+    <h2 class="mb-3">Thanh Toán Hóa Đơn</h2>
+
+    <div class="row g-4">
+        <!-- LEFT ~60% -->
+        <div class="col-12 col-lg-7">
+            <!-- Thông tin nhận hàng -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Thông tin nhận hàng</h5>
+
+                    <!-- Danh sách địa chỉ có sẵn -->
+                    <div th:if="${!#lists.isEmpty(addresses)}" class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0 fw-semibold">
+                                <i class="bi bi-geo-alt-fill me-2 text-primary"></i>Chọn địa chỉ có sẵn
+                            </h6>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="toggleAddressForm()">
+                                <i class="bi bi-plus-circle me-1"></i>Thêm địa chỉ mới
+                            </button>
+                        </div>
+                        
+                        <div class="row g-2 mb-3" id="addressList">
+                            <div th:each="addr : ${addresses}" class="col-12">
+                                <div class="card border address-card-item" 
+                                     th:classappend="${addr.isDefault ? 'border-primary bg-light' : ''}"
+                                     th:data-address-id="${addr.id}"
+                                     style="cursor: pointer; transition: all 0.2s;">
+                                    <div class="card-body p-3">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div class="flex-grow-1" th:onclick="'selectAddress(' + ${addr.id} + ')'">
+                                                <div class="d-flex align-items-center mb-2 flex-wrap">
+                                                    <div class="d-flex align-items-center">
+                                                        <i class="bi bi-geo-alt-fill me-2 text-primary"></i>
+                                                        <span class="fw-semibold">Địa chỉ <span th:text="${addrStat.index + 1}">1</span></span>
+                                                    </div>
+                                                </div>
+                                                <div class="small text-muted">
+                                                    <div><strong>Đường/Phố:</strong> <span th:text="${addr.street}">--</span></div>
+                                                    <div><strong>Phường/Xã:</strong> <span th:text="${addr.ward}">--</span></div>
+                                                    <div><strong>Quận/Huyện:</strong> <span th:text="${addr.district}">--</span></div>
+                                                    <div><strong>Thành phố:</strong> <span th:text="${addr.city}">--</span></div>
+                                                    <div th:if="${recipientPhone != null and !recipientPhone.isEmpty()}" class="mt-1">
+                                                        <strong>Số điện thoại:</strong> <span th:text="${recipientPhone}">--</span>
+                                                    </div>
+                                                    <div th:if="${addr.note != null and !addr.note.isEmpty()}" class="mt-1">
+                                                        <i class="bi bi-info-circle me-1"></i><strong>Ghi chú:</strong> <span th:text="${addr.note}">--</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="form-check ms-3">
+                                                <input class="form-check-input" 
+                                                       type="radio" 
+                                                       name="selectedAddressId" 
+                                                       th:id="${'addr_' + addr.id}"
+                                                       th:value="${addr.id}"
+                                                       th:checked="${effectiveAddressId != null ? effectiveAddressId == addr.id : addr.isDefault}"
+                                                       th:onchange="'selectAddress(' + ${addr.id} + ')'">
+                                                <label class="form-check-label" th:for="${'addr_' + addr.id}"></label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form nhập địa chỉ mới (ẩn nếu có địa chỉ sẵn và chưa click "Thêm mới") -->
+                    <div id="addressFormContainer" th:classappend="${!#lists.isEmpty(addresses)} ? 'd-none' : ''">
+                        <div class="d-flex justify-content-between align-items-center mb-3" th:if="${!#lists.isEmpty(addresses)}">
+                            <h6 class="mb-0 fw-semibold">
+                                <i class="bi bi-plus-circle me-2 text-primary"></i>Thêm địa chỉ mới
+                            </h6>
+                            <button type="button" class="btn btn-sm btn-link text-muted" onclick="toggleAddressForm()">
+                                <i class="bi bi-x-lg me-1"></i>Hủy
+                            </button>
+                        </div>
+
+                    <!-- Thông báo nếu chưa có địa chỉ -->
+                    <div th:if="${effectiveAddressId == null and #lists.isEmpty(addresses)}" class="alert alert-warning d-flex align-items-center mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2" style="font-size: 1.5rem;"></i>
+                        <div>
+                            <strong>Vui lòng nhập địa chỉ giao hàng!</strong>
+                            <p class="mb-0 mt-1" style="font-size: 0.9rem;">Bạn chưa có địa chỉ giao hàng. Vui lòng điền thông tin địa chỉ bên dưới để hoàn tất đơn hàng.</p>
+                        </div>
+                    </div>
+
+                    <!-- REMOVE th:object không dùng -->
+                    <!-- ====== FORM DUY NHẤT: cập nhật người nhận + địa chỉ ====== -->
+                    <form th:action="@{/payment/save-recipient-address}" method="post"  id="recipientAddressForm" class="mb-4">
+                        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                        <!-- Nếu muốn sửa một địa chỉ đã có, truyền id (nếu không có thì để trống => tạo mới) -->
+                        <input type="hidden" name="addressId"
+                               th:value="${effectiveAddressId}">
+
+                        <div class="row g-3">
+                            <!-- Người nhận -->
+                            <div class="col-md-6">
+                                <label class="form-label">Họ & Tên</label>
+                                <input type="text" name="recipientName" class="form-control"
+                                       th:value="${checkout.recipientName} ?: ${customer.name}" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Số Điện Thoại</label>
+                                <input type="text" name="phone" class="form-control"
+                                       th:value="${checkout.recipientPhone} ?: ${customer.phone}"
+                                     >
+                            </div>
+
+                            <!-- ĐỊA CHỈ -->
+                            <div class="col-md-6">
+                                <label class="form-label">Tỉnh/Thành phố</label>
+                                <select id="province" name="city"  class="form-select" required  th:attr="data-selected=${addrCity}">
+                                    <option value="" disabled selected > Chọn Tỉnh/Thành phố</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Phường/Xã</label>
+                                <select id="ward" name="ward" class="form-select" required disabled th:attr="data-selected=${addrWard}">
+                                    <option value="" disabled selected > Chọn Phường/Xã</option>
+                                </select>
+                            </div>
+
+                            <!-- Quận/Huyện tự điền -->
+                            <input type="hidden" th:value="${addrDistrict}" id="district" name="district">
+
+                            <div class="col-12">
+                                <label class="form-label">Số nhà / Đường</label>
+                                <input name="street" class="form-control" th:value="${addrStreet}" placeholder="Ví dụ: 12A Nguyễn Trãi" required>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label">Ghi chú</label>
+                                <input name="note" class="form-control" th:value="${addrNote}" placeholder="Ghi chú giao hàng (tuỳ chọn)">
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="isDefault" name="isDefault" th:checked="${addrIsDefault}">
+                                    <label class="form-check-label" for="isDefault">Đặt làm địa chỉ mặc định</label>
+                                </div>
+                            </div>
+
+                            <div class="col-12 d-flex justify-content-end">
+                                <!-- CHỈ 1 NÚT -->
+                                <button type="submit" class="btn btn-primary">Lưu Thông Tin</button>
+                            </div>
+                        </div>
+                    </form>
+                    <!-- ====== /FORM DUY NHẤT ====== -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Phương thức thanh toán -->
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Phương Thức Thanh Toán</h5>
+
+                    <!-- COD -->
+                    <label class="payment-option mb-2" for="cash" >
+                        <input class="form-check-input me-2" type="radio"  name="payMethod" id="cash"  value="cash" form="checkoutForm" >
+                        <span class="pay-symbol">
+                         <img class="pay-logo" alt="Tiền mặt" onerror="this.style.display='none';this.nextElementSibling.classList.remove('d-none');">
+                            <i class="bi bi-cash-stack pay-icon d-none" aria-hidden="true"></i>
+                        </span>
+                        <div>
+                            <div class="fw-semibold">Nhận hàng thanh toán (COD)</div>
+                            <div class="small text-secondary">Thanh toán bằng tiền mặt khi nhận hàng</div>
+                        </div>
+                    </label>
+
+                    <!-- VNPay -->
+                    <label class="payment-option" for="e_wallet" >
+                        <input class="form-check-input me-2" type="radio"  name="payMethod" id="e_wallet" value="e_wallet" form="checkoutForm" checked>
+                        <span class="pay-symbol">
+                        <img class="pay-logo"  alt="VNPay" onerror="this.style.display='none';this.nextElementSibling.classList.remove('d-none');">
+                       <i class="bi bi-qr-code pay-icon d-none" aria-hidden="true"></i>
+                        </span>
+                        <div class="w-100">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div class="fw-semibold">Thanh toán VNPay</div>
+                                <div class="method-tags d-none d-md-flex gap-1"></div>
+                            </div>
+                            <div class="small text-secondary">Quét QR, thẻ ATM nội địa hoặc thẻ quốc tế qua cổng VNPay</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT ~40%  TIỀN THANH TOÁN  -->
+        <div class="col-12 col-lg-5">
+            <aside class="card shadow-sm sticky-summary">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">Tóm tắt đơn hàng</h5>
+
+                    <div class="price-row">
+                        <span class="label">Tổng tiền hàng</span>
+                        <span th:text="${subtotal != null ? #numbers.formatDecimal(subtotal, 0, 'POINT', 0, 'POINT') :0} + 'đ'">0đ</span>
+                    </div>
+                    <div class="price-row">
+                        <span class="label">Giảm giá</span>
+                        <span th:text="'-' + ${subtotal != null ? #numbers.formatDecimal(discount, 0, 'POINT', 0, 'POINT'):0} + 'đ'">-0đ</span>
+                    </div>
+                    <div class="price-row">
+                        <span class="label">Phí vận chuyển</span>
+                        <span th:text="${subtotal != null ? #numbers.formatDecimal(shipping, 0, 'POINT', 0, 'POINT'):0} + 'đ'">0đ</span>
+                    </div>
+
+                    <div class="total-row d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">Tổng thanh toán</span>
+                        <span th:text="${subtotal != null ? #numbers.formatDecimal(grand, 0, 'POINT', 0, 'POINT'):0} + 'đ'">0đ</span>
+                    </div>
+
+                    <!-- Free Ship Voucher đã chọn -->
+                    <div th:if="${selectedFreeShipVoucherId != null}" class="mt-2 mb-2">
+                        <div class="alert alert-info d-flex align-items-center justify-content-between mb-0" style="padding: 10px 15px; border-radius: 8px;">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-truck me-2" style="font-size: 1.2rem;"></i>
+                                <div>
+                                    <div class="fw-bold" th:text="${selectedFreeShipVoucherText != null ? selectedFreeShipVoucherText : 'Miễn phí vận chuyển'}">
+                                        FREESHIP - Miễn phí vận chuyển
+                                    </div>
+                                    <div class="small text-muted">
+                                        <span>Loại voucher: </span>
+                                        <span class="fw-semibold">FreeShip</span>
+                                        <span th:if="${selectedFreeShipVoucherMaxValue != null}">
+                                            <span> | Giảm tối đa: </span>
+                                            <span class="fw-semibold" th:text="${#numbers.formatDecimal(selectedFreeShipVoucherMaxValue, 0, 'POINT', 0, 'POINT')} + 'đ'">25000đ</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <form th:action="@{/payment/clear-voucher}" method="post" class="d-inline ms-2">
+                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <input type="hidden" name="voucherType" value="freeship"/>
+                                <input type="hidden" name="selectedIds" th:value="${param.selectedIds != null ? param.selectedIds[0] : ''}"/>
+                                <button type="submit" class="btn btn-sm btn-link p-0 text-dark" title="Bỏ voucher">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Discount Voucher đã chọn -->
+                    <div th:if="${selectedDiscountVoucherId != null}" class="mt-2 mb-2">
+                        <div class="alert alert-success d-flex align-items-center justify-content-between mb-0" style="padding: 10px 15px; border-radius: 8px;">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-percent me-2" style="font-size: 1.2rem;"></i>
+                                <div>
+                                    <div class="fw-bold" th:text="${selectedDiscountVoucherText != null ? selectedDiscountVoucherText : 'Voucher giảm giá'}">
+                                        SALE50K (-50.000₫)
+                                    </div>
+                                    <div class="small text-muted">
+                                        <span>Loại voucher: </span>
+                                        <span class="fw-semibold" th:text="${selectedDiscountVoucherTypeText != null ? selectedDiscountVoucherTypeText : 'Voucher giảm giá'}">Giảm số tiền</span>
+                                        <span th:if="${selectedDiscountVoucherMaxValue != null}">
+                                            <span> | Giảm tối đa: </span>
+                                            <span class="fw-semibold" th:text="${#numbers.formatDecimal(selectedDiscountVoucherMaxValue, 0, 'POINT', 0, 'POINT')} + 'đ'">50000đ</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <form th:action="@{/payment/clear-voucher}" method="post" class="d-inline ms-2">
+                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <input type="hidden" name="voucherType" value="discount"/>
+                                <input type="hidden" name="selectedIds" th:value="${param.selectedIds != null ? param.selectedIds[0] : ''}"/>
+                                <button type="submit" class="btn btn-sm btn-link p-0 text-dark" title="Bỏ voucher">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Voucher đang chọn (chip) - Legacy support -->
+                    <div th:if="${selectedVoucherId != null and selectedFreeShipVoucherId == null and selectedDiscountVoucherId == null}" class="mt-2">
+                        <span class="badge text-bg-light" style="font-size:.85rem;">
+                            <i class="bi bi-ticket-perforated me-1"></i>
+                            <span th:text="${selectedVoucherText}">SALE10 (-10%)</span>
+                            <form th:action="@{/payment/clear-voucher}" method="post" class="d-inline ms-2">
+                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <input type="hidden" name="selectedIds" th:value="${param.selectedIds != null ? param.selectedIds[0] : ''}"/>
+                                <button type="submit" class="btn btn-sm btn-link p-0">Bỏ</button>
+                            </form>
+                        </span>
+                    </div>
+
+                    <div class="input-group mt-3">
+                        <input class="form-control" 
+                               placeholder="Chọn phiếu giảm giá" 
+                               th:value="${(selectedFreeShipVoucherText != null ? selectedFreeShipVoucherText + ' | ' : '') + (selectedDiscountVoucherText != null ? selectedDiscountVoucherText : (selectedVoucherText != null ? selectedVoucherText : ''))}"
+                               readonly>
+                        <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#voucherModal">Chọn phiếu</button>
+                    </div>
+
+
+
+
+                    <form th:action="@{/payment/checkout/cash}" method="post" id="checkoutForm" class="card shadow-sm sticky-summary">
+                        <div class="card-body p-4">
+                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                            <!-- Truyền addressId đã chọn (ưu tiên selectedAddressId, nếu không lấy default) -->
+                            <input type="hidden" name="addressId"
+                                   th:value="${selectedAddressId != null ? selectedAddressId :(effectiveAddressId != null ? effectiveAddressId : null)}"/>
+
+                            <!-- Gửi 2 loại voucher: free ship và discount -->
+                            <input type="hidden" name="freeShipVoucherId" th:value="${selectedFreeShipVoucherId}"/>
+                            <input type="hidden" name="discountVoucherId" th:value="${selectedDiscountVoucherId}"/>
+                            <!-- Legacy support: gửi voucherId cũ nếu chỉ có 1 voucher cũ -->
+                            <input type="hidden" name="voucherId" th:if="${selectedVoucherId != null and selectedFreeShipVoucherId == null and selectedDiscountVoucherId == null}" th:value="${selectedVoucherId}"/>
+
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" name="issueVat" value="true" type="checkbox" id="vat">
+                        <label class="form-check-label" for="vat"><strong>Xuất hóa đơn</strong></label>
+                        <div class="form-text">Hóa đơn VAT sẽ được gửi trong 24h</div>
+                    </div>
+
+                            <button type="submit" id="payBtn" class="btn btn-dark w-100 mt-3 d-flex align-items-center justify-content-center">
+                                <span class="me-2 fw-semibold">THANH TOÁN NGAY</span>
+                                <i class="bi bi-arrow-up-right-square"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </aside>
+        </div>
+    </div>
+</main>
+
+<!-- Custom Modal Overlays -->
+<div class="confirmation-overlay" id="confirmationOverlay"></div>
+
+<!-- Custom Confirmation Modal -->
+<div class="custom-confirmation-modal" id="customConfirmationModal">
+    <div class="modal-header-custom">
+        <h5>
+            <i class="fas fa-question-circle"></i>
+            Xác nhận thanh toán
+        </h5>
+    </div>
+    <div class="modal-body-custom">
+        <p id="confirmationMessage">Bạn có chắc muốn thanh toán?</p>
+    </div>
+    <div class="modal-footer-custom">
+        <button class="btn-confirm-ok" id="confirmOkBtn">OK</button>
+        <button class="btn-confirm-cancel" id="confirmCancelBtn">Huỷ</button>
+    </div>
+</div>
+
+<!-- Custom Alert Modal -->
+<div class="confirmation-overlay" id="alertOverlay"></div>
+<div class="custom-alert-modal" id="customAlertModal">
+    <div class="alert-modal-content">
+        <i class="fas fa-exclamation-circle"></i>
+        <p id="alertMessage">Thông báo</p>
+    </div>
+    <button class="alert-modal-close" id="alertCloseBtn">Đóng</button>
+</div>
+
+<!-- FOOTER (include fragment) -->
+<div th:replace="~{Layout/footer :: footer}"></div>
+
+<!-- ===== Modals ===== -->
+
+<!-- Modal CHỌN VOUCHER (hỗ trợ 2 loại: free ship + discount) -->
+<div class="modal fade" id="voucherModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-ticket-perforated me-2"></i>Chọn phiếu giảm giá</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <!-- Form cho 2 loại voucher: free ship và discount -->
+            <form th:action="@{/payment/select-voucher}" method="post" id="voucherForm">
+                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                
+                <!-- Giữ lại selectedIds từ URL -->
+                <input type="hidden" name="selectedIds" th:value="${param.selectedIds != null ? param.selectedIds[0] : ''}"/>
+
+                <div class="modal-body">
+                    <div th:if="${#lists.isEmpty(vouchers)}" class="text-secondary">Không có phiếu khả dụng.</div>
+                    
+                    <!-- Nhóm Free Ship Vouchers -->
+                    <div th:if="${!#lists.isEmpty(vouchers)}" class="mb-4">
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-truck me-2"></i>Miễn phí vận chuyển
+                            <small class="text-muted fw-normal">(Chọn tối đa 1 voucher)</small>
+                        </h6>
+                        <div class="list-group" id="freeshipVoucherList">
+                            <!-- Option: Không chọn free ship -->
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="me-3">
+                                        <div class="fw-semibold">Không sử dụng</div>
+                                        <div class="small text-secondary">Không áp dụng miễn phí vận chuyển</div>
+                                    </div>
+                                    <div class="form-check m-0">
+                                        <input class="form-check-input" type="radio" name="freeShipVoucherId"
+                                               id="freeship_none" value=""
+                                               th:checked="${selectedFreeShipVoucherId == null}">
+                                        <label class="form-check-label" for="freeship_none"></label>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Free Ship Vouchers -->
+                            <div class="list-group-item voucher-item freeship-voucher" 
+                                 th:each="v : ${vouchers}"
+                                 th:if="${v.type != null and v.type.name() == 'freeship'}">
+                                <div class="d-flex justify-content-between align-items-center" 
+                                     th:with="minVal=${v.minValue != null ? v.minValue : 0},
+                                              maxVal=${v.maxValue != null ? v.maxValue : 0},
+                                              formattedMin=${#numbers.formatDecimal(minVal, 0, 'POINT', 0, 'POINT')},
+                                              formattedMax=${#numbers.formatDecimal(maxVal, 0, 'POINT', 0, 'POINT')}">
+                                    <div class="me-3">
+                                        <div class="fw-semibold" th:text="${v.code} + ' - ' + ${v.name}">FREESHIP</div>
+                                        <div class="small text-secondary">
+                                            <span>FreeShip</span>
+                                            <span> | đơn tối thiểu </span>
+                                            <span th:text="${formattedMin}">0</span>
+                                            <span>đ</span>
+                                            <span th:if="${maxVal != null and maxVal > 0}">
+                                                <span> | giảm </span>
+                                                <span th:text="${formattedMax}">0</span>
+                                                <span>đ</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="form-check m-0">
+                                        <input class="form-check-input" type="radio" name="freeShipVoucherId"
+                                               th:id="${'fs_' + v.id}" th:value="${v.id}"
+                                               th:checked="${selectedFreeShipVoucherId != null ? v.id == selectedFreeShipVoucherId : false}">
+                                        <label class="form-check-label" th:for="${'fs_' + v.id}"></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Nút Xem thêm cho Freeship -->
+                        <div class="text-center mt-2" id="freeshipLoadMoreContainer" style="display: none;">
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="freeshipLoadMoreBtn">
+                                <i class="bi bi-chevron-down me-1"></i>Xem thêm
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Nhóm Discount Vouchers (percentage/fixed_amount) -->
+                    <div th:if="${!#lists.isEmpty(vouchers)}">
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-percent me-2"></i>Voucher giảm giá
+                            <small class="text-muted fw-normal">(Chọn tối đa 1 voucher)</small>
+                        </h6>
+                        <div class="list-group" id="discountVoucherList">
+                            <!-- Option: Không chọn discount -->
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="me-3">
+                                        <div class="fw-semibold">Không sử dụng</div>
+                                        <div class="small text-secondary">Không áp dụng voucher giảm giá</div>
+                                    </div>
+                                    <div class="form-check m-0">
+                                        <input class="form-check-input" type="radio" name="discountVoucherId"
+                                               id="discount_none" value=""
+                                               th:checked="${selectedDiscountVoucherId == null}">
+                                        <label class="form-check-label" for="discount_none"></label>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Discount Vouchers -->
+                            <div class="list-group-item voucher-item discount-voucher" 
+                                 th:each="v : ${vouchers}"
+                                 th:if="${v.type != null and v.type.name() != 'freeship'}">
+                                <div class="d-flex justify-content-between align-items-center"
+                                     th:with="voucherTypeText=${v.type != null ? (v.type.name() == 'percentage' ? 'Giảm % tiền' : (v.type.name() == 'fixed_amount' ? 'Giảm số tiền' : 'Unknown')) : 'Unknown'},
+                                              minVal=${v.minValue != null ? v.minValue : 0},
+                                              discountVal=${v.discountValue != null ? v.discountValue : 0},
+                                              formattedMin=${#numbers.formatDecimal(minVal, 0, 'POINT', 0, 'POINT')},
+                                              formattedDiscount=${v.type != null and v.type.name() == 'percentage' ? #numbers.formatDecimal(discountVal, 0, 'POINT', 0, 'POINT') : #numbers.formatDecimal(discountVal, 0, 'POINT', 0, 'POINT')}">
+                                    <div class="me-3">
+                                        <div class="fw-semibold" th:text="${v.code} + ' - ' + ${v.name}">SALE10</div>
+                                        <div class="small text-secondary">
+                                            <span th:text="${voucherTypeText}">Unknown</span>
+                                            <span> | đơn tối thiểu </span>
+                                            <span th:text="${formattedMin}">0</span>
+                                            <span>đ</span>
+                                            <span th:if="${discountVal != null and discountVal > 0}">
+                                                <span> | giảm </span>
+                                                <span th:if="${v.type != null and v.type.name() == 'percentage'}"
+                                                      th:text="${formattedDiscount} + '%'">0%</span>
+                                                <span th:unless="${v.type != null and v.type.name() == 'percentage'}"
+                                                      th:text="${formattedDiscount} + 'đ'">0đ</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="form-check m-0">
+                                        <input class="form-check-input" type="radio" name="discountVoucherId"
+                                               th:id="${'dv_' + v.id}" th:value="${v.id}"
+                                               th:checked="${selectedDiscountVoucherId != null ? v.id == selectedDiscountVoucherId : false}">
+                                        <label class="form-check-label" th:for="${'dv_' + v.id}"></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Nút Xem thêm cho Discount -->
+                        <div class="text-center mt-2" id="discountLoadMoreContainer" style="display: none;">
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="discountLoadMoreBtn">
+                                <i class="bi bi-chevron-down me-1"></i>Xem thêm
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="cancelVoucherBtn">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="applyVoucherBtn">Áp dụng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- ===== JS Đổi thanh toán ===== -->
+
+<script th:inline="javascript">
+    (function () {
+        const form = document.getElementById('checkoutForm');
+        const radios = document.querySelectorAll('input[name="payMethod"]');
+
+        function updateAction() {
+            const val = document.querySelector('input[name="payMethod"]:checked')?.value;
+            if (val === 'e_wallet') {
+                form.action = '/payment/e_wallet/create';
+            } else if (val === 'cash' || val === 'cod') {
+                form.action = '/payment/checkout/cod';
+            }
+            // Nếu không có giá trị, giữ nguyên action hiện tại
+        }
+
+        radios.forEach(r => r.addEventListener('change', updateAction));
+        updateAction(); // gọi 1 lần khi load để set action ban đầu
+    })();
+</script>
+
+<!-- Custom Modal Functions -->
+<script>
+    // Show custom confirmation modal
+    function showConfirmation(message) {
+        return new Promise((resolve) => {
+            const modal = document.getElementById('customConfirmationModal');
+            const overlay = document.getElementById('confirmationOverlay');
+            const messageEl = document.getElementById('confirmationMessage');
+            const okBtn = document.getElementById('confirmOkBtn');
+            const cancelBtn = document.getElementById('confirmCancelBtn');
+            
+            if (!modal || !overlay || !messageEl || !okBtn || !cancelBtn) return resolve(false);
+            
+            messageEl.textContent = message;
+            overlay.classList.add('show');
+            modal.classList.add('show');
+            
+            okBtn.onclick = function() {
+                overlay.classList.remove('show');
+                modal.classList.remove('show');
+                resolve(true);
+            };
+            
+            cancelBtn.onclick = function() {
+                overlay.classList.remove('show');
+                modal.classList.remove('show');
+                resolve(false);
+            };
+            
+            overlay.onclick = cancelBtn.onclick;
+        });
+    }
+    
+    // Show custom alert modal
+    function showAlert(message) {
+        const modal = document.getElementById('customAlertModal');
+        const overlay = document.getElementById('alertOverlay');
+        const messageEl = document.getElementById('alertMessage');
+        const closeBtn = document.getElementById('alertCloseBtn');
+        
+        if (!modal || !overlay || !messageEl || !closeBtn) return;
+        
+        messageEl.textContent = message;
+        overlay.classList.add('show');
+        modal.classList.add('show');
+        
+        closeBtn.onclick = function() {
+            overlay.classList.remove('show');
+            modal.classList.remove('show');
+        };
+        
+        overlay.onclick = closeBtn.onclick;
+    }
+</script>
+
+<!-- Xác Nhận Thanh Toán -->
+<script>
+    (async function () {
+        const form   = document.getElementById('checkoutForm');
+        const btn    = document.getElementById('payBtn');
+        let isSubmitting = false; // Flag để chống double-submit
+
+        // Map radio -> endpoint
+        const endpointMap = {
+            'cash': '/payment/checkout/cod',
+            'cod': '/payment/checkout/cod',
+            'e_wallet': '/payment/e_wallet/create'
+        };
+
+        // Map radio -> text hiển thị
+        const labelMap = {
+            'cash': 'Thanh toán khi nhận hàng (COD)',
+            'cod': 'Thanh toán khi nhận hàng (COD)',
+            'e_wallet': 'VNPay (quét QR)'
+        };
+
+        // Xử lý form submit (cả click button và nhấn Enter)
+        form.addEventListener('submit', async function(e) {
+            // CHẶN NGAY form submit để hiện modal trước
+            e.preventDefault();
+            
+            if (isSubmitting) {
+                return false;
+            }
+
+            // Kiểm tra địa chỉ trước khi thanh toán
+            const provinceSelect = document.getElementById('province');
+            const wardSelect = document.getElementById('ward');
+            const streetInput = document.querySelector('input[name="street"]');
+            const addressForm = document.getElementById('recipientAddressForm');
+            const hiddenAddressId = addressForm ? addressForm.querySelector('input[name="addressId"]') : null;
+            const effectiveAddressIdValue = hiddenAddressId ? hiddenAddressId.value : null;
+            
+            // Kiểm tra xem đã có địa chỉ hợp lệ chưa
+            let hasValidAddress = false;
+            
+            // Nếu có effectiveAddressId (địa chỉ đã lưu) thì OK
+            if (effectiveAddressIdValue && effectiveAddressIdValue.trim() !== '') {
+                hasValidAddress = true;
+            } else {
+                // Kiểm tra form địa chỉ đã điền đầy đủ chưa
+                if (provinceSelect && wardSelect && streetInput) {
+                    const province = provinceSelect.value;
+                    const ward = wardSelect.value;
+                    const street = streetInput.value.trim();
+                    
+                    if (province && province !== '' && 
+                        ward && ward !== '' && 
+                        street && street !== '') {
+                        hasValidAddress = true;
+                    }
+                }
+            }
+            
+            if (!hasValidAddress) {
+                // Hiển thị cảnh báo và scroll đến form địa chỉ
+                showAlert('Vui lòng nhập địa chỉ giao hàng trước khi thanh toán!');
+                
+                // Highlight form địa chỉ - tìm card chứa form
+                const addressForm = document.getElementById('recipientAddressForm');
+                let addressCard = null;
+                if (addressForm) {
+                    addressCard = addressForm.closest('.card');
+                }
+                
+                if (addressCard) {
+                    addressCard.style.border = '2px solid #ffc107';
+                    addressCard.style.boxShadow = '0 0 0 0.2rem rgba(255, 193, 7, 0.25)';
+                    
+                    // Scroll đến form địa chỉ
+                    addressCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    
+                    // Highlight các trường bắt buộc chưa điền
+                    if (provinceSelect && (!provinceSelect.value || provinceSelect.value === '')) {
+                        provinceSelect.classList.add('is-invalid');
+                    }
+                    if (wardSelect && (!wardSelect.value || wardSelect.value === '')) {
+                        wardSelect.classList.add('is-invalid');
+                    }
+                    if (streetInput && (!streetInput.value || streetInput.value.trim() === '')) {
+                        streetInput.classList.add('is-invalid');
+                    }
+                    
+                    // Xóa highlight sau 3 giây
+                    setTimeout(() => {
+                        if (addressCard) {
+                            addressCard.style.border = '';
+                            addressCard.style.boxShadow = '';
+                        }
+                        if (provinceSelect) provinceSelect.classList.remove('is-invalid');
+                        if (wardSelect) wardSelect.classList.remove('is-invalid');
+                        if (streetInput) streetInput.classList.remove('is-invalid');
+                    }, 3000);
+                }
+                
+                return false;
+            }
+
+            // Tìm radio button đã chọn với tên đúng
+            const selected = document.querySelector('input[name="payMethod"]:checked');
+            if (!selected) {
+                showAlert('Vui lòng chọn phương thức thanh toán.');
+                return false;
+            }
+            
+            const method = selected.value; // 'cash', 'cod' hoặc 'e_wallet'
+
+            // Đặt action theo phương thức (đã được set sẵn từ script trên, nhưng đảm bảo lại)
+            if (endpointMap[method]) {
+                form.action = endpointMap[method];
+            }
+
+            // Hỏi xác nhận
+            const methodName = labelMap[method] || method;
+            const ok = await showConfirmation(`Bạn có chắc muốn thanh toán bằng: ${methodName} ?`);
+            if (!ok) {
+                return false;
+            }
+
+            // Chống double-submit
+            isSubmitting = true;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
+
+            // Cho phép form submit tiếp tục - submit thủ công
+            form.submit();
+            return false;
+        });
+    })();
+</script>
+
+<!-- JavaScript xử lý "Xem thêm" cho vouchers -->
+<script>
+    (function() {
+        // Xử lý "Xem thêm" cho Freeship vouchers
+        const freeshipLoadMoreBtn = document.getElementById('freeshipLoadMoreBtn');
+        const freeshipLoadMoreContainer = document.getElementById('freeshipLoadMoreContainer');
+        
+        function initFreeshipLoadMore() {
+            // Lấy tất cả freeship vouchers (không bao gồm option "Không sử dụng")
+            const allFreeship = Array.from(document.querySelectorAll('.freeship-voucher'));
+            
+            // Ẩn từ voucher thứ 3 trở đi (index 2, vì đã hiển thị 2 cái đầu)
+            allFreeship.forEach((item, index) => {
+                if (index >= 2) {
+                    item.classList.add('voucher-hidden');
+                }
+            });
+            
+            // Hiển thị nút "Xem thêm" nếu có voucher ẩn
+            const hiddenFreeship = document.querySelectorAll('.freeship-voucher.voucher-hidden');
+            if (hiddenFreeship.length > 0 && freeshipLoadMoreContainer) {
+                freeshipLoadMoreContainer.style.display = 'block';
+            } else if (freeshipLoadMoreContainer) {
+                freeshipLoadMoreContainer.style.display = 'none';
+            }
+        }
+        
+        if (freeshipLoadMoreBtn) {
+            freeshipLoadMoreBtn.addEventListener('click', function() {
+                // Lấy tất cả freeship vouchers đang ẩn
+                const hiddenVouchers = Array.from(document.querySelectorAll('.freeship-voucher.voucher-hidden'));
+                
+                // Hiển thị thêm 5 cái (hoặc ít hơn nếu không đủ 5)
+                const toShow = Math.min(5, hiddenVouchers.length);
+                for (let i = 0; i < toShow; i++) {
+                    hiddenVouchers[i].classList.remove('voucher-hidden');
+                }
+                
+                // Kiểm tra xem còn voucher ẩn không
+                const remainingHidden = document.querySelectorAll('.freeship-voucher.voucher-hidden');
+                if (remainingHidden.length === 0 && freeshipLoadMoreContainer) {
+                    freeshipLoadMoreContainer.style.display = 'none';
+                }
+            });
+        }
+        
+        // Xử lý "Xem thêm" cho Discount vouchers
+        const discountLoadMoreBtn = document.getElementById('discountLoadMoreBtn');
+        const discountLoadMoreContainer = document.getElementById('discountLoadMoreContainer');
+        
+        function initDiscountLoadMore() {
+            // Lấy tất cả discount vouchers (không bao gồm option "Không sử dụng")
+            const allDiscount = Array.from(document.querySelectorAll('.discount-voucher'));
+            
+            // Ẩn từ voucher thứ 4 trở đi (index 3, vì đã hiển thị 3 cái đầu)
+            allDiscount.forEach((item, index) => {
+                if (index >= 3) {
+                    item.classList.add('voucher-hidden');
+                }
+            });
+            
+            // Hiển thị nút "Xem thêm" nếu có voucher ẩn
+            const hiddenDiscount = document.querySelectorAll('.discount-voucher.voucher-hidden');
+            if (hiddenDiscount.length > 0 && discountLoadMoreContainer) {
+                discountLoadMoreContainer.style.display = 'block';
+            } else if (discountLoadMoreContainer) {
+                discountLoadMoreContainer.style.display = 'none';
+            }
+        }
+        
+        if (discountLoadMoreBtn) {
+            discountLoadMoreBtn.addEventListener('click', function() {
+                // Lấy tất cả discount vouchers đang ẩn
+                const hiddenVouchers = Array.from(document.querySelectorAll('.discount-voucher.voucher-hidden'));
+                
+                // Hiển thị thêm 5 cái (hoặc ít hơn nếu không đủ 5)
+                const toShow = Math.min(5, hiddenVouchers.length);
+                for (let i = 0; i < toShow; i++) {
+                    hiddenVouchers[i].classList.remove('voucher-hidden');
+                }
+                
+                // Kiểm tra xem còn voucher ẩn không
+                const remainingHidden = document.querySelectorAll('.discount-voucher.voucher-hidden');
+                if (remainingHidden.length === 0 && discountLoadMoreContainer) {
+                    discountLoadMoreContainer.style.display = 'none';
+                }
+            });
+        }
+        
+        // Khởi tạo khi modal được mở
+        const voucherModal = document.getElementById('voucherModal');
+        if (voucherModal) {
+            voucherModal.addEventListener('shown.bs.modal', function() {
+                initFreeshipLoadMore();
+                initDiscountLoadMore();
+            });
+        }
+        
+        // Khởi tạo ngay nếu modal đã mở (trường hợp load lại trang khi modal mở)
+        if (voucherModal && voucherModal.classList.contains('show')) {
+            initFreeshipLoadMore();
+            initDiscountLoadMore();
+        }
+    })();
+</script>
+
+<!-- GUARD: chỉ bind khi có nút -->
+<script>
+    const loadMoreBtn = document.getElementById("loadMore");
+    if (loadMoreBtn) {
+        loadMoreBtn.addEventListener("click", function () {
+            let hiddenProducts = document.querySelectorAll(".product-card.hidden");
+            for (let i = 0; i < 2 && i < hiddenProducts.length; i++) {
+                hiddenProducts[i].classList.remove("hidden");
+            }
+            if (document.querySelectorAll(".product-card.hidden").length === 0) {
+                this.style.display = "none";
+            }
+        });
+    }
+</script>
+<!-- Địa chỉ -->
+
+<script th:inline="none">
+    (function () {
+        'use strict';
+
+        // ===== CONFIG & DOM =====
+        const JSON_PATH = '/hanhchinh/vn-keyed.json';
+
+        const $p = document.getElementById('province');     // <select name="city">
+        const $w = document.getElementById('ward');         // <select name="ward">
+        const $dHidden = document.getElementById('district'); // <input type="hidden" name="district">
+
+        if (!$p || !$w || !$dHidden) {
+            console.warn('[addr] Missing required elements (#province/#ward/#district).');
+            return;
+        }
+
+        // [FIX-1] Đọc giá trị prefill từ attribute data-selected đã render sẵn
+        const preCity = ($p.getAttribute('data-selected') || '').trim();
+        let   preWard = ($w.getAttribute('data-selected') || '').trim();
+
+        // ===== HELPERS =====
+        function opt(value, text, attrs) {
+            return '<option value="' + value + '" ' + (attrs || '') + '>' + text + '</option>';
+        }
+
+        function setOptions(sel, html, placeholder, enable) {
+            sel.innerHTML = '<option value="" disabled ' + (enable ? 'selected' : '') + '>' +
+                placeholder + '</option>' + html;
+            sel.disabled = !enable;             // [FIX-5] đảm bảo bật/tắt đúng
+        }
+
+        // [IMP] Chọn option theo TEXT (khi DB/JSON lưu theo tên)
+        function selectByText(sel, text) {
+            if (!text) return false;
+            const t = text.trim().toLowerCase();
+            for (const o of sel.options) {
+                if (o.text.trim().toLowerCase() === t) {
+                    sel.value = o.value;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // ===== STATE =====
+        let wards = [];                 // [{provinceCode, districtCode, code, name}]
+        let districtNameByCode = {};    // {districtCode: districtName}
+        let provinces = [];             // [{code, name}]
+
+        // ===== LOAD DATA =====
+        async function loadAll() {
+            let data;
+            try {
+                const res = await fetch(JSON_PATH, { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+                data = await res.json();
+            } catch (e) {
+                console.error('[addr] Fetch failed:', e);
+                return;
+            }
+
+            // Provinces → options
+            provinces = Object.entries(data).map(([pCode, pArr]) => ({ code: pCode, name: pArr[0] }));
+            const pHtml = provinces.map(p => opt(p.name, p.name, 'data-code="' + p.code + '"')).join('');
+            setOptions($p, pHtml, 'Chọn Tỉnh/Thành phố', true);
+            if (preCity) selectByText($p, preCity);
+
+            // [FIX-2] Build wards & district map TRƯỚC khi dispatch change
+            wards = [];
+            districtNameByCode = {};
+            Object.entries(data).forEach(([pCode, pArr]) => {
+                const districts = pArr[1] || {};
+                Object.entries(districts).forEach(([dCode, dArr]) => {
+                    const dName = dArr[0];
+                    districtNameByCode[dCode] = dName;
+                    const wObj = dArr[1] || {};
+                    Object.entries(wObj).forEach(([wCode, wArr]) => {
+                        const raw = wArr[0];
+                        const wName = Array.isArray(raw) ? raw[0] : raw;
+                        wards.push({ provinceCode: pCode, districtCode: dCode, code: wCode, name: wName });
+                    });
+                });
+            });
+
+            console.log('[addr] Loaded:', provinces.length, 'provinces,', wards.length, 'wards');
+
+            // Gọi change để đổ ward theo tỉnh đã chọn
+            $p.dispatchEvent(new Event('change'));
+        }
+
+        // ===== EVENTS =====
+        $p.addEventListener('change', function () {
+            const pCode = $p.selectedOptions[0] ? $p.selectedOptions[0].getAttribute('data-code') : '';
+            const list = wards.filter(w => String(w.provinceCode) === String(pCode));
+
+            const wHtml = list.map(w =>
+                opt(w.name, w.name, 'data-district-code="' + w.districtCode + '"')
+            ).join('');
+            setOptions($w, wHtml, 'Chọn Phường/Xã', true);     // [FIX-5] enable lại select ward
+            $dHidden.value = '';
+
+            // Prefill ward nếu có
+            if (preWard) {
+                const ok = selectByText($w, preWard);
+                if (ok) preWard = '';  // dùng rồi thì bỏ
+            }
+
+            // [FIX-4] Cập nhật district ẩn từ map theo option ward hiện tại
+            const cur = $w.selectedOptions[0];
+            if (cur) {
+                const dCode = cur.getAttribute('data-district-code') || '';
+                $dHidden.value = districtNameByCode[dCode] || $dHidden.value;
+            }
+        });
+
+        $w.addEventListener('change', function () {
+            const dCode = $w.selectedOptions[0]
+                ? $w.selectedOptions[0].getAttribute('data-district-code')
+                : '';
+            $dHidden.value = districtNameByCode[dCode] || '';
+        });
+
+        // Kick off
+        loadAll().catch(console.error);
+    })();
+</script>
+
+<!-- JavaScript xử lý chọn địa chỉ -->
+<script>
+    // Toggle hiển thị form nhập địa chỉ mới
+    function toggleAddressForm() {
+        const formContainer = document.getElementById('addressFormContainer');
+        if (formContainer) {
+            formContainer.classList.toggle('d-none');
+        }
+    }
+    
+    // Chọn địa chỉ và submit để cập nhật
+    function selectAddress(addressId) {
+        if (!addressId) return;
+        
+        // Tìm CSRF token
+        const csrfToken = document.querySelector('meta[name="_csrf"]');
+        const csrfValue = csrfToken ? csrfToken.getAttribute('content') : '';
+        const csrfParam = csrfToken ? csrfToken.getAttribute('name') : '_csrf';
+        
+        // Tạo form để submit
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/payment/select-address';
+        form.style.display = 'none';
+        
+        const addressIdInput = document.createElement('input');
+        addressIdInput.type = 'hidden';
+        addressIdInput.name = 'addressId';
+        addressIdInput.value = addressId;
+        form.appendChild(addressIdInput);
+        
+        if (csrfValue) {
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = csrfParam;
+            csrfInput.value = csrfValue;
+            form.appendChild(csrfInput);
+        }
+        
+        // Giữ lại selectedIds từ URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const selectedIds = urlParams.get('selectedIds');
+        if (selectedIds) {
+            const selectedIdsInput = document.createElement('input');
+            selectedIdsInput.type = 'hidden';
+            selectedIdsInput.name = 'selectedIds';
+            selectedIdsInput.value = selectedIds;
+            form.appendChild(selectedIdsInput);
+        }
+        
+        document.body.appendChild(form);
+        form.submit();
+    }
+    
+    // Highlight địa chỉ đã chọn
+    document.addEventListener('DOMContentLoaded', function() {
+        const selectedRadio = document.querySelector('input[name="selectedAddressId"]:checked');
+        if (selectedRadio) {
+            const addressCard = selectedRadio.closest('.address-card-item');
+            if (addressCard) {
+                addressCard.style.border = '2px solid #2563eb';
+                addressCard.style.backgroundColor = '#eff6ff';
+            }
+        }
+        
+        // Xử lý khi click vào card (không chỉ radio)
+        document.querySelectorAll('.address-card-item').forEach(card => {
+            card.addEventListener('click', function(e) {
+                // Không trigger nếu click vào radio button (đã có sẵn handler)
+                if (e.target.type === 'radio' || e.target.closest('.form-check')) {
+                    return;
+                }
+                
+                const radio = this.querySelector('input[type="radio"]');
+                if (radio) {
+                    radio.checked = true;
+                    selectAddress(radio.value);
+                }
+            });
+        });
+    });
+</script>
+
+<script>
+    (function () {
+        "use strict";
+
+        const addrForm = document.getElementById("recipientAddressForm");
+        if (!addrForm) return;
+
+        const nameEl   = addrForm.querySelector('input[name="recipientName"]');
+        const phoneEl  = addrForm.querySelector('input[name="phone"]');
+        const streetEl = addrForm.querySelector('input[name="street"]');
+
+        // ===== helpers =====
+        function setInvalid(el, msg) {
+            if (!el) return false;
+            el.classList.add("is-invalid");
+
+            // tạo/ cập nhật feedback
+            let fb = el.nextElementSibling;
+            if (!fb || !fb.classList.contains("invalid-feedback")) {
+                fb = document.createElement("div");
+                fb.className = "invalid-feedback";
+                el.insertAdjacentElement("afterend", fb);
+            }
+            fb.textContent = msg || "Trường này không hợp lệ";
+            return false;
+        }
+
+        function clearInvalid(el) {
+            if (!el) return;
+            el.classList.remove("is-invalid");
+            const fb = el.nextElementSibling;
+            if (fb && fb.classList.contains("invalid-feedback")) fb.textContent = "";
+        }
+
+        function normalizeSpaces(s) {
+            return (s || "").replace(/\s+/g, " ").trim();
+        }
+
+        // ===== validators =====
+        function validateName() {
+            if (!nameEl) return true;
+            const v = normalizeSpaces(nameEl.value);
+
+            // 2-60 ký tự, cho phép chữ có dấu + khoảng trắng
+            // (không cho số/ký tự đặc biệt nặng)
+            const okLen = v.length >= 2 && v.length <= 60;
+            const okChars = /^[A-Za-zÀ-ỹ\s'.-]+$/u.test(v); // cho phép . ' - (tên có thể có)
+            if (!v) return setInvalid(nameEl, "Vui lòng nhập họ & tên.");
+            if (!okLen) return setInvalid(nameEl, "Họ & tên phải từ 2 đến 60 ký tự.");
+            if (!okChars) return setInvalid(nameEl, "Họ & tên không hợp lệ (không chứa số/ký tự lạ).");
+
+            nameEl.value = v;
+            clearInvalid(nameEl);
+            return true;
+        }
+
+        function validatePhone() {
+            if (!phoneEl) return true;
+            let v = normalizeSpaces(phoneEl.value);
+
+            // cho phép nhập dạng 09xx..., +84..., có khoảng trắng/dấu chấm/dấu gạch
+            v = v.replace(/[.\s-]/g, "");
+
+            if (!v) return setInvalid(phoneEl, "Vui lòng nhập số điện thoại.");
+
+            // Quy chuẩn VN phổ biến: 0xxxxxxxxx (10 số) hoặc +84xxxxxxxxx / 84xxxxxxxxx (9-10 số sau mã)
+            // Chấp nhận: 0 + 9 số nữa  => 10
+            // hoặc 84/+84 + 9 số      => 11-12 ký tự nhưng số thực là 11 (84 + 9)
+            const vn0 = /^0\d{9}$/;
+            const vn84 = /^(84|\+84)\d{9}$/;
+
+            if (!vn0.test(v) && !vn84.test(v)) {
+                return setInvalid(phoneEl, "SĐT không hợp lệ. Ví dụ: 0912345678 ");
+            }
+
+            phoneEl.value = v;
+            clearInvalid(phoneEl);
+            return true;
+        }
+
+        function validateStreet() {
+            if (!streetEl) return true;
+            const v = normalizeSpaces(streetEl.value);
+
+            // tối thiểu 5 ký tự, cho phép chữ + số + / , . - # (địa chỉ hay có)
+            const okLen = v.length >= 5 && v.length <= 120;
+            const okChars = /^[0-9A-Za-zÀ-ỹ\s\/,.\-#]+$/u.test(v);
+
+            if (!v) return setInvalid(streetEl, "Vui lòng nhập số nhà / đường.");
+            if (!okLen) return setInvalid(streetEl, "Vui Lòng nhập cụ thể địa chỉ ");
+            if (!okChars) return setInvalid(streetEl, "Địa chỉ có ký tự không hợp lệ.");
+
+            streetEl.value = v;
+            clearInvalid(streetEl);
+            return true;
+        }
+
+        function validateAllAddressFields() {
+            const okName = validateName();
+            const okPhone = validatePhone();
+            const okStreet = validateStreet();
+            return okName && okPhone && okStreet;
+        }
+
+        // ===== realtime validate =====
+        nameEl?.addEventListener("input", () => clearInvalid(nameEl));
+        phoneEl?.addEventListener("input", () => clearInvalid(phoneEl));
+        streetEl?.addEventListener("input", () => clearInvalid(streetEl));
+
+        nameEl?.addEventListener("blur", validateName);
+        phoneEl?.addEventListener("blur", validatePhone);
+        streetEl?.addEventListener("blur", validateStreet);
+
+        // ===== chặn submit của form lưu địa chỉ nếu sai =====
+        addrForm.addEventListener("submit", function (e) {
+            if (!validateAllAddressFields()) {
+                e.preventDefault();
+                e.stopPropagation();
+                showAlert?.("Vui lòng kiểm tra lại Họ & Tên, Số điện thoại và Số nhà/Đường.");
+            }
+        });
+
+        // ===== tích hợp luôn vào nút "THANH TOÁN NGAY" (checkoutForm) =====
+        // Nếu user chưa lưu địa chỉ nhưng điền form, vẫn validate trước khi thanh toán
+        const checkoutForm = document.getElementById("checkoutForm");
+        if (checkoutForm) {
+            checkoutForm.addEventListener("submit", function (e) {
+                // Nếu form địa chỉ đang hiển thị (user đang nhập) thì validate
+                const formContainer = document.getElementById("addressFormContainer");
+                const isAddressFormVisible = formContainer && !formContainer.classList.contains("d-none");
+
+                if (isAddressFormVisible) {
+                    const ok = validateAllAddressFields();
+                    if (!ok) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        showAlert?.("Vui lòng nhập đúng Họ & Tên, Số điện thoại và Số nhà/Đường trước khi thanh toán.");
+                        // scroll tới form địa chỉ
+                        addrForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                        return false;
+                    }
+                }
+            }, true); // capture để chặn sớm trước script confirm của bạn
+        }
+    })();
+</script>
+
+
+
+
+
+
+<!-- MOVE: Bootstrap JS xuống cuối để modal hoạt động ổn định -->
+
+<script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

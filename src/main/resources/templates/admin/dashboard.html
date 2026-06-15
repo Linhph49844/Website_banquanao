@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Trang Quản Lý META SHOP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+        @keyframes shimmer {
+            0% {
+                background-position: -1000px 0;
+            }
+            100% {
+                background-position: 1000px 0;
+            }
+        }
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Global improvements */
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        /* Revenue Cards - Enhanced */
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.6s ease-out;
+            animation-fill-mode: both;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        .stat-card:hover::before {
+            left: 100%;
+        }
+        .stat-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+        }
+        .stat-card.today {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            animation-delay: 0.1s;
+        }
+        .stat-card.week {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            animation-delay: 0.2s;
+        }
+        .stat-card.month {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            animation-delay: 0.3s;
+        }
+        .stat-card.year {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            animation-delay: 0.4s;
+        }
+        .stat-card-header {
+            font-size: 0.875rem;
+            opacity: 0.95;
+            margin-bottom: 8px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .stat-card-value {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        .stat-card-icon {
+            font-size: 2.5rem;
+            opacity: 0.9;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+            transition: transform 0.3s ease;
+        }
+        .stat-card:hover .stat-card-icon {
+            transform: rotate(5deg) scale(1.1);
+        }
+
+        /* Product Cards - Enhanced */
+        .product-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            animation: slideInLeft 0.5s ease-out;
+            animation-fill-mode: both;
+        }
+        .product-card:nth-child(1) { animation-delay: 0.1s; }
+        .product-card:nth-child(2) { animation-delay: 0.2s; }
+        .product-card:nth-child(3) { animation-delay: 0.3s; }
+        .product-card:hover {
+            transform: translateX(8px) scale(1.01);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            border-color: rgba(102, 126, 234, 0.3);
+            background: linear-gradient(135deg, #ffffff 0%, #f0f4ff 100%);
+        }
+        .product-card .badge {
+            transition: transform 0.3s ease;
+        }
+        .product-card:hover .badge {
+            transform: scale(1.1);
+        }
+
+        /* Top Products Section */
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.6s ease-out;
+            animation-delay: 0.5s;
+            animation-fill-mode: both;
+        }
+        .card:hover {
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+            transform: translateY(-2px);
+        }
+        .card-header {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-bottom: 2px solid #e9ecef;
+            border-radius: 16px 16px 0 0 !important;
+            padding: 1.25rem 1.5rem;
+        }
+        .card-header h5 {
+            font-weight: 700;
+            color: #2d3748;
+            margin: 0;
+        }
+
+        /* Badge improvements */
+        .badge {
+            font-weight: 600;
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .badge.bg-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        }
+        .badge.bg-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%) !important;
+        }
+
+        /* Main content area */
+        main {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        /* Greeting text */
+        h1 {
+            font-weight: 700;
+            color: #2d3748;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Section title */
+        .h3 {
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 1.5rem;
+            position: relative;
+            padding-bottom: 0.5rem;
+        }
+        .h3::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+        footer {
+            margin-top: auto;
+        }
+        .footer-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            overflow: hidden;
+        }
+        .footer-brand {
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .footer-brand h5 {
+            color: white;
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        .footer-info {
+            padding: 2rem;
+        }
+        .footer-info-item {
+            padding: 1.25rem;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            margin-bottom: 1rem;
+            min-height: 80px;
+            display: flex;
+            align-items: flex-start;
+        }
+        .footer-info-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        .footer-info-item i {
+            font-size: 1.5rem;
+            width: 45px;
+            height: 45px;
+            min-width: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            margin-right: 1rem;
+            flex-shrink: 0;
+        }
+        .footer-info-item .bi-envelope-fill {
+            background: rgba(59, 130, 246, 0.3);
+            color: #93c5fd;
+        }
+        .footer-info-item .bi-phone-fill {
+            background: rgba(34, 197, 94, 0.3);
+            color: #86efac;
+        }
+        .footer-info-item .bi-geo-alt-fill {
+            background: rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+        .footer-info-item > div {
+            flex: 1;
+            min-width: 0;
+        }
+        .footer-info-item small {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+        .footer-info-item span {
+            color: white;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: block;
+            word-break: break-word;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            line-height: 1.5;
+            transition: all 0.3s ease;
+        }
+        .footer-info-item.address-item span {
+            font-size: 0.8rem;
+            word-break: break-word;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            line-height: 1.5;
+        }
+        /* Modal chi tiết biến thể - Enhanced */
+        #productVariantsModal .modal-content {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        #productVariantsModal .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px 16px 0 0;
+            border-bottom: none;
+        }
+        #productVariantsModal .modal-header .btn-close {
+            filter: invert(1);
+        }
+        #productVariantsModal .modal-body {
+            max-height: 70vh;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+        /* Giới hạn chiều cao bảng để hiển thị ~7 dòng, sau đó có thanh cuộn */
+        #productVariantsList .table-responsive {
+            max-height: calc(7 * 50px + 50px);
+            overflow-y: auto;
+            border-radius: 8px;
+        }
+        #productVariantsList table {
+            margin-bottom: 0;
+        }
+        #productVariantsList table tbody tr {
+            height: 50px;
+            transition: all 0.2s ease;
+        }
+        #productVariantsList table tbody tr:hover {
+            background-color: #f8f9fa;
+            transform: scale(1.01);
+        }
+        /* Sticky header khi cuộn */
+        #productVariantsList thead,
+        #productVariantsList thead.table-light {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        }
+        #productVariantsList thead th,
+        #productVariantsList thead.table-light th {
+            position: sticky;
+            top: 0;
+            background: transparent !important;
+            z-index: 10;
+            font-weight: 600;
+            color: #ffffff !important;
+            padding: 1rem;
+        }
+
+        /* Smooth scroll */
+        * {
+            scroll-behavior: smooth;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #5568d3 0%, #63468a 100%);
+        }
+
+        /* Invalid input styling */
+        .form-control.is-invalid {
+            border-color: #dc3545;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath d='m5.8 3.6 .2.2.2-.2M6 6.5v.5'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right calc(0.375em + 0.1875rem) center;
+            background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+            padding-right: calc(1.5em + 0.75rem);
+        }
+        .form-control.is-invalid:focus {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.25);
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row g-0">
+        <!-- Sidebar -->
+        <div th:replace="Layout/dashsitebar :: dashsitebar(${fullName})"></div>
+
+        <!-- Main -->
+        <main class="col-12 col-md-9">
+            <div th:replace="Layout/dashheader :: dashheader(fullName=${fullName})"></div>
+
+            <div class="p-3">
+                <!-- Tiêu đề -->
+                <h2 class="h4 mb-4">
+                    <i class="bi bi-speedometer2 me-2 text-primary"></i>
+                    Tổng quan
+                </h2>
+
+                <!-- Doanh thu -->
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="stat-card today p-4">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div style="flex: 1;">
+                                    <div class="stat-card-header">Doanh thu hôm nay</div>
+                                    <div class="stat-card-value" th:text="${#numbers.formatDecimal(revenueToday, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</div>
+                                    <div class="stat-card-date" id="todayDate" style="font-size: 0.75rem; opacity: 0.9; margin-top: 4px;">--</div>
+                                </div>
+                                <div class="stat-card-icon" id="todayIcon">
+                                    <i class="bi bi-calendar-day"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="stat-card week p-4">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div style="flex: 1;">
+                                    <div class="stat-card-header">Doanh thu tuần này</div>
+                                    <div class="stat-card-value" th:text="${#numbers.formatDecimal(revenueWeek, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</div>
+                                    <div class="stat-card-date" id="weekDate" style="font-size: 0.75rem; opacity: 0.9; margin-top: 4px;">--</div>
+                                </div>
+                                <div class="stat-card-icon" id="weekIcon">
+                                    <i class="bi bi-calendar-week"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="stat-card month p-4">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div style="flex: 1;">
+                                    <div class="stat-card-header">Doanh thu tháng này</div>
+                                    <div class="stat-card-value" th:text="${#numbers.formatDecimal(revenueMonth, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</div>
+                                    <div class="stat-card-date" id="monthDate" style="font-size: 0.75rem; opacity: 0.9; margin-top: 4px;">--</div>
+                                </div>
+                                <div class="stat-card-icon" id="monthIcon">
+                                    <i class="bi bi-calendar-month"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="stat-card year p-4">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div style="flex: 1;">
+                                    <div class="stat-card-header">Doanh thu năm này</div>
+                                    <div class="stat-card-value" th:text="${#numbers.formatDecimal(revenueYear, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</div>
+                                    <div class="stat-card-date" id="yearDate" style="font-size: 0.75rem; opacity: 0.9; margin-top: 4px;">--</div>
+                                </div>
+                                <div class="stat-card-icon" id="yearIcon">
+                                    <i class="bi bi-calendar-check"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Top sản phẩm và Thông tin shop -->
+                <div class="row g-3 mt-4">
+                    <!-- Top sản phẩm bán được nhiều nhất -->
+                    <div class="col-12">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header bg-white border-bottom">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+                                    <h5 class="mb-0">
+                                        <i class="bi bi-trophy-fill text-warning me-2"></i>
+                                        <span id="topProductsTitle">Sản phẩm bán chạy nhất</span>
+                                    </h5>
+                                    <small class="text-muted d-flex align-items-center">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Dựa trên đơn hàng đã xác nhận trở lên
+                                    </small>
+                                </div>
+                                <!-- Bộ lọc thời gian -->
+                                <div class="row g-2">
+                                    <div class="col-md-5">
+                                        <label class="form-label small text-muted mb-1">Từ ngày:</label>
+                                        <input type="date" id="fromDate" class="form-control form-control-sm"
+                                               th:value="${fromDate != null ? #temporals.format(fromDate, 'yyyy-MM-dd') : ''}"
+                                               onchange="validateDateRange()" oninput="validateDateRange()">
+                                        <div id="fromDateError" class="text-danger small mt-1" style="display: none;"></div>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <label class="form-label small text-muted mb-1">Đến ngày:</label>
+                                        <input type="date" id="toDate" class="form-control form-control-sm"
+                                               th:value="${toDate != null ? #temporals.format(toDate, 'yyyy-MM-dd') : ''}"
+                                               onchange="validateDateRange()" oninput="validateDateRange()">
+                                        <div id="toDateError" class="text-danger small mt-1" style="display: none;"></div>
+                                    </div>
+                                    <div class="col-md-2 d-flex align-items-end gap-2">
+                                        <button type="button" id="filterBtn" class="btn btn-primary btn-sm flex-fill" onclick="filterTopProducts()">
+                                            <i class="bi bi-search"></i> Lọc
+                                        </button>
+                                        <button type="button" class="btn btn-secondary btn-sm" onclick="clearTopProductsFilter()" title="Xóa bộ lọc">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="dateRangeError" class="alert alert-danger mt-2 mb-0" style="display: none;">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    <span id="dateRangeErrorMessage"></span>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div id="topProductsContainer">
+                                    <div class="list-group list-group-flush" id="topProductsList" th:if="${topProducts != null && !topProducts.isEmpty()}">
+                                        <div th:each="product, iterStat : ${topProducts}" class="list-group-item px-0 product-card mb-2" style="cursor: pointer;" th:onclick="'showProductVariants(' + ${product.id} + ')'">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div class="d-flex align-items-center">
+                                                    <span class="badge bg-primary me-3" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%;" th:text="${iterStat.count}">1</span>
+                                                    <div class="d-flex align-items-center">
+                                                        <!-- Icon cup cho top 3 -->
+                                                        <i th:if="${iterStat.count <= 3}" class="bi bi-trophy-fill text-warning me-2" style="font-size: 1.2rem;"></i>
+                                                        <div>
+                                                            <h6 class="mb-0" th:text="${product.name}">Tên sản phẩm</h6>
+                                                            <small class="text-muted">ID: <span th:text="${product.id}">0</span></small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="text-end">
+                                                    <div class="d-flex flex-column align-items-end">
+                                                        <span class="badge bg-success fs-6 mb-1" th:text="${product.quantity} + ' sản phẩm'">0 sản phẩm</span>
+                                                        <small class="text-muted">Đã bán</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div th:if="${topProducts == null || topProducts.isEmpty()}" class="text-center text-muted py-4" id="topProductsEmpty">
+                                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                        <p>Chưa có dữ liệu sản phẩm bán chạy</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer - Thông tin shop -->
+                <footer class="mt-5 pt-4">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="footer-card">
+                                <div class="row g-0">
+                                    <!-- Brand section -->
+                                    <div class="col-md-4 footer-brand">
+                                        <div class="text-center text-md-start">
+                                            <h5 class="mb-3">
+                                                <i class="bi bi-shop me-2"></i>
+                                                <span th:text="${shopInfo.name}">META SHOP</span>
+                                            </h5>
+                                            <p class="text-white-50 mb-0" style="font-size: 0.9rem;">
+                                                <i class="bi bi-heart-fill text-danger"></i>
+                                                Chuyên cung cấp sản phẩm chất lượng cao
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <!-- Contact info section -->
+                                    <div class="col-md-8 footer-info">
+                                        <div class="row g-3">
+                                            <div class="col-md-4">
+                                                <div class="footer-info-item d-flex align-items-start">
+                                                    <i class="bi bi-envelope-fill"></i>
+                                                    <div>
+                                                        <small>Email</small>
+                                                        <span th:text="${shopInfo.email}">-</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="footer-info-item d-flex align-items-start">
+                                                    <i class="bi bi-phone-fill"></i>
+                                                    <div>
+                                                        <small>Hotline</small>
+                                                        <span th:text="${shopInfo.phone}">-</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="footer-info-item address-item d-flex align-items-start">
+                                                    <i class="bi bi-geo-alt-fill"></i>
+                                                    <div style="flex: 1; min-width: 0;">
+                                                        <small>Địa chỉ</small>
+                                                        <span th:text="${shopInfo.address}">-</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </footer>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Modal chi tiết biến thể sản phẩm -->
+<div class="modal fade" id="productVariantsModal" tabindex="-1" aria-labelledby="productVariantsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="productVariantsModalLabel">
+                    <i class="bi bi-box-seam me-2"></i>
+                    Chi tiết biến thể sản phẩm
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="productVariantsLoading" class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Đang tải...</span>
+                    </div>
+                    <p class="mt-2 text-muted">Đang tải dữ liệu...</p>
+                </div>
+                <div id="productVariantsContent" style="display: none;">
+                    <h6 id="productVariantsName" class="mb-3 text-primary"></h6>
+                    <div id="productVariantsList"></div>
+                </div>
+                <div id="productVariantsError" style="display: none;" class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    <span id="productVariantsErrorMessage">Có lỗi xảy ra khi tải dữ liệu.</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function showProductVariants(productId) {
+        const modal = new bootstrap.Modal(document.getElementById('productVariantsModal'));
+        const loading = document.getElementById('productVariantsLoading');
+        const content = document.getElementById('productVariantsContent');
+        const error = document.getElementById('productVariantsError');
+        const variantsList = document.getElementById('productVariantsList');
+        const productName = document.getElementById('productVariantsName');
+
+        // Reset và hiển thị loading
+        loading.style.display = 'block';
+        content.style.display = 'none';
+        error.style.display = 'none';
+        variantsList.innerHTML = '';
+
+        // Mở modal
+        modal.show();
+
+        // Gọi API để lấy chi tiết biến thể
+        fetch(`/admin/dashboard/product/${productId}/variants`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Không thể tải dữ liệu');
+                }
+                return response.json();
+            })
+            .then(data => {
+                loading.style.display = 'none';
+
+                if (data.variants && data.variants.length > 0) {
+                    // Hiển thị tên sản phẩm
+                    productName.textContent = data.productName;
+
+                    // Tạo bảng hiển thị biến thể
+                    let html = `
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>STT</th>
+                                        <th>Màu sắc</th>
+                                        <th>Kích thước</th>
+                                        <th>Giá</th>
+                                        <th class="text-end">Số lượng đã bán</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+
+                    data.variants.forEach((variant, index) => {
+                        const price = new Intl.NumberFormat('vi-VN', {
+                            style: 'currency',
+                            currency: 'VND'
+                        }).format(variant.price);
+
+                        html += `
+                            <tr>
+                                <td>${index + 1}</td>
+                                <td>
+                                    <span class="badge bg-info">${variant.color}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">${variant.size}</span>
+                                </td>
+                                <td>${price}</td>
+                                <td class="text-end">
+                                    <span class="badge bg-success fs-6">${variant.quantity} sản phẩm</span>
+                                </td>
+                            </tr>
+                        `;
+                    });
+
+                    html += `
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-3 text-muted">
+                            <small><i class="bi bi-info-circle me-1"></i>Tổng số biến thể: ${data.totalVariants}</small>
+                        </div>
+                    `;
+
+                    variantsList.innerHTML = html;
+                    content.style.display = 'block';
+                } else {
+                    error.style.display = 'block';
+                    document.getElementById('productVariantsErrorMessage').textContent = 'Không có dữ liệu biến thể cho sản phẩm này.';
+                }
+            })
+            .catch(err => {
+                loading.style.display = 'none';
+                error.style.display = 'block';
+                document.getElementById('productVariantsErrorMessage').textContent = 'Có lỗi xảy ra: ' + err.message;
+            });
+    }
+
+    // Thêm hover effect cho product card
+    document.addEventListener('DOMContentLoaded', function() {
+        // Cập nhật icon cho các card doanh thu theo thời gian thực
+        updateRevenueIcons();
+
+        const productCards = document.querySelectorAll('.product-card');
+        productCards.forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.backgroundColor = '#f8f9fa';
+                this.style.transform = 'translateX(4px)';
+                this.style.transition = 'all 0.2s ease';
+            });
+            card.addEventListener('mouseleave', function() {
+                this.style.backgroundColor = '';
+                this.style.transform = '';
+            });
+        });
+    });
+
+    function updateRevenueIcons() {
+        const now = new Date();
+        const dayOfWeek = now.getDay(); // 0 = Chủ nhật, 1 = Thứ 2, ...
+        const month = now.getMonth(); // 0 = Tháng 1, 11 = Tháng 12
+        const year = now.getFullYear();
+        const dayOfMonth = now.getDate();
+
+        const dayNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+        const monthNames = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
+            'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+
+        // Icon cho hôm nay - hiển thị thứ trong tuần với icon phù hợp
+        const todayIcon = document.getElementById('todayIcon');
+        const todayDate = document.getElementById('todayDate');
+        if (todayIcon) {
+            const dayIcons = {
+                0: 'bi-calendar-event', // Chủ nhật
+                1: 'bi-calendar-day',   // Thứ 2
+                2: 'bi-calendar-day',   // Thứ 3
+                3: 'bi-calendar-day',   // Thứ 4
+                4: 'bi-calendar-day',   // Thứ 5
+                5: 'bi-calendar-week',  // Thứ 6
+                6: 'bi-calendar-event'  // Thứ 7
+            };
+            todayIcon.innerHTML = `<i class="bi ${dayIcons[dayOfWeek]}"></i>`;
+            todayIcon.title = dayNames[dayOfWeek] + ' ngày ' + dayOfMonth;
+        }
+        if (todayDate) {
+            todayDate.textContent = dayNames[dayOfWeek] + ' ngày ' + dayOfMonth + ' ' + monthNames[month] + ' năm ' + year;
+        }
+
+        // Icon cho tuần này - hiển thị icon tuần với tooltip
+        const weekIcon = document.getElementById('weekIcon');
+        const weekDate = document.getElementById('weekDate');
+        if (weekIcon) {
+            // Tính tuần hiện tại trong năm
+            const startOfYear = new Date(year, 0, 1);
+            const daysSinceStart = Math.floor((now - startOfYear) / (1000 * 60 * 60 * 24));
+            const weekNumber = Math.ceil((daysSinceStart + startOfYear.getDay() + 1) / 7);
+            weekIcon.innerHTML = '<i class="bi bi-calendar-week"></i>';
+            weekIcon.title = 'Tuần ' + weekNumber + ' của năm ' + year;
+        }
+        if (weekDate) {
+            // Tính tuần hiện tại trong năm
+            const startOfYear = new Date(year, 0, 1);
+            const daysSinceStart = Math.floor((now - startOfYear) / (1000 * 60 * 60 * 24));
+            const weekNumber = Math.ceil((daysSinceStart + startOfYear.getDay() + 1) / 7);
+            weekDate.textContent = 'Tuần ' + weekNumber + ' của năm ' + year;
+        }
+
+        // Icon cho tháng này - hiển thị tháng hiện tại
+        const monthIcon = document.getElementById('monthIcon');
+        const monthDate = document.getElementById('monthDate');
+        if (monthIcon) {
+            monthIcon.innerHTML = '<i class="bi bi-calendar-month"></i>';
+            monthIcon.title = monthNames[month] + ' năm ' + year;
+        }
+        if (monthDate) {
+            monthDate.textContent = monthNames[month] + ' năm ' + year;
+        }
+
+        // Icon cho năm này - hiển thị năm hiện tại
+        const yearIcon = document.getElementById('yearIcon');
+        const yearDate = document.getElementById('yearDate');
+        if (yearIcon) {
+            yearIcon.innerHTML = '<i class="bi bi-calendar-check"></i>';
+            yearIcon.title = 'Năm ' + year;
+        }
+        if (yearDate) {
+            yearDate.textContent = 'Năm ' + year;
+        }
+    }
+
+    // Function để validate date range
+    function validateDateRange() {
+        const fromDateInput = document.getElementById('fromDate');
+        const toDateInput = document.getElementById('toDate');
+
+        if (!fromDateInput || !toDateInput) {
+            return true;
+        }
+
+        const fromDate = fromDateInput.value;
+        const toDate = toDateInput.value;
+        const fromDateError = document.getElementById('fromDateError');
+        const toDateError = document.getElementById('toDateError');
+        const dateRangeError = document.getElementById('dateRangeError');
+        const dateRangeErrorMessage = document.getElementById('dateRangeErrorMessage');
+        const filterBtn = document.getElementById('filterBtn');
+
+        // Reset errors
+        if (fromDateError) {
+            fromDateError.style.display = 'none';
+            fromDateError.textContent = '';
+        }
+        if (toDateError) {
+            toDateError.style.display = 'none';
+            toDateError.textContent = '';
+        }
+        if (dateRangeError) {
+            dateRangeError.style.display = 'none';
+        }
+
+        let isValid = true;
+
+        // Set min/max cho date inputs để ngăn chặn chọn ngày không hợp lệ
+        // Phải set trước khi validate để ngăn chặn chọn ngày không hợp lệ
+        if (fromDate) {
+            toDateInput.setAttribute('min', fromDate);
+        } else {
+            toDateInput.removeAttribute('min');
+        }
+
+        if (toDate) {
+            fromDateInput.setAttribute('max', toDate);
+        } else {
+            fromDateInput.removeAttribute('max');
+        }
+
+        // Validate: từ ngày không được sau đến ngày
+        if (fromDate && toDate) {
+            const fromDateObj = new Date(fromDate);
+            const toDateObj = new Date(toDate);
+
+            // So sánh chính xác ngày (bỏ qua giờ)
+            fromDateObj.setHours(0, 0, 0, 0);
+            toDateObj.setHours(0, 0, 0, 0);
+
+            if (fromDateObj > toDateObj) {
+                isValid = false;
+                if (fromDateError) {
+                    fromDateError.textContent = 'Từ ngày không được sau đến ngày';
+                    fromDateError.style.display = 'block';
+                }
+                if (toDateError) {
+                    toDateError.textContent = 'Đến ngày không được trước từ ngày';
+                    toDateError.style.display = 'block';
+                }
+                if (dateRangeError && dateRangeErrorMessage) {
+                    const fromDateFormatted = formatDateForDisplay(fromDate);
+                    const toDateFormatted = formatDateForDisplay(toDate);
+                    dateRangeErrorMessage.textContent = `Từ ngày (${fromDateFormatted}) không được sau đến ngày (${toDateFormatted}). Vui lòng chọn lại.`;
+                    dateRangeError.style.display = 'block';
+                }
+
+                // Thêm class để highlight input có lỗi
+                fromDateInput.classList.add('is-invalid');
+                toDateInput.classList.add('is-invalid');
+            } else {
+                // Xóa class invalid nếu hợp lệ
+                fromDateInput.classList.remove('is-invalid');
+                toDateInput.classList.remove('is-invalid');
+            }
+        } else {
+            // Xóa class invalid nếu một trong hai trống
+            fromDateInput.classList.remove('is-invalid');
+            toDateInput.classList.remove('is-invalid');
+        }
+
+        // Enable/disable nút Lọc
+        if (filterBtn) {
+            filterBtn.disabled = !isValid;
+            if (!isValid) {
+                filterBtn.classList.add('disabled');
+                filterBtn.style.opacity = '0.6';
+                filterBtn.style.cursor = 'not-allowed';
+            } else {
+                filterBtn.classList.remove('disabled');
+                filterBtn.style.opacity = '1';
+                filterBtn.style.cursor = 'pointer';
+            }
+        }
+
+        return isValid;
+    }
+
+    // Function để filter top products theo thời gian (AJAX - không reload trang)
+    async function filterTopProducts() {
+        const fromDate = document.getElementById('fromDate').value;
+        const toDate = document.getElementById('toDate').value;
+
+        // Validate trước khi filter
+        if (!validateDateRange()) {
+            return;
+        }
+
+        // Lưu vào localStorage
+        if (fromDate) {
+            localStorage.setItem('topProductsFromDate', fromDate);
+        } else {
+            localStorage.removeItem('topProductsFromDate');
+        }
+
+        if (toDate) {
+            localStorage.setItem('topProductsToDate', toDate);
+        } else {
+            localStorage.removeItem('topProductsToDate');
+        }
+
+        // Build URL với query parameters
+        const params = new URLSearchParams();
+        if (fromDate) params.append('fromDate', fromDate);
+        if (toDate) params.append('toDate', toDate);
+
+        // Cập nhật URL trong browser history mà không reload trang
+        const newUrl = '/admin/dashboard' + (params.toString() ? '?' + params.toString() : '');
+        window.history.pushState({}, '', newUrl);
+
+        // Hiển thị loading
+        const topProductsContainer = document.getElementById('topProductsContainer');
+        const topProductsList = document.getElementById('topProductsList');
+        const topProductsEmpty = document.getElementById('topProductsEmpty');
+
+        if (topProductsContainer) {
+            topProductsContainer.style.opacity = '0.5';
+            topProductsContainer.style.pointerEvents = 'none';
+        }
+
+        try {
+            // Gọi API để lấy dữ liệu
+            const response = await fetch(`/admin/dashboard/api/top-products?${params.toString()}`);
+            if (!response.ok) {
+                throw new Error('Không thể tải dữ liệu');
+            }
+
+            const data = await response.json();
+            const topProducts = data.topProducts || [];
+
+            // Cập nhật title
+            const titleElement = document.getElementById('topProductsTitle');
+            if (titleElement) {
+                if (fromDate && toDate) {
+                    const fromDateFormatted = formatDateForDisplay(fromDate);
+                    const toDateFormatted = formatDateForDisplay(toDate);
+                    titleElement.textContent = `Sản phẩm bán chạy nhất từ ${fromDateFormatted} đến ${toDateFormatted}`;
+                } else if (fromDate) {
+                    const fromDateFormatted = formatDateForDisplay(fromDate);
+                    titleElement.textContent = `Sản phẩm bán chạy nhất từ ${fromDateFormatted}`;
+                } else if (toDate) {
+                    const toDateFormatted = formatDateForDisplay(toDate);
+                    titleElement.textContent = `Sản phẩm bán chạy nhất đến ${toDateFormatted}`;
+                } else {
+                    titleElement.textContent = 'Sản phẩm bán chạy nhất';
+                }
+            }
+
+            // Cập nhật danh sách sản phẩm
+            const topProductsContainer = document.getElementById('topProductsContainer');
+            let topProductsList = document.getElementById('topProductsList');
+            let topProductsEmpty = document.getElementById('topProductsEmpty');
+
+            if (topProducts.length > 0) {
+                // Tạo hoặc cập nhật list
+                if (!topProductsList) {
+                    topProductsList = document.createElement('div');
+                    topProductsList.id = 'topProductsList';
+                    topProductsList.className = 'list-group list-group-flush';
+                    topProductsContainer.appendChild(topProductsList);
+                }
+
+                let html = '';
+                topProducts.forEach((product, index) => {
+                    html += `
+                        <div class="list-group-item px-0 product-card mb-2" style="cursor: pointer;" onclick="showProductVariants(${product.id})">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center">
+                                    <span class="badge bg-primary me-3" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%;">${index + 1}</span>
+                                    <div class="d-flex align-items-center">
+                                        ${index < 3 ? '<i class="bi bi-trophy-fill text-warning me-2" style="font-size: 1.2rem;"></i>' : ''}
+                                        <div>
+                                            <h6 class="mb-0">${escapeHtml(product.name)}</h6>
+                                            <small class="text-muted">ID: ${product.id}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="d-flex flex-column align-items-end">
+                                        <span class="badge bg-success fs-6 mb-1">${product.quantity} sản phẩm</span>
+                                        <small class="text-muted">Đã bán</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                topProductsList.innerHTML = html;
+                topProductsList.style.display = 'block';
+
+                // Ẩn empty message nếu có
+                if (topProductsEmpty) {
+                    topProductsEmpty.style.display = 'none';
+                }
+            } else {
+                // Ẩn list nếu có
+                if (topProductsList) {
+                    topProductsList.style.display = 'none';
+                }
+
+                // Tạo hoặc hiển thị empty message
+                if (!topProductsEmpty) {
+                    topProductsEmpty = document.createElement('div');
+                    topProductsEmpty.id = 'topProductsEmpty';
+                    topProductsEmpty.className = 'text-center text-muted py-4';
+                    topProductsEmpty.innerHTML = `
+                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                        <p>Chưa có dữ liệu sản phẩm bán chạy</p>
+                    `;
+                    topProductsContainer.appendChild(topProductsEmpty);
+                }
+                topProductsEmpty.style.display = 'block';
+            }
+
+            // Khôi phục opacity và pointer events
+            if (topProductsContainer) {
+                topProductsContainer.style.opacity = '1';
+                topProductsContainer.style.pointerEvents = 'auto';
+            }
+        } catch (error) {
+            console.error('Error filtering products:', error);
+            alert('Có lỗi xảy ra khi lọc dữ liệu: ' + error.message);
+            const topProductsContainer = document.getElementById('topProductsContainer');
+            if (topProductsContainer) {
+                topProductsContainer.style.opacity = '1';
+                topProductsContainer.style.pointerEvents = 'auto';
+            }
+        }
+    }
+
+    // Helper function để escape HTML (bảo mật)
+    function escapeHtml(text) {
+        const map = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        };
+        return text ? text.replace(/[&<>"']/g, m => map[m]) : '';
+    }
+
+    // Helper function để format date từ yyyy-MM-dd sang dd/MM/yyyy
+    function formatDateForDisplay(dateStr) {
+        if (!dateStr) return '';
+        const parts = dateStr.split('-');
+        if (parts.length === 3) {
+            return parts[2] + '/' + parts[1] + '/' + parts[0];
+        }
+        return dateStr;
+    }
+
+    // Function để xóa bộ lọc (AJAX - không reload trang)
+    async function clearTopProductsFilter() {
+        // Xóa khỏi localStorage
+        localStorage.removeItem('topProductsFromDate');
+        localStorage.removeItem('topProductsToDate');
+
+        // Xóa giá trị trong input
+        const fromDateInput = document.getElementById('fromDate');
+        const toDateInput = document.getElementById('toDate');
+        if (fromDateInput) fromDateInput.value = '';
+        if (toDateInput) toDateInput.value = '';
+
+        // Reset min/max attributes
+        if (fromDateInput) fromDateInput.removeAttribute('max');
+        if (toDateInput) toDateInput.removeAttribute('min');
+
+        // Reset validation errors và remove invalid classes
+        const fromDateError = document.getElementById('fromDateError');
+        const toDateError = document.getElementById('toDateError');
+        const dateRangeError = document.getElementById('dateRangeError');
+        if (fromDateError) {
+            fromDateError.style.display = 'none';
+            fromDateError.textContent = '';
+        }
+        if (toDateError) {
+            toDateError.style.display = 'none';
+            toDateError.textContent = '';
+        }
+        if (dateRangeError) {
+            dateRangeError.style.display = 'none';
+        }
+        if (fromDateInput) {
+            fromDateInput.classList.remove('is-invalid');
+        }
+        if (toDateInput) {
+            toDateInput.classList.remove('is-invalid');
+        }
+
+        // Enable nút Lọc
+        const filterBtn = document.getElementById('filterBtn');
+        if (filterBtn) {
+            filterBtn.disabled = false;
+            filterBtn.classList.remove('disabled');
+            filterBtn.style.opacity = '1';
+            filterBtn.style.cursor = 'pointer';
+        }
+
+        // Cập nhật URL
+        window.history.pushState({}, '', '/admin/dashboard');
+
+        // Gọi lại filter với giá trị rỗng
+        await filterTopProducts();
+    }
+
+    // Khôi phục giá trị từ localStorage khi load trang (nếu không có từ URL)
+    (function() {
+        const fromDateInput = document.getElementById('fromDate');
+        const toDateInput = document.getElementById('toDate');
+
+        // Kiểm tra xem có giá trị từ URL không
+        const urlParams = new URLSearchParams(window.location.search);
+        const hasUrlFromDate = urlParams.has('fromDate');
+        const hasUrlToDate = urlParams.has('toDate');
+
+        // Nếu có giá trị từ URL, cập nhật localStorage
+        if (hasUrlFromDate) {
+            const urlFromDate = urlParams.get('fromDate');
+            if (urlFromDate) {
+                localStorage.setItem('topProductsFromDate', urlFromDate);
+            }
+        } else if (fromDateInput && !fromDateInput.value) {
+            // Nếu không có từ URL và input trống, khôi phục từ localStorage
+            const savedFromDate = localStorage.getItem('topProductsFromDate');
+            if (savedFromDate) {
+                fromDateInput.value = savedFromDate;
+            }
+        }
+
+        if (hasUrlToDate) {
+            const urlToDate = urlParams.get('toDate');
+            if (urlToDate) {
+                localStorage.setItem('topProductsToDate', urlToDate);
+            }
+        } else if (toDateInput && !toDateInput.value) {
+            // Nếu không có từ URL và input trống, khôi phục từ localStorage
+            const savedToDate = localStorage.getItem('topProductsToDate');
+            if (savedToDate) {
+                toDateInput.value = savedToDate;
+            }
+        }
+
+        // Validate sau khi khôi phục giá trị và set min/max ban đầu
+        if (fromDateInput && toDateInput) {
+            // Set min/max ban đầu nếu có giá trị
+            if (fromDateInput.value) {
+                toDateInput.setAttribute('min', fromDateInput.value);
+            }
+            if (toDateInput.value) {
+                fromDateInput.setAttribute('max', toDateInput.value);
+            }
+        }
+        validateDateRange();
+
+        // Nếu có giá trị trong localStorage nhưng không có trong URL, tự động apply filter
+        const hasLocalStorageFilter = localStorage.getItem('topProductsFromDate') || localStorage.getItem('topProductsToDate');
+
+        if (!hasUrlFromDate && !hasUrlToDate && hasLocalStorageFilter) {
+            // Tự động apply filter từ localStorage
+            const savedFromDate = localStorage.getItem('topProductsFromDate');
+            const savedToDate = localStorage.getItem('topProductsToDate');
+
+            if (fromDateInput) fromDateInput.value = savedFromDate || '';
+            if (toDateInput) toDateInput.value = savedToDate || '';
+
+            // Validate trước khi filter
+            if (validateDateRange()) {
+                // Tự động filter
+                filterTopProducts();
+            }
+        }
+    })();
+
+    // Cập nhật title khi có filter
+    (function() {
+        const fromDateStr = /*[[${fromDate != null ? #temporals.format(fromDate, 'dd/MM/yyyy') : ''}]]*/ '';
+        const toDateStr = /*[[${toDate != null ? #temporals.format(toDate, 'dd/MM/yyyy') : ''}]]*/ '';
+        const titleElement = document.getElementById('topProductsTitle');
+
+        if (titleElement) {
+            if (fromDateStr && toDateStr) {
+                titleElement.textContent = `Sản phẩm bán chạy nhất từ ${fromDateStr} đến ${toDateStr}`;
+            } else if (fromDateStr) {
+                titleElement.textContent = `Sản phẩm bán chạy nhất từ ${fromDateStr}`;
+            } else if (toDateStr) {
+                titleElement.textContent = `Sản phẩm bán chạy nhất đến ${toDateStr}`;
+            } else {
+                titleElement.textContent = 'Sản phẩm bán chạy nhất';
+            }
+        }
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+<div th:fragment="paymentMethods" class="card shadow-sm">
+    <div class="card-body">
+        <h5 class="card-title mb-3">Phương Thức Thanh Toán</h5>
+
+        <!-- COD -->
+        <label class="payment-option mb-2" for="cod">
+            <input class="form-check-input me-2" type="radio" name="payMethod" id="cod">
+            <span class="pay-symbol">
+        <img class="pay-logo" th:src="@{/images/payments/cash.svg}" alt="Tiền mặt"
+             onerror="this.style.display='none';this.nextElementSibling.classList.remove('d-none');">
+        <i class="bi bi-cash-stack pay-icon d-none" aria-hidden="true"></i>
+      </span>
+            <div>
+                <div class="fw-semibold">Nhận hàng thanh toán (COD)</div>
+                <div class="small text-secondary">Thanh toán bằng tiền mặt khi nhận hàng</div>
+            </div>
+        </label>
+
+        <!-- VNPay -->
+        <label class="payment-option" for="vnpay">
+            <input class="form-check-input me-2" type="radio" name="payMethod" id="vnpay" checked>
+            <span class="pay-symbol">
+        <img class="pay-logo" th:src="@{/images/payments/vnpay-logo.svg}" alt="VNPay"
+             onerror="this.style.display='none';this.nextElementSibling.classList.remove('d-none');">
+        <i class="bi bi-qr-code pay-icon d-none" aria-hidden="true"></i>
+      </span>
+            <div class="w-100">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div class="fw-semibold">Thanh toán VNPay</div>
+                    <div class="method-tags d-none d-md-flex gap-1"></div>
+                </div>
+                <div class="small text-secondary">Quét QR, thẻ ATM nội địa hoặc thẻ quốc tế qua cổng VNPay</div>
+            </div>
+        </label>
+    </div>
+</div>
+
+</body>
+</html>

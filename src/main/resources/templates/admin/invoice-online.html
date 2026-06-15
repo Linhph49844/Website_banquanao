@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản trị · Hóa đơn</title>
+
+    <!-- Bootstrap & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+
+    <style>
+        :root{
+            --bg: #f6f7fb;
+            --muted: #6c757d;
+            --radius: 14px;
+            --shadow: 0 10px 30px rgba(18,38,63,.06);
+        }
+        html,body{ height:100%; background:var(--bg); }
+        .page-header{
+            display:flex; gap:16px; align-items:center; justify-content:space-between;
+            margin-bottom: 14px;
+        }
+        .page-title{ font-weight:700; letter-spacing:.2px; margin:0; }
+        .card-ui{
+            border:0; border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden;
+            background:#fff;
+        }
+        .filters .form-label{ font-size:.8rem; color:var(--muted); margin-bottom:.35rem; }
+        .badge{ border-radius:999px; font-weight:600; padding:.45rem .65rem; }
+        .order-code{ font-weight:700; }
+        .order-customer{ color:var(--muted); }
+        .table thead th{
+            text-transform:uppercase; font-size:.82rem; letter-spacing:.05em; color:var(--muted);
+            background:#fff; position: sticky; top: 0; z-index: 5;
+        }
+        .table tbody tr{ transition: background-color .15s ease; }
+        .table tbody tr:hover{ background:#fcfcfd; }
+        .empty{
+            padding:3rem 1rem; text-align:center; color:var(--muted);
+        }
+        .empty i{ font-size:2.5rem; display:block; margin-bottom:.5rem; opacity:.6; }
+
+        .pager-wrap .btn{ border-radius: 10px; }
+
+        /* Toolbar bulk actions */
+        .bulk-toolbar{
+            display:flex; gap:8px; align-items:center; padding:10px 12px;
+            background:#fff; border:1px solid #eee; border-radius:10px; margin-bottom:10px;
+            box-shadow: var(--shadow);
+        }
+        .bulk-count{ font-weight:600; }
+        .bulk-toolbar .form-select, .bulk-toolbar .btn{ height:38px }
+
+        /* Mobile cards */
+        @media (max-width: 991.98px){
+            .table-responsive{ overflow:visible; }
+            table.table{ display:block; }
+            table.table thead{ display:none; }
+            table.table tbody tr{
+                display:block; margin:0 0 12px 0; border:1px solid #eee; border-radius:12px; background:#fff;
+                padding:12px 12px;
+            }
+            table.table tbody td{
+                display:flex; justify-content:space-between; align-items:center;
+                border:0 !important; padding:.35rem 0 !important;
+            }
+            table.table tbody td[data-col]::before{
+                content: attr(data-col);
+                font-size:.8rem; color:var(--muted); margin-right:12px;
+            }
+            .card-footer{ background:transparent; border:0; padding:0 0 .5rem 0; }
+            .card-ui{ box-shadow:none; }
+            .col-select::before{ content:'Chọn'; font-size:.8rem; color:#6c757d; margin-right:12px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="row g-0">
+        <!-- Sidebar -->
+        <div th:replace="Layout/dashsitebar :: dashsitebar(${fullName})"></div>
+
+        <!-- Main -->
+        <main class="col-12 col-md-9">
+            <div th:replace="Layout/dashheader :: dashheader(fullName=${fullName})"></div>
+
+            <div class="p-3">
+                <!-- Header -->
+                <div class="page-header">
+                    <h2 class="page-title">Quản Lý Hóa Đơn </h2>
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/dashboard}">
+                        <i class="bi bi-speedometer2 me-1"></i> Bảng điều khiển
+                    </a>
+                </div>
+
+                <!-- Thông báo-->
+                <!-- Flash Alerts (top) -->
+                <div id="flashArea" class="sticky-top" style="z-index:1060; top: 0.5rem;">
+                    <div class="container px-0">
+
+                        <!-- Success -->
+                        <div class="alert alert-success alert-dismissible fade show mb-2"
+                             th:if="${success != null}" role="alert">
+                            <i class="bi bi-check-circle me-1"></i>
+                            <span th:text="${success}">Thao tác thành công.</span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <!-- Info -->
+                        <div class="alert alert-info alert-dismissible fade show mb-2"
+                             th:if="${info != null}" role="alert">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <span th:text="${info}">Thông báo.</span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <!-- Warning / message -->
+                        <div class="alert alert-warning alert-dismissible fade show mb-2"
+                             th:if="${message != null}" role="alert">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            <span th:text="${message}">Cảnh báo.</span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <!-- Error -->
+                        <div class="alert alert-danger alert-dismissible fade show mb-2"
+                             th:if="${error != null}" role="alert">
+                            <i class="bi bi-x-circle me-1"></i>
+                            <span th:text="${error}">Có lỗi xảy ra.</span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                    </div>
+                </div>
+
+
+                <!-- ADDED: Tabs -->
+                <!-- ADDED: Tabs Online / Offline -->
+                <ul class="nav nav-tabs mb-3">
+                    <!--                    <li class="nav-item">-->
+                    <!--                        <a class="nav-link"-->
+                    <!--                           th:classappend="${tab == null or tab == ''} ? ' active'"-->
+                    <!--                           th:href="@{/admin/invoices}">-->
+                    <!--                            Tất cả-->
+                    <!--                        </a>-->
+                    <!--                    </li>-->
+                    <li class="nav-item">
+                        <a class="nav-link"
+                           th:classappend="${tab == 'online'} ? ' active'"
+                           th:href="@{/admin/invoices(tab='online')}">
+                            Online
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link"
+                           th:classappend="${tab == 'offline'} ? ' active'"
+                           th:href="@{/admin/invoices(tab='offline')}">
+                            Hóa Đơn Tại Quầy
+                        </a>
+                    </li>
+                </ul>
+
+                <!-- ========== /CHANGED ========== -->
+
+                <!-- Filters -->
+                <form class="filters mb-3" method="get">
+                    <input type="hidden" name="tab" th:value="${tab}">
+
+                    <!-- ROW 1: Tìm kiếm + Hình thức + Trạng thái thanh toán -->
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-lg-6">
+                            <label class="form-label">Tìm kiếm</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                                <input class="form-control" type="text" name="q"
+                                       placeholder="Nhập mã đơn / tên khách..."
+                                       th:value="${q}">
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label">Hình thức thanh toán</label>
+                            <select class="form-select" name="payMethod">
+                                <option th:value="${null}" th:selected="${payMethod == null}">-- Tất cả --</option>
+                                <option value="cash" th:selected="${payMethod != null and payMethod.name() == 'cash'}">Tiền Mặt</option>
+                                <option value="e_wallet" th:selected="${payMethod != null and payMethod.name() == 'e_wallet'}"> Chuyển khoản</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label">Trạng thái thanh toán</label>
+                            <select class="form-select" name="payStatus">
+                                <option th:value="${null}" th:selected="${payStatus == null}">-- Tất cả --</option>
+                                <option value="pending"   th:selected="${payStatus != null and payStatus.name() == 'pending'}">Chờ xác nhận</option>
+                                <option value="completed" th:selected="${payStatus != null and payStatus.name() == 'completed'}">Đã thanh toán</option>
+                                <option value="refunded"  th:selected="${payStatus != null and payStatus.name() == 'refunded'}">Đã hoàn tiền</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- ROW 2: Trạng thái đơn + Ngày/Tháng + Nút -->
+                    <div class="row g-2 align-items-end mt-0">
+                        <div class="col-12 col-lg-4">
+                            <label class="form-label">Trạng thái đơn</label>
+                            <select class="form-select" name="status">
+                                <option value="" th:selected="${status == null}">-- Tất cả --</option>
+                                <option th:each="s : ${allStatuses}"
+                                        th:if="${s.name() != 'user_confirm'}"
+                                        th:value="${s.name()}"
+                                        th:selected="${status != null and status.name() == s.name()}"
+                                        th:text="${s.vi}">
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label">Từ ngày</label>
+                            <input class="form-control" type="date" name="from" th:value="${from}">
+                        </div>
+
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label">Đến ngày</label>
+                            <input class="form-control" type="date" name="to" th:value="${to}">
+                        </div>
+
+                        <div class="col-12 col-md-6 col-lg-2">
+                            <label class="form-label">Tháng</label>
+                            <input class="form-control" type="month" name="month"
+                                   th:value="${month != null ? month : ''}">
+                        </div>
+
+                        <div class="col-12 col-lg-2 d-grid">
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-dark flex-fill" type="submit">
+                                    <i class="bi bi-funnel me-1"></i> Lọc
+                                </button>
+                                <a class="btn btn-outline-secondary"
+                                   th:href="@{/admin/invoices(tab=${tab})}"
+                                   title="Xóa toàn bộ bộ lọc">
+                                    Xóa
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+
+                <!-- NEW: Bulk toolbar (ẩn/hiện bằng JS) -->
+                <div id="bulkToolbar" class="bulk-toolbar d-none">
+                    <div class="bulk-count"><span id="bulkCount">0</span> đã chọn</div>
+                    <select id="bulkAction" class="form-select w-auto">
+                        <option value="">-- Chọn tác vụ --</option>
+                        <option value="confirm_paid">Xác nhận đơn</option>
+                        <option value="ship">Chuyển giao hàng</option>
+                        <option value="deliver">Giao hàng thành công</option>
+                        <option value="cancel">Hủy đơn</option>
+                        <option value="fail_delivery">Giao hàng thất bại</option>
+                    </select>
+                    <button id="openBulkModal" class="btn btn-primary" disabled data-bs-toggle="modal" data-bs-target="#bulkModal">
+                        <i class="bi bi-lightning-charge"></i> Thực hiện
+                    </button>
+                    <button id="clearSelection" class="btn btn-outline-secondary" type="button">
+                        Bỏ chọn
+                    </button>
+                </div>
+
+                <!-- Results -->
+                <div class="card-ui">
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <!-- NEW: cột chọn -->
+
+                                <th>Mã đơn</th>
+                                <th>Ngày</th>
+                                <th class="text-end">Tổng</th>
+                                <th>Thanh toán</th>
+                                <th>Trạng thái</th>
+                                <th>Hóa đơn</th>
+
+                                <th class="text-end">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <!-- Dòng dữ liệu -->
+                            <tr th:each="inv : ${invoices.content}">
+                                <!-- NEW: checkbox per row -->
+                                <!--                                <td class="col-select" data-col="Chọn">-->
+                                <!--                                    <input class="form-check-input row-check"-->
+                                <!--                                           type="checkbox"-->
+                                <!--                                           th:value="${inv.id}"-->
+                                <!--                                           th:disabled="${inv.orderType != null and inv.orderType.name() == 'offline'}"-->
+                                <!--                                           th:title="${inv.orderType != null and inv.orderType.name() == 'offline' ? 'Đơn offline không áp dụng bulk' : ''}">-->
+                                <!--                                </td>-->
+
+                                <td data-col="Mã đơn">
+                                    <div class="order-code" th:text="${inv.code}">INV001</div>
+                                    <div class="order-customer small" th:text="${inv.recipientName}">Tên KH</div>
+                                </td>
+
+                                <td data-col="Ngày"
+                                    th:text="${inv.transactionDate != null ? #temporals.format(inv.transactionDate,'dd/MM/yyyy HH:mm') : (inv.deliveryDate != null ? #temporals.format(inv.deliveryDate,'dd/MM/yyyy') : '-')}">--</td>
+
+                                <td data-col="Tổng" class="text-end"
+                                    th:text="${#numbers.formatDecimal(inv.totalAmount,0,'POINT',0,'POINT')} + ' đ'">0 đ</td>
+
+                                <!-- Thanh toán -->
+                                <td data-col="Thanh toán">
+                    <span class="badge"
+                          th:classappend="${inv.getPaymentStatus() != null ? inv.getPaymentStatus().css : 'bg-secondary'}"
+                          th:text="${inv.getPaymentStatus() != null ? inv.getPaymentStatus().vi  : 'Chưa rõ'}">
+                      Chưa rõ
+                    </span>
+                                    <span th:if="${inv.getPaymentStatus() != null and inv.getPaymentStatus().name() == 'refunded'}"></span>
+                                </td>
+
+                                <!-- Trạng thái đơn -->
+
+                                <td data-col="Trạng thái">
+                        <span class="badge"
+                              th:classappend="${inv.displayStatus != null ? inv.displayStatus.css : 'bg-secondary'}"
+                              th:text="${inv.displayStatus != null ? inv.displayStatus.vi  : 'Không rõ'}">
+                          Không rõ
+                        </span>
+                                </td>
+                                <td data-col="Hóa đơn">
+                                    <div class="order-meta">
+                                        <span th:text="${inv.orderType}">online</span>
+                                    </div>
+                                </td>
+                                <td data-col="Thao tác" class="text-end">
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                       th:href="@{/admin/invoices/{id}(id=${inv.id}, q=${q}, status=${status}, page=${invoices.number}, from=${from}, to=${to}, month=${month}, payMethod=${payMethod}, tab=${tab})}">
+                                        <i class="bi bi-eye"></i> Chi tiết
+                                    </a>
+                                    <th:block th:if="${inv.getPaymentStatus() != null
+                                              and inv.getPaymentStatus().name() == 'pending'
+                                             and (inv.status != null
+                                             and (inv.status.name() == 'cancelled' or inv.status.name() == 'returned'))}">
+
+                                        <form class="d-inline-block ms-1" method="post" th:action="@{/admin/invoices/bulk}">
+                                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                            <input type="hidden" name="actionType" value="confirm_refund"/>
+                                            <input type="hidden" name="invoiceIds" th:value="${inv.id}"/>
+                                            <input type="hidden" name="note" value="Hoàn tiền ví cho khách"/>
+                                            <button type="submit" class="btn btn-sm btn-warning" title="Xác nhận đã hoàn tiền cho đơn này">
+                                                <i class="bi bi-arrow-counterclockwise me-1"></i> Hoàn tiền
+                                            </button>
+                                        </form>
+                                    </th:block>
+                                </td>
+                                <!-- [ADD-LIST-REFUND] nút xác nhận hoàn tiền, chỉ hiện khi đủ điều kiện -->
+
+
+                            </tr>
+
+                            <!-- Rỗng -->
+                            <tr th:if="${#lists.isEmpty(invoices.content)}">
+                                <td colspan="8" class="empty">
+                                    <i class="bi bi-receipt-cutoff"></i>
+                                    Không có hóa đơn phù hợp bộ lọc.
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="card-footer d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                        <div class="small text-muted">
+                            Trang <span th:text="${invoices.number + 1}">1</span>/<span th:text="${invoices.totalPages}">1</span>
+                            — Tổng <span th:text="${invoices.totalElements}">0</span> đơn
+                        </div>
+                        <div class="btn-group pager-wrap">
+                            <a class="btn btn-outline-secondary btn-sm"
+                               th:classappend="${invoices.first} ? ' disabled'"
+                               th:href="@{/admin/invoices(page=${invoices.number - 1}, q=${q}, status=${status}, tab=${tab})}">
+                                <i class="bi bi-chevron-left"></i> Trước
+                            </a>
+                            <a class="btn btn-outline-secondary btn-sm"
+                               th:classappend="${invoices.last} ? ' disabled'"
+                               th:href="@{/admin/invoices(page=${invoices.number + 1}, q=${q}, status=${status}, tab=${tab})}">
+                                Sau <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- NEW: Bulk Action Modal -->
+                    <div class="modal fade" id="bulkModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <form class="modal-content" method="post" th:action="@{/admin/invoices/bulk}">
+                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <div class="modal-header">
+                                    <h5 class="modal-title"><i class="bi bi-gear"></i> Thực hiện tác vụ</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Tác vụ</label>
+                                        <input type="text" id="modalActionLabel" class="form-control" readonly>
+                                        <input type="hidden" id="modalActionType" name="actionType">
+                                    </div>
+
+                                    <!-- NEW: fields chỉ hiện với confirm_paid/refund -->
+                                    <div id="paymentFields" class="row g-2 d-none">
+
+                                        <div class="col-12">
+                                            <label class="form-label">Ghi chú</label>
+                                            <textarea class="form-control" name="note" rows="2" placeholder="Thông tin bổ sung…"></textarea>
+                                        </div>
+                                    </div>
+
+                                    <!-- nơi nhét danh sách id -->
+                                    <div id="selectedIdsContainer"></div>
+
+                                    <div class="alert alert-warning mt-3 mb-0">
+                                        Kiểm tra kỹ trước khi xác nhận. Hành động sẽ áp dụng cho <strong><span id="modalCount">0</span></strong> hóa đơn.
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i> Xác nhận</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+
+                    <script>
+                        // ====== Toast helper ======
+                        let bulkToast, bulkToastBody;
+                        document.addEventListener('DOMContentLoaded', () => {
+                            const toastEl = document.getElementById('bulkToast');
+                            if (toastEl) {
+                                bulkToast = new bootstrap.Toast(toastEl, { delay: 2200 });
+                                bulkToastBody = document.getElementById('bulkToastBody');
+                            }
+                        });
+                        function toast(msg) {
+                            if (!bulkToast || !bulkToastBody) return alert(msg);
+                            bulkToastBody.textContent = msg;
+                            bulkToast.show();
+                        }
+
+                        // ====== Mapping nhãn & cảnh báo cho từng action ======
+                        const ACTION_INFO = {
+                            confirm_paid : {
+                                label: 'Xác nhận đơn',
+                                hint : 'Hệ thống sẽ xác nhận đơn và (nếu COD) đã trừ kho ở bước xác nhận đơn.',
+                                guard: (ids) => ids.length > 0
+                            },
+                            ship : {
+                                label: 'Chuyển giao hàng',
+                                hint : 'Chỉ áp dụng cho đơn ở trạng thái cho phép chuyển sang "Giao hàng".',
+                                guard: (ids) => ids.length > 0
+                            },
+                            deliver : {
+                                label: 'Giao hàng thành công',
+                                hint : 'Đơn COD sẽ tự ghi nhận "đã thanh toán".',
+                                guard: (ids) => ids.length > 0
+                            },
+                            cancel : {
+                                label: 'Hủy đơn',
+                                hint : 'Nếu đơn đã trừ kho (đã xác nhận/shipping) sẽ tự + kho lại.',
+                                guard: (ids) => ids.length > 0
+                            },
+                            fail_delivery : {
+                                label: 'Giao hàng thất bại',
+                                hint : 'Bắt buộc nhập ghi chú. Hệ thống sẽ + kho lại.',
+                                guard: (ids) => ids.length > 0
+                            }
+                        };
+
+                        // ====== Bulk selection logic =====
+                        const selectAll = document.getElementById('selectAll');
+                        const rowChecks = () => Array.from(document.querySelectorAll('.row-check'));
+                        const bulkToolbar = document.getElementById('bulkToolbar');
+                        const bulkCount = document.getElementById('bulkCount');
+                        const bulkAction = document.getElementById('bulkAction');
+                        const openBulkModal = document.getElementById('openBulkModal');
+                        const clearSelectionBtn = document.getElementById('clearSelection');
+
+                        function updateToolbar(){
+                            const checked = rowChecks().filter(c => c.checked);
+                            const n = checked.length;
+                            bulkCount.textContent = n;
+                            bulkToolbar.classList.toggle('d-none', n === 0);
+                            openBulkModal.disabled = (n === 0 || !bulkAction.value);
+                        }
+
+                        selectAll?.addEventListener('change', (e) => {
+                            rowChecks().forEach(c => c.checked = e.target.checked);
+                            updateToolbar();
+                        });
+
+                        document.addEventListener('change', (e) => {
+                            if (e.target.classList.contains('row-check')){
+                                const all = rowChecks();
+                                selectAll.checked = all.every(c => c.checked);
+                                updateToolbar();
+                            }
+                            if (e.target.id === 'bulkAction'){
+                                updateToolbar();
+                            }
+                        });
+
+                        clearSelectionBtn?.addEventListener('click', () => {
+                            rowChecks().forEach(c => c.checked = false);
+                            selectAll.checked = false;
+                            bulkAction.value = '';
+                            updateToolbar();
+                        });
+
+                        // ===== Modal logic =====
+                        const modalCount = document.getElementById('modalCount');
+                        const modalActionType = document.getElementById('modalActionType');
+                        const modalActionLabel = document.getElementById('modalActionLabel');
+                        const selectedIdsContainer = document.getElementById('selectedIdsContainer');
+                        const paymentFields = document.getElementById('paymentFields');
+
+                        const actionLabels = {
+                            confirm_paid: 'Xác nhận đơn',
+                            ship: 'Chuyển giao hàng',
+                            deliver: 'Giao hàng thành công',
+                            cancel: 'Hủy đơn',
+                            fail_delivery: 'Giao hàng thất bại'
+                        };
+
+                        openBulkModal?.addEventListener('click', () => {
+                            const ids = rowChecks().filter(c => c.checked).map(c => c.value);
+                            const action = bulkAction.value;
+                            modalCount.textContent = ids.length;
+                            modalActionType.value = action;
+                            modalActionLabel.value = actionLabels[action] || '';
+
+                            // show/hide payment fields
+                            paymentFields.classList.toggle('d-none', !(action === 'confirm_paid'));
+
+                            // làm sạch container, bơm hidden inputs
+                            selectedIdsContainer.innerHTML = '';
+                            ids.forEach(id => {
+                                const input = document.createElement('input');
+                                input.type = 'hidden';
+                                input.name = 'invoiceIds';
+                                input.value = id;
+                                selectedIdsContainer.appendChild(input);
+                            });
+                        });
+
+                        // ====== Hook khi chọn tác vụ trong combobox ======
+                        bulkAction?.addEventListener('change', () => {
+                            const action = bulkAction.value;
+                            if (!action) return;
+                            const info = ACTION_INFO[action];
+                            if (info) toast(`${info.label}: ${info.hint}`);
+                            updateToolbar(); // để bật/tắt nút thực hiện theo selection
+                        });
+
+                        // ====== Cảnh báo khi nhấn "Thực hiện" (trước khi mở modal) ======
+                        openBulkModal?.addEventListener('click', (e) => {
+                            const ids = rowChecks().filter(c => c.checked).map(c => c.value);
+                            const action = bulkAction.value;
+                            if (!action || ids.length === 0) return; // đã bị disable từ trước
+
+                            // Thông điệp xác nhận nhanh theo hành động
+                            const info = ACTION_INFO[action];
+                            if (info && !info.guard(ids)) {
+                                e.preventDefault();
+                                toast('Không có hoá đơn hợp lệ để thực hiện.');
+                                return;
+                            }
+
+                            // Nhắc người dùng về ràng buộc
+                            switch (action) {
+                                case 'fail_delivery':
+                                    toast(`Cần nhập ghi chú khi "Giao hàng thất bại". Đang mở hộp thoại…`);
+                                    break;
+                                case 'cancel':
+                                    toast(`Hệ thống sẽ + kho lại nếu đơn đã trừ kho.`);
+                                    break;
+                                case 'deliver':
+                                    toast(`Đơn COD sẽ tự chuyển thanh toán "đã thanh toán".`);
+                                    break;
+                                default:
+                                    toast(`Đang mở hộp thoại: ${info?.label || 'Tác vụ'}`);
+                            }
+                        });
+
+                        // ====== UX: rung nhẹ toolbar khi chọn tác vụ mà chưa chọn dòng ======
+                        function nudgeToolbar() {
+                            bulkToolbar.classList.add('shake');
+                            setTimeout(() => bulkToolbar.classList.remove('shake'), 400);
+                        }
+                        // Thêm CSS nhỏ cho hiệu ứng rung
+                        const style = document.createElement('style');
+                        style.textContent = `
+    .shake { animation: sh 0.4s linear; }
+    @keyframes sh { 25%{transform:translateX(3px)} 50%{transform:translateX(-3px)} 75%{transform:translateX(2px)} 100%{transform:translateX(0)} }
+  `;
+                        document.head.appendChild(style);
+
+                        // Nếu chọn action nhưng chưa tick dòng, nhắc người dùng
+                        bulkAction?.addEventListener('change', () => {
+                            const hasAny = rowChecks().some(c => c.checked);
+                            if (!hasAny && bulkAction.value) {
+                                toast('Hãy chọn ít nhất 1 hóa đơn để thực hiện tác vụ.');
+                                nudgeToolbar();
+                            }
+                        });
+                    </script>
+
+                    <script>
+                        document.addEventListener('DOMContentLoaded', () => {
+                            const alerts = document.querySelectorAll('#flashArea .alert');
+                            if (alerts.length > 0) {
+                                // cuộn lên đầu cho user thấy thông báo
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                                // tự ẩn sau 3.5s
+                                setTimeout(() => {
+                                    alerts.forEach(a => bootstrap.Alert.getOrCreateInstance(a).close());
+                                }, 3500);
+                            }
+                        });
+                    </script>
+
+
+
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+</div>
+<!-- Toast notifications -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080">
+    <div id="bulkToast" class="toast align-items-center text-bg-dark border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div id="bulkToastBody" class="toast-body">...</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+</body>
+</html>

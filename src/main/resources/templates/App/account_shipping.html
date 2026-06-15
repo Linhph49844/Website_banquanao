@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:content="${_csrf.token}">
+    <title>Thông tin giao hàng</title>
+    <link th:href="@{/css/layout.css}" rel="stylesheet" >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- CSS Override để đồng bộ header với trang products -->
+    <style>
+    /* HEADER - Đồng bộ với trang products */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000 !important;
+      background: white;
+    }
+
+    .main-header {
+      background: white !important;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+    }
+
+    .main-header::before {
+      display: none !important;
+    }
+
+    .header-content {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      padding: 15px 20px !important;
+      max-width: 1200px !important;
+      margin: 0 auto !important;
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 800 !important;
+      text-decoration: none;
+      white-space: nowrap;
+      display: flex !important;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      transition: all 0.3s ease;
+    }
+
+    .logo-icon {
+      font-size: 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      animation: iconBounce 2s ease-in-out infinite;
+    }
+
+    @keyframes iconBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(5deg); }
+    }
+
+    .logo-text {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #8B0000 100%) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      letter-spacing: 1px;
+      position: relative;
+    }
+
+    .logo-decoration {
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    .logo:hover .logo-decoration {
+      width: 100%;
+    }
+
+    .logo:hover {
+      transform: scale(1.05) !important;
+    }
+
+    .main-nav {
+      display: flex;
+      gap: 30px !important;
+    }
+
+    .nav-link {
+      color: #333 !important;
+      text-decoration: none;
+      font-weight: 500 !important;
+      position: relative;
+      padding: 0 !important;
+      border-radius: 0 !important;
+      background: none !important;
+    }
+
+    .nav-link::before {
+      display: none !important;
+    }
+
+    .nav-link:hover {
+      color: #8B0000 !important;
+      transform: none !important;
+    }
+
+    .nav-icon {
+      color: #333 !important;
+    }
+
+    .nav-link:hover .nav-icon {
+      transform: none !important;
+      color: #8B0000 !important;
+    }
+
+    /* Ẩn search box ở các trang khác (chỉ giữ ở trang products) */
+    .search-form,
+    .search-box {
+      display: none !important;
+    }
+
+    /* Giữ nguyên badge và các hiệu ứng từ layout.css - không override */
+
+    .header-icons {
+      display: flex !important;
+      align-items: center !important;
+      gap: 15px !important;
+    }
+
+    /* Giữ nguyên các hiệu ứng icon từ layout.css - không override */
+
+    /* Responsive - Đồng bộ với trang products */
+    @media (max-width: 768px) {
+      .main-nav {
+        display: none !important;
+      }
+    }
+
+    /* Account page styles */
+    :root{ --radius:14px; --shadow:0 8px 24px rgba(16,24,40,.06); }
+        body{ background:#f6f7fb; color:#111; }
+        .account-container{ display:flex; gap:32px; padding:24px 0 48px; }
+        .sidebar{ width:260px; flex:0 0 260px; }
+        .menu{ margin:0; padding:0; list-style:none; border:1px solid #eee; border-radius:10px; overflow:hidden; background:#fff; box-shadow:var(--shadow); }
+        .menu li{ border-bottom:1px solid #eee; } .menu li:last-child{ border-bottom:none; }
+        .menu a{ display:flex; align-items:center; gap:10px; padding:14px 16px; color:#111827; text-decoration:none; }
+        .menu a:hover{ background:#f9f9f9; }
+        .menu a.active{ background:#f0f4ff; color:#2563eb; font-weight:600; }
+        .content{ flex:1; }
+        .page-title{ font-weight:800; margin-bottom:14px; letter-spacing:.2px; }
+        .card{ border:0; border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; background:#fff; }
+        .card-header{ background:linear-gradient(180deg,#fff 0,#fbfbfd 100%); border-bottom:1px solid #eef0f4; padding:20px 24px; }
+        .address-card{ border:1px solid #eef0f4; border-radius:var(--radius); padding:20px; margin-bottom:16px; background:#fff; position:relative; transition:all 0.2s; }
+        .address-card:hover{ box-shadow:0 4px 12px rgba(16,24,40,.08); }
+        .address-card.default{ border-color:#2563eb; border-width:2px; background:#f0f4ff; }
+        .address-header{ display:flex; justify-content:space-between; align-items:start; margin-bottom:12px; }
+        .address-title{ font-weight:700; font-size:1.1rem; color:#111827; }
+        .address-badge{ display:inline-block; padding:4px 12px; background:#2563eb; color:#fff; border-radius:999px; font-size:0.75rem; font-weight:600; }
+        .address-body{ color:#475467; line-height:1.8; }
+        .address-note{ color:#98a2b3; font-style:italic; margin-top:8px; }
+        .address-actions{ display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+        .btn-action{ padding:6px 14px; font-size:0.875rem; border-radius:6px; border:none; cursor:pointer; transition:all 0.2s; }
+        .btn-edit{ background:#f0f4ff; color:#2563eb; }
+        .btn-edit:hover{ background:#dbeafe; }
+        .btn-delete{ background:#fee2e2; color:#dc2626; }
+        .btn-delete:hover{ background:#fecaca; }
+        .btn-default{ background:#dcfce7; color:#16a34a; }
+        .btn-default:hover{ background:#bbf7d0; }
+        .empty-state{ text-align:center; padding:60px 20px; color:#98a2b3; }
+        .empty-state i{ font-size:3rem; margin-bottom:16px; color:#cbd5e1; }
+        @media (max-width: 992px){
+            .account-container{ flex-direction:column; }
+            .sidebar{ width:100%; flex:0 0 auto; }
+        }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{Layout/header :: header}"></div>
+
+<div class="container">
+    <div class="account-container">
+        <aside class="sidebar">
+            <p class="mb-1">Xin Chào</p>
+            <h5 class="fw-bold" th:text="${user.fullName}">User Name</h5>
+            <a th:href="@{/logout}" class="link-danger d-inline-block mb-3"><i class="bi bi-box-arrow-right me-1"></i>Đăng Xuất</a>
+
+            <ul class="menu">
+                <li><a th:href="@{/account}"><i class="bi bi-person"></i> Thông Tin Cá Nhân</a></li>
+                <li><a th:href="@{/orders}"><i class="bi bi-card-checklist"></i> Lịch Sử Đặt Hàng</a></li>
+                <li><a th:href="@{/account/shipping}" class="active"><i class="bi bi-truck"></i> Thông Tin Giao Hàng</a></li>
+            </ul>
+        </aside>
+
+        <section class="content">
+            <!-- CSRF token hidden input để JavaScript có thể truy cập -->
+            <input type="hidden" th:if="${_csrf != null}" th:id="${_csrf.parameterName}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            
+            <div th:if="${message}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <span th:text="${message}">Có lỗi</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${info}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <span th:text="${info}">Thành công</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="page-title mb-0">Thông tin giao hàng</h2>
+                <button type="button" class="btn btn-primary" onclick="openAddModal()">
+                    <i class="bi bi-plus-circle me-2"></i>Thêm địa chỉ mới
+                </button>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(addresses)}">
+                <div th:each="addr : ${addresses}" class="address-card" th:classappend="${addr.isDefault ? 'default' : ''}">
+                    <div class="address-header">
+                        <div class="address-title">
+                            <i class="bi bi-geo-alt-fill me-2 text-primary"></i>
+                            Địa chỉ <span th:text="${addrStat.count}">1</span>
+                            <span th:if="${addr.isDefault}" class="address-badge ms-2">Mặc định</span>
+                        </div>
+                    </div>
+                    <div class="address-body">
+                        <div><strong>Đường/Phố:</strong> <span th:text="${addr.street}">--</span></div>
+                        <div><strong>Phường/Xã:</strong> <span th:text="${addr.ward}">--</span></div>
+                        <div><strong>Quận/Huyện:</strong> <span th:text="${addr.district}">--</span></div>
+                        <div><strong>Thành phố:</strong> <span th:text="${addr.city}">--</span></div>
+                        <div th:if="${phoneNumber != null and !phoneNumber.isEmpty()}">
+                            <strong>Số điện thoại:</strong> <span th:text="${phoneNumber}">--</span>
+                        </div>
+                        <div th:if="${addr.note != null and !addr.note.isEmpty()}" class="address-note">
+                            <i class="bi bi-info-circle me-1"></i><span th:text="${addr.note}">Ghi chú</span>
+                        </div>
+                    </div>
+                    <div class="address-actions">
+                        <button type="button" class="btn-action btn-edit" th:onclick="'openEditModal(' + ${addr.id} + ')'">
+                            <i class="bi bi-pencil me-1"></i>Sửa
+                        </button>
+                        <button type="button" class="btn-action btn-delete" th:onclick="'confirmDelete(' + ${addr.id} + ')'">
+                            <i class="bi bi-trash me-1"></i>Xóa
+                        </button>
+                        <button type="button" 
+                                class="btn-action btn-default" 
+                                th:if="${!addr.isDefault}"
+                                th:onclick="'setDefault(' + ${addr.id} + ')'">
+                            <i class="bi bi-star me-1"></i>Đặt mặc định
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${#lists.isEmpty(addresses)}" class="card">
+                <div class="empty-state">
+                    <i class="bi bi-inbox"></i>
+                    <h5 class="mt-3 mb-2">Chưa có địa chỉ nào</h5>
+                    <p class="mb-4">Thêm địa chỉ giao hàng để thuận tiện cho việc mua sắm của bạn.</p>
+                    <button type="button" class="btn btn-primary" onclick="openAddModal()">
+                        <i class="bi bi-plus-circle me-2"></i>Thêm địa chỉ đầu tiên
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<!-- Modal Thêm/Sửa địa chỉ -->
+<div class="modal fade" id="addressModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <form class="modal-content" id="addressForm" method="post" th:action="@{/account/shipping/add}">
+            <input type="hidden" name="addressId" id="addressId">
+            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">
+                    <i class="bi bi-geo-alt me-2"></i>Thêm địa chỉ mới
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Đường/Phố <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="street" id="street" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Thành phố <span class="text-danger">*</span></label>
+                    <select id="city" name="city" class="form-select" required>
+                        <option value="" disabled selected>Chọn Tỉnh/Thành phố</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Quận/Huyện <span class="text-danger">*</span></label>
+                    <select id="district" name="district" class="form-select" required disabled>
+                        <option value="" disabled selected>Chọn Quận/Huyện</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Phường/Xã <span class="text-danger">*</span></label>
+                    <select id="ward" name="ward" class="form-select" required disabled>
+                        <option value="" disabled selected>Chọn Phường/Xã</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Số điện thoại</label>
+                    <input type="tel" class="form-control" id="phoneNumberDisplay" th:value="${phoneNumber}" readonly>
+                    <small class="form-text text-muted">Số điện thoại từ tài khoản của bạn. Để thay đổi, vui lòng cập nhật trong phần "Thông Tin Cá Nhân".</small>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Ghi chú</label>
+                    <textarea class="form-control" name="note" id="note" rows="3" placeholder="Ví dụ: Chung cư, tầng 5, phòng 502"></textarea>
+                </div>
+                
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="isDefault" id="isDefault" value="true">
+                    <label class="form-check-label" for="isDefault">
+                        Đặt làm địa chỉ mặc định
+                    </label>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary">Lưu</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Xác nhận xóa -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" th:action="@{/account/shipping/delete}">
+            <input type="hidden" name="addressId" id="deleteAddressId">
+            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            
+            <div class="modal-header">
+                <h5 class="modal-title">Xác nhận xóa địa chỉ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            
+            <div class="modal-body">
+                <p>Bạn có chắc chắn muốn xóa địa chỉ này không? Hành động này không thể hoàn tác.</p>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-danger">Xóa</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let addressModal, deleteModal;
+    let addresses = [];
+    
+    // Address dropdown data
+    let wards = [];
+    let districts = [];  // [{provinceCode, code, name}]
+    let districtNameByCode = {};
+    let provinces = [];
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        addressModal = new bootstrap.Modal(document.getElementById('addressModal'));
+        deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        
+        // Load address data when modal is shown
+        const modalElement = document.getElementById('addressModal');
+        if (modalElement) {
+            modalElement.addEventListener('shown.bs.modal', function() {
+                // Ensure dropdowns are set up when modal is shown
+                if (provinces.length > 0) {
+                    setupAddressDropdowns();
+                } else {
+                    loadAddressData();
+                }
+            });
+        }
+        
+        // Also load on initial page load
+        loadAddressData();
+    });
+    
+    // Load address data from JSON
+    async function loadAddressData() {
+        const JSON_PATH = '/hanhchinh/vn-keyed.json';
+        
+        try {
+            const response = await fetch(JSON_PATH, { headers: { 'Accept': 'application/json' } });
+            if (!response.ok) throw new Error(response.status + ' ' + response.statusText);
+            const data = await response.json();
+            
+            // Load provinces
+            provinces = Object.entries(data).map(([pCode, pArr]) => {
+                let pName = pArr[0];
+                if (Array.isArray(pName)) {
+                    pName = pName[0] || pName;
+                }
+                return { code: pCode, name: String(pName || '') };
+            });
+            
+            // Build districts and wards maps
+            wards = [];
+            districts = [];
+            districtNameByCode = {};
+            Object.entries(data).forEach(([pCode, pArr]) => {
+                const districtsObj = pArr[1] || {};
+                Object.entries(districtsObj).forEach(([dCode, dArr]) => {
+                    let dName = dArr[0];
+                    if (Array.isArray(dName)) {
+                        dName = dName[0] || dName;
+                    }
+                    const districtName = String(dName || '');
+                    districtNameByCode[dCode] = districtName;
+                    
+                    // Add district to list
+                    districts.push({
+                        provinceCode: pCode,
+                        code: dCode,
+                        name: districtName
+                    });
+                    
+                    const wardsObj = dArr[1] || {};
+                    Object.entries(wardsObj).forEach(([wCode, wArr]) => {
+                        const raw = wArr[0];
+                        let wName = Array.isArray(raw) ? raw[0] : raw;
+                        wName = String(wName || '');
+                        wards.push({ 
+                            provinceCode: pCode, 
+                            districtCode: dCode, 
+                            code: wCode, 
+                            name: wName 
+                        });
+                    });
+                });
+            });
+            
+            // Setup dropdowns
+            setupAddressDropdowns();
+        } catch (error) {
+            console.error('Error loading address data:', error);
+        }
+    }
+    
+    // Setup address dropdowns
+    let dropdownsSetup = false;
+    function setupAddressDropdowns() {
+        const citySelect = document.getElementById('city');
+        const districtSelect = document.getElementById('district');
+        const wardSelect = document.getElementById('ward');
+        
+        if (!citySelect || !districtSelect || !wardSelect) return;
+        
+        // Populate city dropdown only if not already populated
+        if (citySelect.options.length <= 1) {
+            citySelect.innerHTML = '<option value="" disabled selected>Chọn Tỉnh/Thành phố</option>';
+            provinces.forEach(p => {
+                const option = document.createElement('option');
+                option.value = p.name;
+                option.textContent = p.name;
+                option.setAttribute('data-code', p.code);
+                citySelect.appendChild(option);
+            });
+        }
+        
+        // Setup event listeners only once
+        if (!dropdownsSetup) {
+            // City change event - populate districts
+            citySelect.addEventListener('change', function() {
+                const pCode = this.selectedOptions[0] ? this.selectedOptions[0].getAttribute('data-code') : '';
+                const filteredDistricts = districts.filter(d => String(d.provinceCode) === String(pCode));
+                
+                districtSelect.innerHTML = '<option value="" disabled selected>Chọn Quận/Huyện</option>';
+                districtSelect.disabled = !pCode;
+                
+                wardSelect.innerHTML = '<option value="" disabled selected>Chọn Phường/Xã</option>';
+                wardSelect.disabled = true;
+                
+                if (pCode) {
+                    filteredDistricts.forEach(d => {
+                        const option = document.createElement('option');
+                        option.value = d.name;
+                        option.textContent = d.name;
+                        option.setAttribute('data-code', d.code);
+                        districtSelect.appendChild(option);
+                    });
+                    districtSelect.disabled = false;
+                }
+            });
+            
+            // District change event - populate wards
+            districtSelect.addEventListener('change', function() {
+                const dCode = this.selectedOptions[0] ? this.selectedOptions[0].getAttribute('data-code') : '';
+                const filteredWards = wards.filter(w => String(w.districtCode) === String(dCode));
+                
+                wardSelect.innerHTML = '<option value="" disabled selected>Chọn Phường/Xã</option>';
+                wardSelect.disabled = !dCode;
+                
+                if (dCode) {
+                    filteredWards.forEach(w => {
+                        const option = document.createElement('option');
+                        option.value = w.name;
+                        option.textContent = w.name;
+                        wardSelect.appendChild(option);
+                    });
+                    wardSelect.disabled = false;
+                }
+            });
+            
+            dropdownsSetup = true;
+        }
+    }
+    
+    // Helper function to select option by text
+    function selectOptionByText(selectElement, text, triggerChange = true) {
+        if (!selectElement || !text) return false;
+        for (let option of selectElement.options) {
+            if (option.text === text || option.value === text) {
+                option.selected = true;
+                if (triggerChange) {
+                    selectElement.dispatchEvent(new Event('change'));
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    function openAddModal() {
+        document.getElementById('addressForm').action = '/account/shipping/add';
+        document.getElementById('modalTitle').innerHTML = '<i class="bi bi-geo-alt me-2"></i>Thêm địa chỉ mới';
+        document.getElementById('addressId').value = '';
+        document.getElementById('street').value = '';
+        document.getElementById('note').value = '';
+        document.getElementById('isDefault').checked = false;
+        
+        // Reset selects
+        const citySelect = document.getElementById('city');
+        const districtSelect = document.getElementById('district');
+        const wardSelect = document.getElementById('ward');
+        
+        if (citySelect) {
+            citySelect.selectedIndex = 0;
+            citySelect.dispatchEvent(new Event('change'));
+        }
+        if (districtSelect) {
+            districtSelect.selectedIndex = 0;
+            districtSelect.disabled = true;
+        }
+        if (wardSelect) {
+            wardSelect.selectedIndex = 0;
+            wardSelect.disabled = true;
+        }
+        
+        addressModal.show();
+    }
+    
+    function openEditModal(addressId) {
+        fetch('/account/shipping/api/' + addressId)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+                return response.json();
+            })
+            .then(data => {
+                document.getElementById('addressForm').action = '/account/shipping/update';
+                document.getElementById('modalTitle').innerHTML = '<i class="bi bi-pencil me-2"></i>Sửa địa chỉ';
+                document.getElementById('addressId').value = data.id;
+                document.getElementById('street').value = data.street || '';
+                document.getElementById('note').value = data.note || '';
+                document.getElementById('isDefault').checked = data.isDefault || false;
+                
+                // Set city, district, and ward selects
+                const citySelect = document.getElementById('city');
+                const districtSelect = document.getElementById('district');
+                const wardSelect = document.getElementById('ward');
+                
+                if (data.city && citySelect) {
+                    // Select city first
+                    selectOptionByText(citySelect, data.city);
+                    
+                    // Wait for city change to populate districts, then select district
+                    setTimeout(() => {
+                        if (data.district && districtSelect) {
+                            selectOptionByText(districtSelect, data.district);
+                            
+                            // Wait for district change to populate wards, then select ward
+                            setTimeout(() => {
+                                if (data.ward && wardSelect) {
+                                    selectOptionByText(wardSelect, data.ward);
+                                }
+                            }, 200);
+                        }
+                    }, 200);
+                }
+                
+                addressModal.show();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Không thể tải thông tin địa chỉ. Vui lòng thử lại.');
+            });
+    }
+    
+    function confirmDelete(addressId) {
+        document.getElementById('deleteAddressId').value = addressId;
+        deleteModal.show();
+    }
+    
+    function setDefault(addressId) {
+        if (!confirm('Bạn có chắc chắn muốn đặt địa chỉ này làm mặc định không?')) {
+            return;
+        }
+        
+        // Tạo form và submit (CSRF đã được disable trong SecurityConfig)
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/account/shipping/set-default';
+        form.style.display = 'none';
+        
+        const addressIdInput = document.createElement('input');
+        addressIdInput.type = 'hidden';
+        addressIdInput.name = 'addressId';
+        addressIdInput.value = addressId;
+        form.appendChild(addressIdInput);
+        
+        // Thêm CSRF token nếu có (để tương thích nếu sau này enable CSRF)
+        const csrfInputById = document.getElementById('_csrf');
+        if (csrfInputById) {
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = csrfInputById.name || '_csrf';
+            csrfInput.value = csrfInputById.value;
+            form.appendChild(csrfInput);
+        }
+        
+        document.body.appendChild(form);
+        form.submit();
+    }
+</script>
+
+<div th:replace="~{Layout/footer :: footer}"></div>
+</body>
+</html>
+

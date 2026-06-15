@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meta Shopping</title>
+  <link th:href="@{/css/layout.css}" rel="stylesheet" >
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+  <!-- CSS Override để đồng bộ header với trang products -->
+  <style>
+    /* HEADER - Đồng bộ với trang products */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000 !important;
+      background: white;
+    }
+
+    .main-header {
+      background: white !important;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+    }
+
+    .main-header::before {
+      display: none !important;
+    }
+
+    .header-content {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      padding: 15px 20px !important;
+      max-width: 1200px !important;
+      margin: 0 auto !important;
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 800 !important;
+      text-decoration: none;
+      white-space: nowrap;
+      display: flex !important;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      transition: all 0.3s ease;
+    }
+
+    .logo-icon {
+      font-size: 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      animation: iconBounce 2s ease-in-out infinite;
+    }
+
+    @keyframes iconBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(5deg); }
+    }
+
+    .logo-text {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #8B0000 100%) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      letter-spacing: 1px;
+      position: relative;
+    }
+
+    .logo-decoration {
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    .logo:hover .logo-decoration {
+      width: 100%;
+    }
+
+    .logo:hover {
+      transform: scale(1.05) !important;
+    }
+
+    .main-nav {
+      display: flex;
+      gap: 30px !important;
+    }
+
+    .nav-link {
+      color: #333 !important;
+      text-decoration: none;
+      font-weight: 500 !important;
+      position: relative;
+      padding: 0 !important;
+      border-radius: 0 !important;
+      background: none !important;
+    }
+
+    .nav-link::before {
+      display: none !important;
+    }
+
+    .nav-link:hover {
+      color: #8B0000 !important;
+      transform: none !important;
+    }
+
+    .nav-icon {
+      color: #333 !important;
+    }
+
+    .nav-link:hover .nav-icon {
+      transform: none !important;
+      color: #8B0000 !important;
+    }
+
+    /* Ẩn search box ở các trang khác (chỉ giữ ở trang products) */
+    .search-form,
+    .search-box {
+      display: none !important;
+    }
+
+    .header-icons {
+      display: flex !important;
+      align-items: center !important;
+      gap: 15px !important;
+    }
+
+    @media (max-width: 768px) {
+      .main-nav {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- HEADER (include fragment) -->
+<div th:replace="~{Layout/header :: header}"></div>
+
+<!-- BODY -->
+<main>
+  <!-- Hero Banner -->
+  <div class="hero-banner">
+    <div class="hero-content">
+      <div class="hero-text">
+        <h1 class="hero-title">
+          <span class="title-line">META SHOP</span>
+          <span class="title-subtitle">Fashion That Defines You</span>
+        </h1>
+        <p class="hero-description">Khám phá bộ sưu tập thời trang đẳng cấp, sang trọng và hiện đại</p>
+        <a th:href="@{/products}" class="hero-cta">
+          <span>Mua sắm ngay</span>
+          <i class="fas fa-arrow-right"></i>
+        </a>
+      </div>
+      <div class="hero-decoration">
+        <div class="floating-shapes">
+          <div class="shape shape-1"></div>
+          <div class="shape shape-2"></div>
+          <div class="shape shape-3"></div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-particles"></div>
+  </div>
+
+  <div class="container">
+    <!-- SẢN PHẨM NỔI BẬT -->
+    <section class="homepage-section fade-in-up">
+      <h2 class="section-title">
+        <span class="title-icon"><i class="fas fa-star"></i></span>
+        <span class="title-text">Sản phẩm bán chạy nhất tháng qua</span>
+        <span class="title-decoration"></span>
+      </h2>
+
+      <!-- PRODUCT GRID -->
+      <div class="product-grid">
+        <a th:href="@{/product/{id}(id=${product.id})}" class="product-card" th:each="product, iterStat : ${products}">
+          <div class="product-image">
+            <div class="image-overlay"></div>
+            <div class="quick-view">
+              <i class="fas fa-eye"></i>
+              <span>Xem nhanh</span>
+            </div>
+            <img th:if="${product.mainImage != null and product.mainImage.url != null}"
+                 th:src="${product.mainImage.url}"
+                 th:alt="${product.product != null ? product.product.name : 'Sản phẩm'}">
+            <img th:unless="${product.mainImage != null and product.mainImage.url != null}"
+                 src="/images/placeholder.jpg"
+                 alt="Sản phẩm">
+            <div class="product-shimmer"></div>
+          </div>
+
+          <div class="product-info">
+            <h3 class="product-name" th:text="${product.product != null ? product.product.name : 'Sản phẩm'}">Tên sản phẩm</h3>
+
+            <div class="product-variant-info">
+              <div th:if="${product.color != null}" class="variant-item">
+                <span class="variant-label">Màu:</span>
+                <span th:if="${product.color.colorCode != null and product.color.colorCode != ''}"
+                      class="color-badge"
+                      th:style="'background-color: ' + ${product.color.colorCode} + ';'">
+                </span>
+                <span class="variant-text" th:text="${product.color.name}">Đỏ</span>
+              </div>
+              <div th:if="${product.size != null}" class="variant-item">
+                <span class="variant-label">Size:</span>
+                <span class="variant-text" th:text="${product.size.name}">M</span>
+              </div>
+            </div>
+
+            <div class="product-price" th:text="${#numbers.formatDecimal(product.price, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
+          </div>
+        </a>
+
+        <div th:if="${#lists.isEmpty(products)}" class="empty-state">
+          <p>Chưa có sản phẩm nào</p>
+        </div>
+      </div>
+
+      <div class="section-footer">
+        <a th:href="@{/products}" class="view-all-btn">Xem tất cả sản phẩm</a>
+      </div>
+    </section>
+
+    <!-- SẢN PHẨM MỚI -->
+    <section class="homepage-section fade-in-up">
+      <h2 class="section-title">
+        <span class="title-icon"><i class="fas fa-sparkles"></i></span>
+        <span class="title-text">Sản phẩm mới</span>
+        <span class="title-decoration"></span>
+      </h2>
+
+      <!-- PRODUCT GRID -->
+      <div class="product-grid">
+        <a th:href="@{/product/{id}(id=${product.id})}" class="product-card" th:each="product, iterStat : ${newProducts}">
+          <div class="product-image">
+            <div class="image-overlay"></div>
+            <div class="quick-view">
+              <i class="fas fa-eye"></i>
+              <span>Xem nhanh</span>
+            </div>
+            <img th:if="${product.mainImage != null and product.mainImage.url != null}"
+                 th:src="${product.mainImage.url}"
+                 th:alt="${product.product != null ? product.product.name : 'Sản phẩm'}">
+            <img th:unless="${product.mainImage != null and product.mainImage.url != null}"
+                 src="/images/placeholder.jpg"
+                 alt="Sản phẩm">
+            <div class="product-shimmer"></div>
+            <div class="product-badge pulse-badge">NEW</div>
+          </div>
+
+          <div class="product-info">
+            <h3 class="product-name" th:text="${product.product != null ? product.product.name : 'Sản phẩm'}">Tên sản phẩm</h3>
+
+            <div class="product-variant-info">
+              <div th:if="${product.color != null}" class="variant-item">
+                <span class="variant-label">Màu:</span>
+                <span th:if="${product.color.colorCode != null and product.color.colorCode != ''}"
+                      class="color-badge"
+                      th:style="'background-color: ' + ${product.color.colorCode} + ';'">
+                </span>
+                <span class="variant-text" th:text="${product.color.name}">Đỏ</span>
+              </div>
+              <div th:if="${product.size != null}" class="variant-item">
+                <span class="variant-label">Size:</span>
+                <span class="variant-text" th:text="${product.size.name}">M</span>
+              </div>
+            </div>
+
+            <div class="product-price" th:text="${#numbers.formatDecimal(product.price, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
+          </div>
+        </a>
+
+        <div th:if="${#lists.isEmpty(newProducts)}" class="empty-state">
+          <p>Chưa có sản phẩm mới nào</p>
+        </div>
+      </div>
+
+      <div class="section-footer">
+        <a th:href="@{/products}" class="view-all-btn">Xem tất cả sản phẩm</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- CSS main trang (giữ nguyên của bạn) -->
+<style>
+  /* Container & Layout */
+  main {
+    background: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%);
+    min-height: calc(100vh - 200px);
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Hero Banner */
+  .hero-banner {
+    position: relative;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    padding: 80px 20px;
+    margin-bottom: 60px;
+    overflow: hidden;
+    min-height: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hero-banner::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background:
+            radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+            radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+    animation: heroPulse 8s ease-in-out infinite;
+  }
+
+  @keyframes heroPulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 1200px;
+    margin: 0 auto;
+    text-align: center;
+    color: white;
+  }
+
+  .hero-text {
+    position: relative;
+    z-index: 3;
+  }
+
+  .hero-title {
+    font-size: 56px;
+    font-weight: 800;
+    margin-bottom: 16px;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    animation: fadeInDown 1s ease-out;
+  }
+
+  .title-line {
+    display: block;
+    background: linear-gradient(45deg, #fff, #f0f0f0);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 4px;
+  }
+
+  .title-subtitle {
+    display: block;
+    font-size: 24px;
+    font-weight: 300;
+    margin-top: 8px;
+    opacity: 0.95;
+    letter-spacing: 2px;
+  }
+
+  .hero-description {
+    font-size: 18px;
+    margin-bottom: 32px;
+    opacity: 0.9;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+    animation: fadeInUp 1s ease-out 0.2s both;
+  }
+
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 40px;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    text-decoration: none;
+    border-radius: 50px;
+    font-size: 16px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    animation: fadeInUp 1s ease-out 0.4s both;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    position: relative;
+    z-index: 10;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .hero-cta:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  }
+
+  .hero-cta i {
+    transition: transform 0.3s ease;
+  }
+
+  .hero-cta:hover i {
+    transform: translateX(5px);
+  }
+
+  .hero-decoration {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .floating-shapes {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+  }
+
+  .shape {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    animation: float 20s infinite ease-in-out;
+  }
+
+  .shape-1 { width: 200px; height: 200px; top: 10%; left: 10%; animation-delay: 0s; }
+  .shape-2 { width: 150px; height: 150px; top: 60%; right: 15%; animation-delay: 5s; }
+  .shape-3 { width: 100px; height: 100px; bottom: 20%; left: 20%; animation-delay: 10s; }
+
+  @keyframes float {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    33% { transform: translate(30px, -30px) rotate(120deg); }
+    66% { transform: translate(-20px, 20px) rotate(240deg); }
+  }
+
+  .hero-particles {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    background-image:
+            radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+            radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+    background-size: 50px 50px, 60px 60px;
+    animation: particleMove 20s linear infinite;
+  }
+
+  @keyframes particleMove {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(50px, 50px); }
+  }
+
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 30px 20px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .homepage-section {
+    margin-bottom: 60px;
+    opacity: 0;
+    animation: fadeInUp 0.8s ease-out forwards;
+  }
+  .homepage-section:nth-child(1) { animation-delay: 0.1s; }
+  .homepage-section:nth-child(2) { animation-delay: 0.3s; }
+
+  .fade-in-up {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 0.8s ease-out;
+  }
+  .fade-in-up.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .section-title {
+    font-size: 32px;
+    font-weight: 700;
+    color: #1a1a1a;
+    text-align: center;
+    margin-bottom: 40px;
+    letter-spacing: 1px;
+    position: relative;
+    padding-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .title-icon { font-size: 28px; color: #8B0000; animation: iconPulse 2s ease-in-out infinite; }
+  @keyframes iconPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+
+  .title-text {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #8B0000 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+  }
+
+  .title-decoration {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100px;
+    height: 4px;
+    background: linear-gradient(90deg, transparent, #8B0000, transparent);
+    border-radius: 2px;
+    animation: titleUnderline 2s ease-in-out infinite;
+  }
+
+  @keyframes titleUnderline {
+    0%, 100% { width: 100px; opacity: 1; }
+    50% { width: 150px; opacity: 0.7; }
+  }
+
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+
+  .product-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid #f0f0f0;
+    position: relative;
+    animation: cardFadeIn 0.6s ease-out both;
+  }
+
+  .product-card:nth-child(1) { animation-delay: 0.1s; }
+  .product-card:nth-child(2) { animation-delay: 0.2s; }
+  .product-card:nth-child(3) { animation-delay: 0.3s; }
+  .product-card:nth-child(4) { animation-delay: 0.4s; }
+
+  @keyframes cardFadeIn {
+    from { opacity: 0; transform: translateY(20px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .product-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .product-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 12px 40px rgba(102, 126, 234, 0.2);
+    border-color: rgba(102, 126, 234, 0.3);
+  }
+  .product-card:hover::before { opacity: 1; }
+
+  .product-image { position: relative; overflow: hidden; background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%); }
+  .image-overlay {
+    position: absolute; top:0; left:0; right:0; bottom:0;
+    background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.1) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 2;
+  }
+  .product-card:hover .image-overlay { opacity: 1; }
+
+  .quick-view {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    padding: 12px 24px;
+    border-radius: 30px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a1a;
+    z-index: 3;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    white-space: nowrap;
+  }
+  .product-card:hover .quick-view { transform: translate(-50%, -50%) scale(1); }
+
+  .product-image img {
+    width: 100%;
+    height: 260px;
+    object-fit: cover;
+    transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    display: block;
+  }
+  .product-card:hover .product-image img { transform: scale(1.1) rotate(2deg); }
+
+  .product-shimmer {
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    transition: left 0.5s ease;
+    z-index: 2;
+  }
+  .product-card:hover .product-shimmer {
+    left: 100%;
+    transition: left 0.6s ease;
+  }
+
+  .product-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    color: white;
+    padding: 6px 12px;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    z-index: 3;
+    box-shadow: 0 4px 12px rgba(238, 90, 111, 0.4);
+  }
+  .pulse-badge { animation: badgePulse 2s ease-in-out infinite; }
+  @keyframes badgePulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 4px 12px rgba(238, 90, 111, 0.4); }
+    50% { transform: scale(1.05); box-shadow: 0 6px 20px rgba(238, 90, 111, 0.6); }
+  }
+
+  .product-info { padding: 12px; }
+  .product-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #2c2c2c;
+    line-height: 1.4;
+    margin-bottom: 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 36px;
+  }
+
+  .product-variant-info {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .variant-item { display: flex; align-items: center; gap: 4px; }
+  .variant-label { font-size: 12px; color: #6b7280; }
+
+  .color-badge {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid #ddd;
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  .variant-text { font-size: 12px; font-weight: 500; color: #4a4a4a; }
+
+  .product-price {
+    font-size: 18px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #8B0000 0%, #ff4757 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-top: 8px;
+    transition: all 0.3s ease;
+  }
+  .product-card:hover .product-price { transform: scale(1.05); }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 40px 20px;
+    color: #6b7280;
+  }
+  .empty-state p { margin: 0; font-size: 14px; }
+
+  .section-footer { text-align: center; margin-top: 20px; }
+
+  .view-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 36px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #8B0000 100%);
+    color: white;
+    text-decoration: none;
+    border-radius: 50px;
+    font-size: 15px;
+    font-weight: 600;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border: none;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+  }
+
+  .view-all-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left 0.5s ease;
+  }
+
+  .view-all-btn:hover::before { left: 100%; }
+
+  .view-all-btn:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    color: white;
+  }
+
+  .view-all-btn:active { transform: translateY(-1px) scale(1.02); }
+
+  @media (max-width: 992px) {
+    .hero-title { font-size: 42px; }
+    .title-subtitle { font-size: 20px; }
+    .hero-description { font-size: 16px; }
+    .product-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .product-image img { height: 240px; }
+    .section-title { font-size: 28px; }
+  }
+
+  @media (max-width: 768px) {
+    .hero-banner { padding: 60px 20px; min-height: 350px; }
+    .hero-title { font-size: 36px; }
+    .title-subtitle { font-size: 18px; }
+    .hero-description { font-size: 14px; margin-bottom: 24px; }
+    .hero-cta { padding: 12px 32px; font-size: 14px; }
+    .container { padding: 20px 15px; }
+    .homepage-section { margin-bottom: 40px; }
+    .section-title { font-size: 24px; margin-bottom: 30px; flex-direction: column; gap: 8px; }
+    .title-icon { font-size: 24px; }
+    .product-grid { gap: 14px; }
+    .product-image img { height: 220px; }
+    .product-info { padding: 10px; }
+    .product-name { font-size: 12px; min-height: 32px; }
+    .product-price { font-size: 16px; }
+  }
+
+  @media (max-width: 480px) {
+    .hero-banner { padding: 40px 15px; min-height: 300px; }
+    .hero-title { font-size: 28px; }
+    .title-subtitle { font-size: 14px; }
+    .hero-description { font-size: 13px; }
+    .hero-cta { padding: 10px 24px; font-size: 13px; }
+    .product-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .product-image img { height: 200px; }
+    .view-all-btn { padding: 12px 28px; font-size: 14px; }
+    .section-title { font-size: 20px; }
+  }
+</style>
+
+<!-- FOOTER (include fragment) -->
+<div th:replace="~{Layout/footer :: footer}"></div>
+
+<!-- CHAT WIDGET - LIÊN HỆ CHĂM SÓC KHÁCH HÀNG (Chỉ hiển thị khi đã đăng nhập) -->
+<div class="chat-widget" id="chatWidget" sec:authorize="isAuthenticated()">
+  <!-- Chat Button -->
+  <button class="chat-button" id="chatButton" onclick="toggleChat()">
+    <i class="fas fa-headset"></i>
+    <span class="chat-button-text">Liên hệ</span>
+    <span class="chat-badge">1</span>
+  </button>
+
+  <!-- Chat Window -->
+  <div class="chat-window" id="chatWindow">
+    <div class="chat-header">
+      <div class="chat-header-info">
+        <i class="fas fa-headset"></i>
+        <div>
+          <h4>Chăm Sóc Khách Hàng</h4>
+          <p>Chúng tôi luôn sẵn sàng hỗ trợ bạn</p>
+        </div>
+      </div>
+      <button class="chat-close" onclick="toggleChat()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="chat-tabs">
+      <button class="chat-tab-btn active" data-tab="question" onclick="switchChatTab('question')">
+        <i class="fas fa-question-circle me-1"></i>Đặt Câu Hỏi
+      </button>
+      <button class="chat-tab-btn" data-tab="message" onclick="switchChatTab('message')">
+        <i class="fas fa-comments me-1"></i>Nhắn Tin
+      </button>
+    </div>
+
+    <div class="chat-body">
+      <!-- Tab Content: Đặt Câu Hỏi -->
+      <div id="chatQuestionTab" class="chat-tab-content active">
+        <div class="chat-welcome">
+          <i class="fas fa-comments"></i>
+          <p>Xin chào! Bạn cần hỗ trợ gì?</p>
+          <p class="chat-subtitle">Điền form bên dưới, chúng tôi sẽ phản hồi sớm nhất có thể.</p>
+        </div>
+
+        <!-- CHƯA ĐĂNG NHẬP -->
+        <div sec:authorize="!isAuthenticated()" class="contact-message error" style="display:block;">
+          <div style="text-align:center; padding: 12px;">
+            <b>Bạn cần đăng nhập để gửi liên hệ.</b><br>
+            Vui lòng đăng nhập để tiếp tục.
+            <div style="margin-top:12px;">
+              <a href="/auth/login"
+                 style="display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:10px;
+                  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:white; text-decoration:none; font-weight:600;">
+                <i class="fas fa-sign-in-alt"></i> Đăng nhập
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- ĐÃ ĐĂNG NHẬP -->
+        <div sec:authorize="isAuthenticated()">
+          <form id="contactForm" class="contact-form">
+            <div class="form-group">
+              <label for="contactSubject">
+                <i class="fas fa-tag"></i> Chủ đề
+              </label>
+              <input type="text" id="contactSubject" name="subject"
+                     placeholder="Ví dụ: Hỏi về sản phẩm, Đổi trả hàng..."
+                     required>
+            </div>
+
+            <div class="form-group">
+              <label for="contactMessageText">
+                <i class="fas fa-comment-dots"></i> Nội dung
+              </label>
+              <textarea id="contactMessageText" name="message" rows="5"
+                        placeholder="Mô tả chi tiết vấn đề hoặc câu hỏi của bạn..."
+                        required></textarea>
+            </div>
+
+            <button type="submit" class="submit-btn">
+              <i class="fas fa-paper-plane"></i>
+              <span>Gửi liên hệ</span>
+            </button>
+          </form>
+
+          <!-- CHỈ 1 div -->
+          <div id="contactResponseMessage" class="contact-message" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Tab Content: Nhắn Tin -->
+      <div id="chatMessageTab" class="chat-tab-content" style="display:none; flex: 1; overflow: hidden; min-height: 0; height: 100%;">
+        <!-- Left Sidebar -->
+        <div id="chatSidebar" style="width: 280px; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; background: white; flex-shrink: 0; height: 100%;">
+          <!-- Sidebar Header -->
+          <div style="padding: 16px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;">
+            <h3 style="margin: 0; font-size: 18px; font-weight: 600; color: #333; display: flex; align-items: center; gap: 8px;">
+              <i class="fas fa-comments"></i> Tin nhắn
+            </h3>
+          </div>
+
+          <!-- Search Bar -->
+          <div style="padding: 12px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;">
+            <input type="text" id="chatSearchInput" placeholder="Tìm kiếm..."
+                   style="width: 100%; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; outline: none; background: #f8f9fa;">
+          </div>
+
+          <!-- Contact List -->
+          <div id="chatContactList" style="flex: 1; overflow-y: auto; background: white; min-height: 0;">
+            <div style="padding: 12px; text-align: center; color: #666; font-size: 14px;">
+              <i class="fas fa-spinner fa-spin"></i> Đang tải...
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Chat Area -->
+        <div id="chatMainArea" style="flex: 1; display: flex; flex-direction: column; background: #f8f9fa; min-width: 0; height: 100%;">
+          <!-- Conversation Header -->
+          <div id="chatConversationHeader" style="display: none; padding: 16px; background: white; border-bottom: 1px solid #e2e8f0; align-items: center; gap: 12px; flex-shrink: 0;">
+            <div style="width: 40px; height: 40px; border-radius: 50%; background: #10b981; display: flex; align-items: center; justify-content: center; color: white; flex-shrink: 0;">
+              <i class="fas fa-headset"></i>
+            </div>
+            <div style="flex: 1; min-width: 0;">
+              <div style="font-weight: 600; font-size: 16px; color: #333;" id="chatContactName"></div>
+            </div>
+          </div>
+
+          <!-- Chat Messages Area -->
+          <div id="chatMessagesArea" style="flex: 1; overflow-y: auto; padding: 16px; background: #f8f9fa; min-height: 0;">
+            <div style="text-align: center; padding: 40px 20px; color: #999;">
+              <i class="fas fa-comments" style="font-size: 32px; margin-bottom: 8px;"></i>
+              <p style="font-size: 13px;">Chọn một cuộc trò chuyện để xem tin nhắn</p>
+            </div>
+          </div>
+
+          <!-- Message Input -->
+          <div id="chatInputArea" style="display: none; padding: 16px; border-top: 1px solid #e2e8f0; background: white; flex-shrink: 0;">
+            <form id="chatMessageForm" style="display: flex; gap: 10px; align-items: center;">
+              <input type="text" id="chatMessageInput" placeholder="Nhắn tin..."
+                     style="flex: 1; padding: 10px 16px; border: 1px solid #e2e8f0; border-radius: 24px; font-size: 14px; outline: none;">
+              <button type="submit" style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <i class="fas fa-paper-plane" style="font-size: 16px;"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CSS widget (giữ nguyên của bạn) -->
+<style>
+  .chat-widget { position: fixed; bottom: 20px; right: 20px; z-index: 1000; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  .chat-button { width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; color: white; font-size: 24px; cursor: pointer; box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4); transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; position: relative; overflow: visible; }
+  .chat-button:hover { transform: scale(1.1); box-shadow: 0 6px 30px rgba(102, 126, 234, 0.6); }
+  .chat-button-text { position: absolute; bottom: -35px; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 600; white-space: nowrap; background: #667eea; padding: 4px 8px; border-radius: 4px; opacity: 0; transition: opacity 0.3s; }
+  .chat-button:hover .chat-button-text { opacity: 1; }
+  .chat-badge { position: absolute; top: -5px; right: -5px; background: #ff4757; color: white; font-size: 10px; font-weight: 700; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid white; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+  .chat-window { position: absolute; bottom: 80px; right: 0; width: 700px; height: 600px; max-height: 600px; background: white; border-radius: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); display: none; flex-direction: column; overflow: hidden; animation: slideUp 0.3s ease; }
+  .chat-window.active { display: flex; }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  .chat-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .chat-header-info { display: flex; align-items: center; gap: 12px; }
+  .chat-header-info i { font-size: 24px; }
+  .chat-header-info h4 { margin: 0; font-size: 16px; font-weight: 600; }
+  .chat-header-info p { margin: 0; font-size: 12px; opacity: 0.9; }
+
+  .chat-close { background: rgba(255, 255, 255, 0.2); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.3s; }
+  .chat-close:hover { background: rgba(255, 255, 255, 0.3); }
+
+  .chat-tabs { display: flex; background: #f8f9fa; border-bottom: 2px solid #e2e8f0; }
+  .chat-tab-btn { flex: 1; padding: 12px 16px; background: transparent; border: none; cursor: pointer; font-size: 14px; font-weight: 500; color: #64748b; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 6px; position: relative; }
+  .chat-tab-btn:hover { color: #667eea; background: #f0f0f0; }
+  .chat-tab-btn.active { color: #667eea; background: #fff; font-weight: 600; border-bottom: 3px solid #667eea; }
+
+  .chat-body { padding: 0; overflow: hidden; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .chat-tab-content { display: none; }
+  .chat-tab-content.active { display: block; }
+  #chatMessageTab.active { display: flex !important; }
+
+  .chat-welcome { text-align: center; padding: 20px 0; margin-bottom: 20px; }
+  .chat-welcome i { font-size: 48px; color: #667eea; margin-bottom: 12px; }
+  .chat-welcome p { margin: 8px 0; color: #333; font-weight: 500; }
+  .chat-subtitle { font-size: 13px; color: #666; font-weight: normal; }
+
+  .contact-form { margin-top: 20px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #333; margin-bottom: 8px; }
+  .form-group label i { color: #667eea; }
+
+  .form-group input, .form-group textarea {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.3s;
+    box-sizing: border-box;
+  }
+
+  .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #667eea; }
+  .form-group textarea { resize: vertical; min-height: 100px; }
+
+  .submit-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.3s;
+    margin-top: 8px;
+  }
+
+  .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4); }
+  .submit-btn:active { transform: translateY(0); }
+
+  .contact-message { margin-top: 16px; padding: 12px; border-radius: 8px; font-size: 14px; text-align: center; }
+  .contact-message.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+  .contact-message.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+  @media (max-width: 480px) {
+    .chat-window { width: calc(100vw - 40px); right: 20px; left: 20px; }
+    .chat-button { width: 56px; height: 56px; font-size: 20px; }
+  }
+</style>
+
+<!-- ===================== JS (FIXED - KHÔNG LỒNG SCRIPT) ===================== -->
+
+<!-- 1) META_IS_AUTH (đặt trước để JS khác dùng được) -->
+<script th:inline="javascript">
+  /*<![CDATA[*/
+  const META_IS_AUTH = /*[[${#authorization.expression('isAuthenticated()')}]]*/ false;
+  /*]]>*/
+</script>
+
+<!-- 2) Chat widget + messages -->
+<script>
+  /*<![CDATA[*/
+  function toggleChat() {
+    const chatWindow = document.getElementById('chatWindow');
+    const isOpening = !chatWindow.classList.contains('active');
+    chatWindow.classList.toggle('active');
+
+    if (isOpening) {
+      switchChatTab('question');
+    } else {
+      stopAutoRefresh();
+    }
+  }
+
+  function switchChatTab(tabName) {
+    const questionTab = document.getElementById('chatQuestionTab');
+    const messageTab = document.getElementById('chatMessageTab');
+
+    document.querySelectorAll('.chat-tab-content').forEach(tab => {
+      tab.classList.remove('active');
+      tab.style.display = 'none';
+    });
+
+    document.querySelectorAll('.chat-tab-btn').forEach(btn => btn.classList.remove('active'));
+
+    if (tabName === 'question') {
+      if (questionTab) {
+        questionTab.classList.add('active');
+        questionTab.style.display = 'block';
+      }
+      stopAutoRefresh();
+    } else if (tabName === 'message') {
+      if (messageTab) {
+        messageTab.classList.add('active');
+        messageTab.style.display = 'flex';
+      }
+      loadChatContacts();
+      startAutoRefresh();
+    } else {
+      stopAutoRefresh();
+    }
+
+    const selectedBtn = document.querySelector(`.chat-tab-btn[data-tab="${tabName}"]`);
+    if (selectedBtn) selectedBtn.classList.add('active');
+  }
+
+  let currentSelectedContactId = null;
+  let userFullName = '';
+  let allContacts = [];
+  let autoRefreshInterval = null;
+  let lastMessageCount = 0;
+
+  function startAutoRefresh() {
+    if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+    autoRefreshInterval = setInterval(() => {
+      const messageTab = document.getElementById('chatMessageTab');
+      if (messageTab && messageTab.classList.contains('active')) refreshChatData();
+    }, 3000);
+  }
+
+  function stopAutoRefresh() {
+    if (autoRefreshInterval) {
+      clearInterval(autoRefreshInterval);
+      autoRefreshInterval = null;
+    }
+  }
+
+  function refreshChatData() {
+    fetch('/api/contacts')
+            .then(r => r.json())
+            .then(data => {
+              if (data.success && data.contacts) {
+                userFullName = data.userFullName || data.fullName || '';
+
+                const searchInput = document.getElementById('chatSearchInput');
+                const searchText = searchInput ? searchInput.value : '';
+
+                renderContactList(data.contacts, searchText);
+
+                if (currentSelectedContactId) {
+                  const contact = data.contacts.find(c => c.id === currentSelectedContactId);
+                  if (contact) {
+                    const currentMessageCount = (contact.messages || []).length;
+                    if (currentMessageCount !== lastMessageCount) {
+                      const messagesArea = document.getElementById('chatMessagesArea');
+                      const wasScrolledToBottom = messagesArea
+                              ? (messagesArea.scrollHeight - messagesArea.scrollTop - messagesArea.clientHeight < 50)
+                              : false;
+
+                      lastMessageCount = currentMessageCount;
+                      renderChatMessages(contact.messages || [], contact.message);
+
+                      if (messagesArea) {
+                        setTimeout(() => {
+                          if (wasScrolledToBottom) messagesArea.scrollTop = messagesArea.scrollHeight;
+                        }, 100);
+                      }
+                    }
+                  }
+                }
+              }
+            })
+            .catch(err => console.error('Error refreshing chat data:', err));
+  }
+
+  function loadChatContacts() {
+    const contactList = document.getElementById('chatContactList');
+    if (!contactList) return;
+
+    contactList.innerHTML = '<div style="padding: 12px; text-align: center; color: #666; font-size: 14px;"><i class="fas fa-spinner fa-spin"></i> Đang tải...</div>';
+
+    fetch('/api/contacts')
+            .then(r => r.json())
+            .then(data => {
+              if (data.success && data.contacts) {
+                userFullName = data.userFullName || data.fullName || '';
+                renderContactList(data.contacts);
+
+                if (data.contacts.length > 0 && !currentSelectedContactId) {
+                  selectChatContact(data.contacts[0].id, data.contacts[0].subject || 'Liên hệ');
+                }
+              } else {
+                contactList.innerHTML = '<div style="padding: 12px; text-align: center; color: #999; font-size: 14px;">Chưa có liên hệ nào</div>';
+              }
+            })
+            .catch(err => {
+              console.error('Error loading contacts:', err);
+              contactList.innerHTML = '<div style="padding: 12px; text-align: center; color: #dc3545; font-size: 14px;">Lỗi khi tải danh sách</div>';
+            });
+  }
+
+  function renderContactList(contacts, filterText = '') {
+    const contactList = document.getElementById('chatContactList');
+    if (!contactList) return;
+
+    allContacts = contacts;
+
+    let filteredContacts = contacts;
+    if (filterText && filterText.trim() !== '') {
+      const searchLower = filterText.toLowerCase().trim();
+      filteredContacts = contacts.filter(c => {
+        const subject = (c.subject || '').toLowerCase();
+        const message = (c.message || '').toLowerCase();
+        return subject.includes(searchLower) || message.includes(searchLower);
+      });
+    }
+
+    if (filteredContacts.length === 0) {
+      contactList.innerHTML = '<div style="padding: 12px; text-align: center; color: #999; font-size: 14px;">Không tìm thấy liên hệ nào</div>';
+      return;
+    }
+
+    let html = '';
+    filteredContacts.forEach(contact => {
+      const lastMessage = contact.messages && contact.messages.length > 0
+              ? contact.messages[contact.messages.length - 1].content
+              : (contact.message || '');
+
+      const time = contact.updatedAt || contact.createdAt;
+      const timeStr = time ? new Date(time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
+      const isSelected = currentSelectedContactId === contact.id;
+
+      const safeSubject = (contact.subject || 'Liên hệ').replace(/'/g, "\\'");
+
+      html += `
+        <div class="chat-contact-item" data-contact-id="${contact.id}" onclick="selectChatContact(${contact.id}, '${safeSubject}')"
+             style="padding: 12px; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: background 0.2s; background: ${isSelected ? '#e0e7ff' : 'transparent'};">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; flex-shrink: 0;">
+              <i class="fas fa-headset"></i>
+            </div>
+            <div style="flex: 1; min-width: 0;">
+              <div style="font-weight: 600; font-size: 14px; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${contact.subject || 'Liên hệ'}</div>
+              <div style="font-size: 12px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${(lastMessage || '').substring(0, 40)}${(lastMessage || '').length > 40 ? '...' : ''}</div>
+            </div>
+            <div style="font-size: 11px; color: #999; flex-shrink: 0;">${timeStr}</div>
+          </div>
+        </div>
+      `;
+    });
+
+    contactList.innerHTML = html;
+  }
+
+  function selectChatContact(contactId, contactName) {
+    currentSelectedContactId = contactId;
+
+    document.querySelectorAll('.chat-contact-item').forEach(item => {
+      const id = parseInt(item.getAttribute('data-contact-id'));
+      item.style.background = (id === contactId) ? '#e0e7ff' : 'transparent';
+    });
+
+    const conversationHeader = document.getElementById('chatConversationHeader');
+    const contactNameEl = document.getElementById('chatContactName');
+    if (conversationHeader && contactNameEl) {
+      contactNameEl.textContent = contactName || 'Liên hệ';
+      conversationHeader.style.display = 'flex';
+    }
+
+    loadChatMessages(contactId);
+  }
+
+  function loadChatMessages(contactId) {
+    const messagesArea = document.getElementById('chatMessagesArea');
+    const inputArea = document.getElementById('chatInputArea');
+    if (!messagesArea) return;
+
+    messagesArea.innerHTML = '<div style="padding: 20px; text-align: center; color: #999;"><i class="fas fa-spinner fa-spin"></i> Đang tải...</div>';
+    if (inputArea) inputArea.style.display = 'none';
+
+    fetch('/api/contacts')
+            .then(r => r.json())
+            .then(data => {
+              if (data.success && data.contacts) {
+                const contact = data.contacts.find(c => c.id === contactId);
+                if (contact) {
+                  const conversationHeader = document.getElementById('chatConversationHeader');
+                  const contactNameEl = document.getElementById('chatContactName');
+                  if (conversationHeader && contactNameEl) {
+                    contactNameEl.textContent = contact.subject || 'Liên hệ';
+                    conversationHeader.style.display = 'flex';
+                  }
+
+                  lastMessageCount = (contact.messages || []).length;
+                  renderChatMessages(contact.messages || [], contact.message);
+                  if (inputArea) inputArea.style.display = 'block';
+                }
+              }
+            })
+            .catch(err => {
+              console.error('Error loading messages:', err);
+              messagesArea.innerHTML = '<div style="padding: 20px; text-align: center; color: #dc3545;">Lỗi khi tải tin nhắn</div>';
+            });
+  }
+
+  function renderChatMessages(messages, oldMessage) {
+    const messagesArea = document.getElementById('chatMessagesArea');
+    if (!messagesArea) return;
+
+    let html = '';
+
+    if (!messages || messages.length === 0) {
+      if (oldMessage) {
+        html += `
+          <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+            <div style="max-width: 70%;">
+              <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 10px 14px; border-radius: 12px 12px 4px 12px; font-size: 14px; word-wrap: break-word;">
+                ${oldMessage}
+              </div>
+              <div style="font-size: 11px; color: #999; margin-top: 4px; text-align: right;">Bạn</div>
+            </div>
+          </div>
+        `;
+      }
+    } else {
+      messages.forEach(msg => {
+        const isCustomer = msg.type === 'customer';
+        const senderName = isCustomer ? (userFullName ? userFullName.charAt(0).toUpperCase() : 'B') : '';
+
+        html += `
+          <div style="display: flex; justify-content: ${isCustomer ? 'flex-end' : 'flex-start'}; margin-bottom: 12px;">
+            <div style="max-width: 70%; display: flex; align-items: flex-start; gap: 8px; flex-direction: ${isCustomer ? 'row-reverse' : 'row'};">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: ${isCustomer ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : '#10b981'}; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 14px; flex-shrink: 0;">
+                ${isCustomer ? senderName : '<i class="fas fa-headset"></i>'}
+              </div>
+              <div>
+                <div style="background: ${isCustomer ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : '#e5e7eb'}; color: ${isCustomer ? 'white' : '#333'}; padding: 10px 14px; border-radius: ${isCustomer ? '12px 12px 4px 12px' : '12px 12px 12px 4px'}; font-size: 14px; word-wrap: break-word;">
+                  ${msg.content}
+                </div>
+                <div style="font-size: 11px; color: #999; margin-top: 4px; text-align: ${isCustomer ? 'right' : 'left'};">
+                  ${new Date(msg.createdAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    messagesArea.innerHTML = html;
+    messagesArea.scrollTop = messagesArea.scrollHeight;
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const chatSearchInput = document.getElementById('chatSearchInput');
+    if (chatSearchInput) {
+      chatSearchInput.addEventListener('input', function(e) {
+        const searchText = e.target.value;
+        if (allContacts.length > 0) renderContactList(allContacts, searchText);
+      });
+    }
+
+    const chatMessageForm = document.getElementById('chatMessageForm');
+    if (chatMessageForm) {
+      chatMessageForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        if (!currentSelectedContactId) {
+          alert('Vui lòng chọn một cuộc trò chuyện');
+          return;
+        }
+
+        const input = document.getElementById('chatMessageInput');
+        const content = input.value.trim();
+        if (!content) return;
+
+        const submitBtn = this.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+        fetch(`/account/contacts/${currentSelectedContactId}/message`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'content=' + encodeURIComponent(content)
+        })
+                .then(r => r.json())
+                .then(data => {
+                  if (data.success) {
+                    input.value = '';
+                    lastMessageCount = 0;
+                    loadChatMessages(currentSelectedContactId);
+                    setTimeout(() => refreshChatData(), 500);
+                  } else {
+                    alert('Lỗi: ' + (data.message || 'Không thể gửi tin nhắn'));
+                  }
+                })
+                .catch(err => {
+                  console.error('Error sending message:', err);
+                  alert('Có lỗi xảy ra. Vui lòng thử lại.');
+                })
+                .finally(() => {
+                  submitBtn.disabled = false;
+                  submitBtn.innerHTML = '<i class="fas fa-paper-plane" style="font-size: 16px;"></i>';
+                });
+      });
+    }
+
+    document.addEventListener('click', function(event) {
+      const chatWidget = document.getElementById('chatWidget');
+      const chatWindow = document.getElementById('chatWindow');
+      if (chatWidget && chatWindow && !chatWidget.contains(event.target) && chatWindow.classList.contains('active')) {
+        chatWindow.classList.remove('active');
+      }
+    });
+  });
+  /*]]>*/
+</script>
+
+<!-- 3) Load more + animation sections -->
+<script>
+  /*<![CDATA[*/
+  document.addEventListener("DOMContentLoaded", function() {
+    const loadMoreBtn = document.getElementById("loadMore");
+    if (loadMoreBtn) {
+      loadMoreBtn.addEventListener("click", function () {
+        const hiddenProducts = document.querySelectorAll(".product-card.hidden");
+        for (let i = 0; i < 2 && i < hiddenProducts.length; i++) {
+          hiddenProducts[i].classList.remove("hidden");
+        }
+        if (document.querySelectorAll(".product-card.hidden").length === 0) {
+          this.style.display = "none";
+        }
+      });
+    }
+
+    const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -50px 0px' };
+
+    const observer = new IntersectionObserver(function(entries) {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, observerOptions);
+
+    document.querySelectorAll('.fade-in-up').forEach(section => observer.observe(section));
+  });
+  /*]]>*/
+</script>
+
+<!-- 4) Submit contact form -->
+<script>
+  /*<![CDATA[*/
+  document.addEventListener('DOMContentLoaded', function() {
+    const contactFormEl = document.getElementById('contactForm');
+    if (!contactFormEl) return;
+
+    contactFormEl.addEventListener('submit', function(e) {
+      if (typeof META_IS_AUTH !== 'undefined' && !META_IS_AUTH) {
+        e.preventDefault();
+        alert('Bạn cần đăng nhập để gửi liên hệ!');
+        window.location.href = '/auth/login';
+        return;
+      }
+
+      e.preventDefault();
+
+      const form = this;
+      const submitBtn = form.querySelector('.submit-btn');
+      const messageDiv = document.getElementById('contactResponseMessage');
+      const originalBtnText = submitBtn.innerHTML;
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang gửi...';
+
+      const formData = new FormData(form);
+
+      fetch('/contact', {
+        method: 'POST',
+        body: formData,
+        headers: { 'Accept': 'application/json' }
+      })
+              .then(r => {
+                if (!r.ok) return r.text().then(t => { throw new Error('HTTP ' + r.status + ': ' + t); });
+                return r.json();
+              })
+              .then(data => {
+                messageDiv.style.display = 'block';
+                messageDiv.className = 'contact-message ' + (data.success ? 'success' : 'error');
+                messageDiv.textContent = data.message || (data.success ? 'Gửi thành công!' : 'Có lỗi xảy ra!');
+
+                if (data.success) {
+                  form.reset();
+                  setTimeout(() => {
+                    messageDiv.style.display = 'none';
+                    if (typeof toggleChat === 'function') toggleChat();
+                  }, 3000);
+                }
+              })
+              .catch(err => {
+                messageDiv.style.display = 'block';
+                messageDiv.className = 'contact-message error';
+                messageDiv.textContent = 'Có lỗi xảy ra. Lỗi: ' + err.message;
+              })
+              .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnText;
+              });
+    });
+  });
+  /*]]>*/
+</script>
+
+</body>
+</html>

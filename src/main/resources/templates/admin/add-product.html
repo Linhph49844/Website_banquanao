@@ -1,0 +1,4231 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Thêm chi tiết sản phẩm</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -1000px 0;
+            }
+            100% {
+                background-position: 1000px 0;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        /* ===== GLOBAL IMPROVEMENTS ===== */
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        /* Page Title Enhancement */
+        h2.mb-4 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+            font-size: 2rem;
+            margin-bottom: 2rem !important;
+            padding-bottom: 1rem;
+            border-bottom: 3px solid transparent;
+            border-image: linear-gradient(135deg, #667eea 0%, #764ba2 100%) 1;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        /* ===== CARD STYLING ===== */
+        .product-form-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.15);
+            padding: 2rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .product-form-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        .product-form-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 32px rgba(102, 126, 234, 0.25);
+            border-color: rgba(102, 126, 234, 0.4);
+        }
+        
+        .variant-form-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.15);
+            padding: 2rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .variant-form-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        .variant-form-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 32px rgba(102, 126, 234, 0.25);
+            border-color: rgba(102, 126, 234, 0.4);
+        }
+        
+        .toggle-btn {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            color: #495057;
+            border-radius: 25px;
+            padding: 10px 24px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .toggle-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .toggle-btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .toggle-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .toggle-btn:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border-color: transparent;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .form-control, .form-select {
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            border-radius: 10px;
+            padding: 12px 16px;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            background: #ffffff;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.15);
+            background: #ffffff;
+            transform: translateY(-1px);
+        }
+
+        .form-control:hover, .form-select:hover {
+            border-color: rgba(102, 126, 234, 0.4);
+        }
+        
+        /* ===== BUTTON STYLING WITH RIPPLE EFFECT ===== */
+        .btn-primary-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-weight: 600;
+            color: #fff;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-primary-custom::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn-primary-custom:active::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .btn-primary-custom:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+        
+        .btn-secondary-custom {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border: 2px solid rgba(108, 117, 125, 0.3);
+            color: #495057;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-secondary-custom::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(108, 117, 125, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn-secondary-custom:active::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .btn-secondary-custom:hover {
+            background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+            color: #fff;
+            border-color: transparent;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(108, 117, 125, 0.4);
+        }
+        
+        .variant-tag {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border: 1px solid #2196f3;
+            color: #1976d2;
+            border-radius: 20px;
+            padding: 8px 15px;
+            margin: 5px;
+            display: inline-block;
+            font-weight: 500;
+        }
+        
+        .add-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            width: 36px;
+            height: 36px;
+            color: #fff;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .add-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .add-btn:active::before {
+            width: 100px;
+            height: 100px;
+        }
+        
+        .add-btn:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            transform: scale(1.15) rotate(90deg);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.5);
+        }
+        
+        .input-group .add-btn {
+            margin-left: 8px;
+        }
+        
+        .section-title {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(102, 126, 234, 0.2);
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title i {
+            margin-right: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .variant-controls {
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            border: 1px solid rgba(102, 126, 234, 0.15);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .variant-controls:hover {
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+        
+        .existing-variants {
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            border: 1px solid rgba(102, 126, 234, 0.15);
+            border-radius: 10px;
+            padding: 16px;
+            min-height: 80px;
+            max-height: 150px;
+            overflow-y: auto;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .selected-variants-container {
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            border-radius: 10px;
+            padding: 16px;
+            min-height: 60px;
+            max-height: 150px;
+            overflow-y: auto;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .variant-tag {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border: 1px solid #2196f3;
+            color: #1976d2;
+            border-radius: 20px;
+            padding: 8px 15px;
+            margin: 5px;
+            display: inline-block;
+            font-weight: 500;
+        }
+        
+        .selected-variant-tag {
+            background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);
+            border: 1px solid #4caf50;
+            color: #2e7d32;
+            border-radius: 20px;
+            padding: 8px 15px;
+            margin: 5px;
+            display: inline-flex;
+            align-items: center;
+            font-weight: 500;
+            font-size: 0.9rem;
+            position: relative;
+        }
+        
+        .selected-variant-tag .remove-btn {
+            background: #f44336;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .selected-variant-tag .remove-btn:hover {
+            background: #d32f2f;
+            transform: scale(1.1);
+        }
+        
+        .form-select[multiple] {
+            min-height: 100px;
+        }
+        
+        .variant-setting-item {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border: 2px solid rgba(102, 126, 234, 0.15);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .variant-setting-item:hover {
+            border-color: rgba(102, 126, 234, 0.4);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+            transform: translateY(-2px);
+        }
+        
+        .variant-preview-item {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border: 2px solid rgba(33, 150, 243, 0.3);
+            color: #1976d2;
+            border-radius: 20px;
+            padding: 10px 18px;
+            margin: 5px;
+            display: inline-block;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(33, 150, 243, 0.2);
+        }
+
+        .variant-preview-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+            background: linear-gradient(135deg, #bbdefb 0%, #e3f2fd 100%);
+        }
+        
+        .variant-table-row {
+            vertical-align: middle;
+        }
+        
+        .variant-table-row .btn-sm {
+            padding: 4px 8px;
+            font-size: 0.75rem;
+        }
+        
+        .file-upload-section {
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            border: 2px dashed rgba(102, 126, 234, 0.3);
+            border-radius: 10px;
+            padding: 16px;
+            margin: 8px 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .file-upload-section:hover {
+            border-color: rgba(102, 126, 234, 0.6);
+            background: linear-gradient(135deg, #e3f2fd 0%, #f8f9fa 100%);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+        
+        .file-upload-section .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .file-upload-section .btn-sm:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .variants-table {
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        /* Scrollable variants table body to avoid excessive height */
+        .variants-table .table-responsive {
+            max-height: 420px; /* adjust as needed */
+            overflow-y: auto;
+        }
+
+        /* Keep header visible while scrolling */
+        .variants-table .table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .variants-table .table {
+            margin-bottom: 0;
+        }
+        
+        .variants-table .table th {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-bottom: 2px solid #dee2e6;
+            font-weight: 600;
+            color: #495057;
+            text-align: center;
+            vertical-align: middle;
+            padding: 12px 8px;
+        }
+        
+        .variants-table .table td {
+            vertical-align: middle;
+            padding: 12px 8px;
+            text-align: center;
+        }
+        
+        .color-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        
+        .size-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+            color: #fff;
+        }
+        
+        .quantity-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: #fff;
+        }
+        
+        .price-text {
+            font-weight: 600;
+            color: #dc3545;
+            font-size: 1rem;
+        }
+        
+        .image-upload-area {
+            border: 2px dashed rgba(102, 126, 234, 0.3);
+            border-radius: 10px;
+            padding: 16px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            transition: all 0.3s ease;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .image-upload-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        .image-upload-area:hover {
+            border-color: rgba(102, 126, 234, 0.6);
+            background: linear-gradient(135deg, #e3f2fd 0%, #f8f9fa 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+        
+        .image-upload-area .form-control-sm {
+            margin-bottom: 8px;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .image-upload-area .form-control-sm:hover {
+            border-color: rgba(102, 126, 234, 0.4);
+        }
+
+        .image-upload-area .form-control-sm:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.15);
+        }
+        
+        .image-upload-area small {
+            font-size: 0.8rem;
+            color: #6c757d;
+            font-weight: 500;
+        }
+        
+        .action-btn {
+            padding: 6px 10px;
+            font-size: 0.8rem;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+        
+        .action-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        /* Read-only field styles */
+        .form-control[readonly] {
+            background-color: #f8f9fa !important;
+            border-color: #e9ecef;
+            color: #495057;
+            cursor: not-allowed;
+        }
+        
+        .form-control[readonly]:focus {
+            box-shadow: none;
+            border-color: #e9ecef;
+        }
+        
+        .selected-product-info {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        /* Make confirm modal always on top */
+        #confirmModal.modal { z-index: 11000; }
+        
+        /* Modal scroll improvements */
+        .modal-body::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .modal-body::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        .modal-body::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+        
+        .modal-body::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        
+        /* Variants settings scroll */
+        .variants-settings::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .variants-settings::-webkit-scrollbar-track {
+            background: #f8f9fa;
+            border-radius: 3px;
+        }
+        
+        .variants-settings::-webkit-scrollbar-thumb {
+            background: #dee2e6;
+            border-radius: 3px;
+        }
+        
+        .variants-settings::-webkit-scrollbar-thumb:hover {
+            background: #adb5bd;
+        }
+        
+        /* Variants preview scroll */
+        .selected-variants-preview::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .selected-variants-preview::-webkit-scrollbar-track {
+            background: #f8f9fa;
+            border-radius: 3px;
+        }
+        
+        .selected-variants-preview::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 3px;
+        }
+        
+        .selected-variants-preview::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        /* ===== MODAL ENHANCEMENTS ===== */
+        .modal-content {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: fadeInUp 0.4s ease-out;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px 16px 0 0;
+            border-bottom: none;
+            padding: 1.5rem;
+        }
+
+        .modal-header .modal-title {
+            font-weight: 700;
+            font-size: 1.3rem;
+        }
+
+        .modal-header .btn-close {
+            filter: invert(1);
+            opacity: 0.9;
+        }
+
+        .modal-header .btn-close:hover {
+            opacity: 1;
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 2rem;
+            background: #ffffff;
+        }
+
+        .modal-footer {
+            border-top: 1px solid rgba(102, 126, 234, 0.1);
+            padding: 1.5rem;
+            background: #f8f9fa;
+            border-radius: 0 0 16px 16px;
+        }
+
+        /* ===== VARIANT TAG ENHANCEMENTS ===== */
+        .variant-tag {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border: 1px solid rgba(33, 150, 243, 0.3);
+            color: #1976d2;
+            border-radius: 20px;
+            padding: 10px 18px;
+            margin: 5px;
+            display: inline-block;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(33, 150, 243, 0.2);
+        }
+
+        .variant-tag:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+            background: linear-gradient(135deg, #bbdefb 0%, #e3f2fd 100%);
+        }
+
+        .selected-variant-tag {
+            background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            color: #2e7d32;
+            border-radius: 20px;
+            padding: 10px 18px;
+            margin: 5px;
+            display: inline-flex;
+            align-items: center;
+            font-weight: 600;
+            font-size: 0.95rem;
+            position: relative;
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .selected-variant-tag:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+
+        .selected-variant-tag .remove-btn {
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+            border: none;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            margin-left: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(244, 67, 54, 0.3);
+        }
+        
+        .selected-variant-tag .remove-btn:hover {
+            background: linear-gradient(135deg, #d32f2f 0%, #f44336 100%);
+            transform: scale(1.15) rotate(90deg);
+            box-shadow: 0 4px 8px rgba(244, 67, 54, 0.5);
+        }
+
+        /* ===== TABLE ENHANCEMENTS ===== */
+        .variants-table {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.15);
+            overflow: hidden;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+
+        .variants-table .table thead th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            color: #ffffff !important;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+            font-weight: 600;
+            text-align: center;
+            vertical-align: middle;
+            padding: 16px 12px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .variants-table .table tbody tr {
+            transition: all 0.2s ease;
+        }
+
+        .variants-table .table tbody tr:hover {
+            background: linear-gradient(135deg, #f8f9fa 0%, #f0f4ff 100%);
+            transform: scale(1.01);
+        }
+
+        .variants-table .table td {
+            vertical-align: middle;
+            padding: 14px 12px;
+            text-align: center;
+        }
+
+        /* ===== BADGE ENHANCEMENTS ===== */
+        .color-badge {
+            display: inline-block;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .color-badge:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .size-badge {
+            display: inline-block;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(23, 162, 184, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .size-badge:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(23, 162, 184, 0.4);
+        }
+        
+        .quantity-badge {
+            display: inline-block;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .quantity-badge:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+        }
+        
+        .price-text {
+            font-weight: 700;
+            color: #dc3545;
+            font-size: 1.05rem;
+            text-shadow: 0 1px 2px rgba(220, 53, 69, 0.2);
+        }
+
+        /* ===== CUSTOM SCROLLBARS ===== */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        /* ===== SELECTED PRODUCT INFO ===== */
+        .selected-product-info {
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .selected-product-info:hover {
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.15);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        /* ===== ACTION BUTTONS ===== */
+        .action-btn {
+            padding: 8px 12px;
+            font-size: 0.85rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .action-btn:active::before {
+            width: 200px;
+            height: 200px;
+        }
+        
+        .action-btn:hover {
+            transform: scale(1.08) translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row g-0">
+        <div th:replace="Layout/dashsitebar :: dashsitebar(${fullName})"></div>
+
+        <main class="col-12 col-md-9">
+            <div th:replace="Layout/dashheader :: dashheader(fullName=${fullName})"></div>
+
+            <div class="p-4">
+                <h2 class="mb-4 text-primary fw-bold">
+                    <i class="bi bi-plus-circle me-2"></i>Thêm chi tiết sản phẩm
+                </h2>
+
+                <div class="row g-3">
+                    <!-- Left Section: Product Information -->
+                    <div class="col-lg-6">
+                        <div class="product-form-card h-100">
+                            <h4 class="section-title">
+                                <i class="bi bi-info-circle me-2"></i>Thông tin sản phẩm
+                            </h4>
+                            
+                            <!-- Toggle Buttons -->
+                            <div class="d-flex gap-2 mb-4">
+                                <button type="button" class="btn toggle-btn active" id="createNewBtn">
+                                    <i class="bi bi-plus-circle me-1"></i>Tạo mới sản phẩm
+                                </button>
+                                <button type="button" class="btn toggle-btn" id="selectExistingBtn">
+                                    <i class="bi bi-search me-1"></i>Chọn sản phẩm có sẵn
+                                </button>
+                            </div>
+
+                            <!-- Product Selection for Existing Products -->
+                            <div id="productSelectionForm" style="display: none;">
+                                <div class="mb-3">
+                                    <label for="existingProductId" class="form-label">Chọn sản phẩm</label>
+                                    <select class="form-select" id="existingProductId">
+                                        <option value="">-- Chọn sản phẩm --</option>
+                                    </select>
+                                </div>
+
+                                <!-- Display Selected Product Information (Read-only) -->
+                                <div id="selectedProductInfo" class="selected-product-info" style="display: none;">
+                                    <h6 class="mb-3 text-primary">
+                                        <i class="bi bi-info-circle me-2"></i>Thông tin sản phẩm đã chọn
+                                    </h6>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">Mã sản phẩm</label>
+                                        <input type="text" class="form-control" id="displayProductCode" readonly>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Tên sản phẩm</label>
+                                        <input type="text" class="form-control" id="displayProductName" readonly>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Mô tả</label>
+                                        <textarea class="form-control" id="displayProductDescription" rows="3" readonly></textarea>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Danh mục</label>
+                                        <input type="text" class="form-control" id="displayProductCategory" readonly>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Thương hiệu</label>
+                                        <input type="text" class="form-control" id="displayProductBrand" readonly>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Kiểu loại</label>
+                                        <input type="text" class="form-control" id="displayProductType" readonly>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Product Form -->
+                            <form id="productForm">
+                                <!-- Product Code -->
+                                <div class="mb-3">
+                                    <label for="productCode" class="form-label">Mã sản phẩm</label>
+                                    <input type="text" class="form-control" id="productCode" placeholder="Nhập mã sản phẩm" required>
+                                </div>
+
+                                <!-- Product Name -->
+                                <div class="mb-3">
+                                    <label for="productName" class="form-label">Tên sản phẩm</label>
+                                    <input type="text" class="form-control" id="productName" placeholder="Nhập tên sản phẩm" required>
+                                </div>
+
+                                <!-- Description -->
+                                <div class="mb-3">
+                                    <label for="productDescription" class="form-label">Mô tả</label>
+                                    <textarea class="form-control" id="productDescription" rows="3" placeholder="Nhập mô tả sản phẩm"></textarea>
+                                </div>
+
+                                <!-- Category -->
+                                <div class="mb-3">
+                                    <label for="productCategory" class="form-label">Danh mục</label>
+                                    <select class="form-select" id="productCategory" required>
+                                        <option value="">-- Chọn danh mục --</option>
+                                    </select>
+                                </div>
+
+                                <!-- Brand -->
+                                <div class="mb-3">
+                                    <label for="productBrand" class="form-label">Thương hiệu</label>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <select class="form-select flex-grow-1" id="productBrand" required>
+                                            <option value="">-- Chọn thương hiệu --</option>
+                                        </select>
+                                        <button type="button" class="btn add-btn" onclick="openAddBrandModal()">
+                                            <i class="bi bi-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Variant Type -->
+                                <div class="mb-3">
+                                    <label for="productVariantType" class="form-label">Kiểu loại</label>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <select class="form-select flex-grow-1" id="productVariantType" required>
+                                            <option value="">-- Chọn kiểu loại --</option>
+                                        </select>
+                                        <button type="button" class="btn add-btn" onclick="openAddTypeModal()">
+                                            <i class="bi bi-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+
+                                <!-- Add Product Button -->
+                                <div class="d-grid">
+                                    <button type="button" class="btn btn-primary-custom" onclick="addProduct()">
+                                        <i class="bi bi-plus-circle me-2"></i>THÊM SẢN PHẨM
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Right Section: Product Variants -->
+                    <div class="col-lg-6">
+                        <div class="variant-form-card h-100">
+                            <h4 class="section-title">
+                                <i class="bi bi-layers me-2"></i>Tạo biến thể sản phẩm
+                            </h4>
+
+                            <!-- Variant Controls -->
+                            <div class="variant-controls">
+                                <!-- Color Selection -->
+                                <div class="mb-3">
+                                    <label for="variantColor" class="form-label">Màu sắc</label>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <select class="form-select flex-grow-1" id="variantColor" multiple size="3">
+                                            <option value="">-- Chọn màu (giữ Ctrl để chọn nhiều) --</option>
+                                        </select>
+                                        <button type="button" class="btn add-btn" onclick="openAddColorModal()">
+                                            <i class="bi bi-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Size Selection -->
+                                <div class="mb-3">
+                                    <label for="variantSize" class="form-label">Kích thước</label>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <select class="form-select flex-grow-1" id="variantSize" multiple size="3">
+                                            <option value="">-- Chọn kích thước (giữ Ctrl để chọn nhiều) --</option>
+                                        </select>
+                                        <button type="button" class="btn add-btn" onclick="openAddSizeModal()">
+                                            <i class="bi bi-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Selected Variants Display -->
+                                <div class="mb-3" id="selectedVariantsDisplay" style="display: none;">
+                                    <label class="form-label fw-semibold">Biến thể đã chọn:</label>
+                                    <div class="selected-variants-container">
+                                        <div class="text-muted text-center py-2" id="noSelectionText">
+                                            Chưa chọn biến thể nào
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Add Common Attributes Button -->
+                                <div class="d-grid">
+                                    <button type="button" class="btn btn-primary-custom" onclick="addCommonAttributes()">
+                                        <i class="bi bi-plus-circle me-2"></i>Thêm thuộc tính chung
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Existing Variants -->
+                            <div class="mb-3" id="existingVariantsSection" style="display: none;">
+                                <label class="form-label">Biến thể hiện có của sản phẩm này:</label>
+                                <div class="existing-variants" id="existingVariants">
+                                    <div class="text-muted text-center py-3">
+                                        <i class="bi bi-info-circle me-2"></i>
+                                        Chưa có biến thể nào
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Variants Table -->
+                            <div class="mb-3" id="variantsTableSection" style="display: none;">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <label class="form-label fw-bold mb-0">Bảng biến thể sản phẩm:</label>
+                                    <div class="d-flex gap-2">
+                                        <!-- Common Image Upload -->
+                                        <div class="common-image-upload">
+                                            <input type="file" class="form-control form-control-sm" id="commonImageUpload" 
+                                                   accept="image/*" multiple style="display: none;" onchange="handleCommonImageUpload()">
+                                            <button type="button" class="btn btn-outline-success btn-sm" onclick="document.getElementById('commonImageUpload').click()">
+                                                <i class="bi bi-image me-1"></i>Ảnh chung
+                                            </button>
+                                        </div>
+                                        <!-- Delete All Button -->
+                                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteAllVariants()">
+                                            <i class="bi bi-trash me-1"></i>Xóa tất cả
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Common Image Preview -->
+                                <div id="commonImagePreview" class="mb-3" style="display: none;">
+                                    <label class="form-label small">Ảnh chung đã chọn:</label>
+                                    <div class="d-flex flex-wrap gap-2" id="commonImageList"></div>
+                                </div>
+                                
+                                <div class="variants-table">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-hover">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th style="width: 15%;">Màu sắc</th>
+                                                    <th style="width: 15%;">Kích cỡ</th>
+                                                    <th style="width: 15%;">Số lượng</th>
+                                                    <th style="width: 20%;">Giá (VNĐ)</th>
+                                                    <th style="width: 25%;">Ảnh</th>
+                                                    <th style="width: 10%;">Thao tác</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="variantsTableBody">
+                                                <tr>
+                                                    <td colspan="6" class="text-center text-muted py-4">
+                                                        <i class="bi bi-info-circle me-2"></i>
+                                                        Chưa có biến thể nào
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Product Variants Table -->
+                            <div class="mb-3" id="productVariantsTable" style="display: none;">
+                                <label class="form-label fw-semibold">Chi tiết biến thể sản phẩm:</label>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="width: 120px;">Màu sắc</th>
+                                                <th style="width: 100px;">Kích cỡ</th>
+                                                <th style="width: 100px;">Số lượng</th>
+                                                <th style="width: 120px;">Giá (VNĐ)</th>
+                                                <th>Ảnh</th>
+                                                <th style="width: 80px;">Thao tác</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="variantsTableBody">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Action Buttons -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="d-flex justify-content-center align-items-center gap-3">
+                            <button type="button" class="btn btn-secondary-custom" onclick="goBackToProducts()">
+                                <i class="bi bi-arrow-left me-2"></i>QUAY VỀ SẢN PHẨM
+                            </button>
+                            <button type="button" class="btn btn-primary-custom" onclick="saveProductWithVariants()">
+                                <i class="bi bi-plus-circle me-2"></i>THÊM BIẾN THỂ VÀO SẢN PHẨM
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Generic Confirm Modal -->
+<div class="modal fade" id="confirmModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="confirmModalTitle">Xác nhận</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="confirmModalMessage">Bạn có chắc chắn?</div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="confirmModalCancel">Hủy</button>
+                <button type="button" class="btn btn-primary" id="confirmModalOk">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+    </div>
+
+
+<!-- Modal for adding new brand -->
+<div class="modal fade" id="addBrandModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thêm thương hiệu mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="newBrandName" class="form-label">Tên thương hiệu</label>
+                    <input type="text" class="form-control" id="newBrandName" placeholder="Nhập tên thương hiệu">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="saveNewBrand()">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for adding new color -->
+<div class="modal fade" id="addColorModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thêm màu sắc mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="newColorName" class="form-label">Tên màu</label>
+                    <input type="text" class="form-control" id="newColorName" placeholder="Nhập tên màu">
+                </div>
+                <div class="mb-3">
+                    <label for="newColorCode" class="form-label">Mã màu (HEX)</label>
+                    <input type="color" class="form-control" id="newColorCode" value="#000000">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="saveNewColor()">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for adding new size -->
+<div class="modal fade" id="addSizeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thêm kích thước mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="newSizeName" class="form-label">Tên kích thước</label>
+                    <input type="text" class="form-control" id="newSizeName" placeholder="Nhập tên kích thước">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="saveNewSize()">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for adding new variant type -->
+<div class="modal fade" id="addTypeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thêm kiểu loại mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="newTypeName" class="form-label">Tên kiểu loại</label>
+                    <input type="text" class="form-control" id="newTypeName" placeholder="Nhập tên kiểu loại">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="saveNewType()">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for entering quantity and price for all variants -->
+<div class="modal fade" id="addVariantsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="max-height: 90vh; display: flex; flex-direction: column;">
+            <div class="modal-header" style="flex-shrink: 0;">
+                <h5 class="modal-title">Nhập số lượng và giá cho tất cả biến thể</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" style="flex: 1; overflow-y: auto; padding: 1rem;">
+                <!-- Selected Variants Preview -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Biến thể sẽ được thêm:</label>
+                    <div class="selected-variants-preview p-3 border rounded" style="background-color: #f8f9fa; max-height: 200px; overflow-y: auto;">
+                        <div id="variantsPreviewList">
+                            <!-- Variants will be listed here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Common Quantity and Price -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="commonQuantity" class="form-label">Số lượng chung</label>
+                            <input type="number" class="form-control" id="commonQuantity" placeholder="Nhập số lượng" min="0" value="0">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="commonPrice" class="form-label">Giá chung (VNĐ)</label>
+                            <input type="number" class="form-control" id="commonPrice" placeholder="Nhập giá" min="0" value="0">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Individual Variant Settings -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Cài đặt riêng cho từng biến thể:</label>
+                    <div class="variants-settings" id="variantsSettings" style="max-height: 300px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px;">
+                        <!-- Individual variant settings will be added here -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="flex-shrink: 0; border-top: 1px solid #dee2e6;">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">HỦY</button>
+                <button type="button" class="btn btn-primary-custom" onclick="confirmAddVariants()">THÊM</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for editing variant -->
+<div class="modal fade" id="editVariantModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chỉnh sửa biến thể</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Variant Info Display -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Thông tin biến thể:</label>
+                    <div class="p-3 border rounded" style="background-color: #f8f9fa;">
+                        <div class="row">
+                            <div class="col-6">
+                                <span class="color-badge" id="editVariantColor" style="background-color: #6c757d;">
+                                    <!-- Color will be filled by JavaScript -->
+                                </span>
+                            </div>
+                            <div class="col-6">
+                                <span class="size-badge" id="editVariantSize">
+                                    <!-- Size will be filled by JavaScript -->
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quantity and Price Inputs -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="editQuantity" class="form-label">Số lượng</label>
+                            <input type="number" class="form-control" id="editQuantity" placeholder="Nhập số lượng" min="0">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="editPrice" class="form-label">Giá (VNĐ)</label>
+                            <input type="number" class="form-control" id="editPrice" placeholder="Nhập giá" min="0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">HỦY</button>
+                <button type="button" class="btn btn-primary-custom" onclick="confirmEditVariant()">LƯU</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let currentProductId = null;
+    let productVariants = [];
+    let existingVariants = [];
+    let newVariants = [];
+    let selectedVariants = [];
+    let allCategories = [];
+    let allBrands = [];
+    let allColors = [];
+    let allSizes = [];
+    let allVariantTypes = [];
+    let allProducts = [];
+    let productDetailsFromDB = []; // Store all product details from Products_Detail table
+    let commonImages = []; // Store common images for all variants
+
+    // Initialize page
+    document.addEventListener('DOMContentLoaded', function() {
+        loadInitialData();
+        setupEventListeners();
+    });
+    // Reusable confirm modal returning a Promise<boolean>
+    function showConfirm(message, options = {}) {
+        return new Promise(resolve => {
+            const title = options.title || 'Xác nhận';
+            const okText = options.okText || 'Đồng ý';
+            const cancelText = options.cancelText || 'Hủy';
+
+            const titleEl = document.getElementById('confirmModalTitle');
+            const msgEl = document.getElementById('confirmModalMessage');
+            const okBtn = document.getElementById('confirmModalOk');
+            const cancelBtn = document.getElementById('confirmModalCancel');
+            const modalEl = document.getElementById('confirmModal');
+            const bsModal = new bootstrap.Modal(modalEl, { backdrop: true, keyboard: false, focus: true });
+
+            // Raise stacking if there is already another modal open
+            const openModals = document.querySelectorAll('.modal.show');
+            let existingBackdrop = null;
+            let previousBackdropZIndex = '';
+            let previousModalZIndex = '';
+            if (openModals.length > 0) {
+                // place confirm modal above others
+                previousModalZIndex = modalEl.style.zIndex;
+                modalEl.style.zIndex = 11000 + openModals.length * 2;
+                existingBackdrop = document.querySelector('.modal-backdrop');
+                if (existingBackdrop) {
+                    previousBackdropZIndex = existingBackdrop.style.zIndex;
+                    existingBackdrop.style.zIndex = (parseInt(modalEl.style.zIndex, 10) - 1).toString();
+                }
+            }
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            okBtn.textContent = okText;
+            cancelBtn.textContent = cancelText;
+
+            const cleanup = (result) => {
+                okBtn.removeEventListener('click', onOk);
+                cancelBtn.removeEventListener('click', onCancel);
+                modalEl.removeEventListener('hidden.bs.modal', onDismiss);
+                // restore original stacking so underlying modal works normally
+                if (existingBackdrop) existingBackdrop.style.zIndex = previousBackdropZIndex;
+                modalEl.style.zIndex = previousModalZIndex;
+                resolve(result);
+            };
+
+            const onOk = () => { bsModal.hide(); cleanup(true); };
+            const onCancel = () => { bsModal.hide(); cleanup(false); };
+            const onDismiss = () => cleanup(false);
+
+            okBtn.addEventListener('click', onOk);
+            cancelBtn.addEventListener('click', onCancel);
+            modalEl.addEventListener('hidden.bs.modal', onDismiss);
+
+            bsModal.show();
+            // Ensure focus goes to modal for accessibility
+            setTimeout(() => {
+                const okBtn2 = document.getElementById('confirmModalOk');
+                if (okBtn2) { okBtn2.focus(); }
+            }, 50);
+        });
+    }
+
+
+    // Load initial data
+    async function loadInitialData() {
+        try {
+            await Promise.all([
+                loadCategories(),
+                loadBrands(),
+                loadColors(),
+                loadSizes(),
+                loadTypes(),
+                loadExistingProducts()
+            ]);
+            // Restore last UI state (mode and selected product) after data loads
+            await restoreUIState();
+        } catch (error) {
+            console.error('Error loading initial data:', error);
+            showNotification('error', 'Không thể tải dữ liệu ban đầu');
+        }
+    }
+
+    // Load categories
+    async function loadCategories() {
+        try {
+            const response = await fetch('/admin/categories/api');
+            allCategories = await response.json();
+            populateSelect('productCategory', allCategories);
+        } catch (error) {
+            console.error('Error loading categories:', error);
+        }
+    }
+
+    // Load brands
+    async function loadBrands() {
+        try {
+            const response = await fetch('/admin/brands/api');
+            allBrands = await response.json();
+            populateSelect('productBrand', allBrands);
+        } catch (error) {
+            console.error('Error loading brands:', error);
+        }
+    }
+
+    // Load colors
+    async function loadColors() {
+        try {
+            const response = await fetch('/admin/colors/api');
+            allColors = await response.json();
+            populateSelect('variantColor', allColors);
+        } catch (error) {
+            console.error('Error loading colors:', error);
+        }
+    }
+
+    // Load sizes
+    async function loadSizes() {
+        try {
+            const response = await fetch('/admin/sizes/api');
+            allSizes = await response.json();
+            populateSelect('variantSize', allSizes);
+        } catch (error) {
+            console.error('Error loading sizes:', error);
+        }
+    }
+
+    // Load types
+    async function loadTypes() {
+        try {
+            const response = await fetch('/admin/types/api');
+            allVariantTypes = await response.json();
+            populateSelect('productVariantType', allVariantTypes);
+        } catch (error) {
+            console.error('Error loading types:', error);
+        }
+    }
+
+    // Load existing products
+    async function loadExistingProducts() {
+        try {
+            // Use AdminController endpoint which has the correct data structure
+            const response = await fetch('/admin/api/admin/products');
+            const products = await response.json();
+            const select = document.getElementById('existingProductId');
+            
+            console.log('Loaded products:', products); // Debug log
+            
+            // Clear existing options except the first one
+            select.innerHTML = '<option value="">-- Chọn sản phẩm --</option>';
+            
+            // Add new options - AdminController returns: id, products_code, products_name, category_name, brand_name, type_name, total_quantity
+            for (const product of products) {
+                const option = document.createElement('option');
+                const productId = product.id;
+                const productCode = product.products_code;
+                const productName = product.products_name;
+                
+                // Check if product has variants using variant_count (counts all variants regardless of status)
+                // This is more accurate than total_quantity which only counts active variants
+                const variantCount = product.variant_count || 0;
+                const hasVariants = variantCount > 0;
+                
+                option.value = productId;
+                option.textContent = `${productCode} - ${productName}${hasVariants ? '' : ' (chưa có biến thể)'}`;
+                select.appendChild(option);
+            }
+            // Cache for duplicates checking
+            allProducts = Array.isArray(products) ? products : [];
+        } catch (error) {
+            console.error('Error loading existing products:', error);
+            showNotification('error', 'Không thể tải danh sách sản phẩm');
+        }
+    }
+
+    // Load product details when selecting existing product
+    async function loadProductDetails(productId) {
+        if (!productId) {
+            // Hide product info if no product selected
+            document.getElementById('selectedProductInfo').style.display = 'none';
+            return;
+        }
+        
+        try {
+            // Try multiple API endpoints to get product details
+            let response;
+            let product;
+            
+            // First try: Load from cached products list (fastest, has all info)
+            if (allProducts && allProducts.length > 0) {
+                const foundProduct = allProducts.find(p => p.id == productId);
+                if (foundProduct) {
+                    product = {
+                        id: foundProduct.id,
+                        products_code: foundProduct.products_code,
+                        products_name: foundProduct.products_name,
+                        describe: foundProduct.describe || '',
+                        categoryId: foundProduct.category_id,
+                        categoryName: foundProduct.category_name,
+                        brandId: foundProduct.brand_id,
+                        brandName: foundProduct.brand_name,
+                        typeId: foundProduct.type_id,
+                        typeName: foundProduct.type_name
+                    };
+                    console.log('Loaded product details from cached products list:', product);
+                }
+            }
+            
+            // Second try: Load from products list API (if not in cache)
+            if (!product) {
+                try {
+                    const response = await fetch('/admin/api/admin/products');
+                    if (response.ok) {
+                        const products = await response.json();
+                        const foundProduct = products.find(p => p.id == productId);
+                        if (foundProduct) {
+                            product = {
+                                id: foundProduct.id,
+                                products_code: foundProduct.products_code,
+                                products_name: foundProduct.products_name,
+                                describe: foundProduct.describe || '',
+                                categoryId: foundProduct.category_id,
+                                categoryName: foundProduct.category_name,
+                                brandId: foundProduct.brand_id,
+                                brandName: foundProduct.brand_name,
+                                typeId: foundProduct.type_id,
+                                typeName: foundProduct.type_name
+                            };
+                            console.log('Loaded product details from products list API:', product);
+                        }
+                    }
+                } catch (e) {
+                    console.log('Failed to load from products list API');
+                }
+            }
+            
+            // Third try: /admin/api/admin/products/{id}/details
+            if (!product) {
+                try {
+                    response = await fetch(`/admin/api/admin/products/${productId}/details`);
+                    if (response.ok) {
+                        const details = await response.json();
+                        // Convert details array to product object
+                        if (details && details.length > 0) {
+                            const firstDetail = details[0];
+                            product = {
+                                id: firstDetail.id_Product,
+                                products_code: firstDetail.products_code,
+                                products_name: firstDetail.products_name,
+                                describe: firstDetail.describe || firstDetail.description || '',
+                                categoryId: firstDetail.id_category,
+                                categoryName: firstDetail.category_name,
+                                brandId: firstDetail.id_brand,
+                                brandName: firstDetail.brand_name,
+                                typeId: firstDetail.id_type,
+                                typeName: firstDetail.type_name
+                            };
+                            console.log('Loaded product details from /admin/api/admin/products/details:', product);
+                        }
+                    }
+                } catch (e) {
+                    console.log('Failed to load from /admin/api/admin/products/details, trying other endpoint...');
+                }
+            }
+            
+            // Fourth try: /api/admin/products/{id}
+            if (!product) {
+                try {
+                    response = await fetch(`/api/admin/products/${productId}`);
+                    if (response.ok) {
+                        product = await response.json();
+                        console.log('Loaded product details from /api/admin/products:', product);
+                    }
+                } catch (e) {
+                    console.log('Failed to load from /api/admin/products');
+                }
+            }
+            
+            if (product) {
+                currentProductId = productId;
+                
+                // Display product information in read-only fields
+                displayProductInfo(product);
+                
+                // Load existing variants for this product
+                loadProductVariants(productId);
+                
+                const productName = product.products_name || product.name || 'Sản phẩm';
+                // Giảm thông báo không cần thiết khi chỉ chọn lại/khôi phục
+            } else {
+                // If no product found, try to create a mock product from the dropdown selection
+                console.log('No product found, creating mock data from dropdown selection');
+                const selectedOption = document.getElementById('existingProductId').selectedOptions[0];
+                if (selectedOption && selectedOption.textContent) {
+                    const optionText = selectedOption.textContent;
+                    const parts = optionText.split(' - ');
+                    if (parts.length >= 2) {
+                        const mockProduct = {
+                            id: productId,
+                            products_code: parts[0],
+                            products_name: parts[1],
+                            describe: 'Thông tin sản phẩm từ dropdown',
+                            categoryName: 'Chưa xác định',
+                            brandName: 'Chưa xác định',
+                            typeName: 'Chưa xác định'
+                        };
+                        
+                        currentProductId = productId;
+                        displayProductInfo(mockProduct);
+                        showNotification('warning', `Đã chọn sản phẩm: ${parts[1]} (dữ liệu từ dropdown)`);
+                    } else {
+                        showNotification('error', 'Không thể tải thông tin sản phẩm từ bất kỳ endpoint nào');
+                    }
+                } else {
+                    showNotification('error', 'Không thể tải thông tin sản phẩm từ bất kỳ endpoint nào');
+                }
+            }
+        } catch (error) {
+            console.error('Error loading product details:', error);
+            showNotification('error', 'Lỗi khi tải thông tin sản phẩm: ' + error.message);
+        }
+    }
+
+    // Display product information in read-only fields
+    function displayProductInfo(product) {
+        // Show the product info section
+        document.getElementById('selectedProductInfo').style.display = 'block';
+        
+        console.log('Displaying product info:', product); // Debug log
+        
+        // Fill in the product information (both display and editable forms)
+        const productCode = product.products_code || product.code || '';
+        const productName = product.products_name || product.name || '';
+        const productDescription = product.describe || product.description || '';
+        
+        // Fill display form (readonly)
+        document.getElementById('displayProductCode').value = productCode;
+        document.getElementById('displayProductName').value = productName;
+        document.getElementById('displayProductDescription').value = productDescription;
+        
+        // Fill editable form (for editing)
+        document.getElementById('productCode').value = productCode;
+        document.getElementById('productName').value = productName;
+        document.getElementById('productDescription').value = productDescription;
+        
+        // Get category name - try multiple ways
+        let categoryName = product.categoryName || '';
+        if (!categoryName && product.categoryId) {
+            const category = allCategories.find(cat => cat.id == product.categoryId);
+            categoryName = category ? category.name : '';
+        }
+        document.getElementById('displayProductCategory').value = categoryName || '';
+        document.getElementById('productCategory').value = product.categoryId || '';
+        
+        // Get brand name - try multiple ways
+        let brandName = product.brandName || '';
+        if (!brandName && product.brandId) {
+            const brand = allBrands.find(b => b.id == product.brandId);
+            brandName = brand ? brand.name : '';
+        }
+        document.getElementById('displayProductBrand').value = brandName || '';
+        document.getElementById('productBrand').value = product.brandId || '';
+        
+        // Get type name - try multiple ways
+        let typeName = product.typeName || '';
+        if (!typeName && product.typeId) {
+            const type = allVariantTypes.find(t => t.id == product.typeId);
+            typeName = type ? type.name : '';
+        }
+        document.getElementById('displayProductType').value = typeName || '';
+        document.getElementById('productVariantType').value = product.typeId || '';
+        
+        console.log('Filled fields:', {
+            displayCode: document.getElementById('displayProductCode').value,
+            displayName: document.getElementById('displayProductName').value,
+            displayDescription: document.getElementById('displayProductDescription').value,
+            editableCode: document.getElementById('productCode').value,
+            editableName: document.getElementById('productName').value,
+            editableDescription: document.getElementById('productDescription').value,
+            category: document.getElementById('displayProductCategory').value,
+            brand: document.getElementById('displayProductBrand').value,
+            type: document.getElementById('displayProductType').value
+        });
+    }
+
+    // Load product variants
+    async function loadProductVariants(productId) {
+        try {
+            console.log('Loading variants for product:', productId);
+            
+            // Try to load existing variants from API
+            let variants = [];
+            
+            // Try multiple endpoints for variants
+            try {
+                const response = await fetch(`/admin/api/admin/products/${productId}/details`);
+                if (response.ok) {
+                    const details = await response.json();
+                    console.log('Loaded product details for variants:', details);
+                    
+                    // Convert details to variants format
+                    if (details && Array.isArray(details) && details.length > 0) {
+                        // Debug: log each detail to see structure
+                        details.forEach((detail, idx) => {
+                            if (!detail || Object.keys(detail).length === 0) {
+                                console.warn(`Detail at index ${idx} is empty object`);
+                            } else {
+                                console.log(`Detail ${idx}:`, detail);
+                            }
+                        });
+                        
+                        // Filter and convert details to variants format
+                        variants = details
+                            .filter(detail => {
+                                // Check if detail is valid and has required fields
+                                if (!detail || Object.keys(detail).length === 0) {
+                                    console.warn('Filtering out empty detail');
+                                    return false;
+                                }
+                                const hasColor = detail.color_name && detail.color_name.trim() !== '';
+                                const hasSize = detail.size_name && detail.size_name.trim() !== '';
+                                if (!hasColor || !hasSize) {
+                                    console.warn('Filtering out detail missing color or size:', detail);
+                                    return false;
+                                }
+                                return true;
+                            })
+                            .map(detail => {
+                                console.log('Converting detail to variant:', detail);
+                                
+                                // Normalize images_url if exists
+                                let imagesUrl = detail.images_url || '';
+                                if (imagesUrl && typeof imagesUrl === 'string') {
+                                    // Remove trailing :number (like :1 from console format)
+                                    imagesUrl = imagesUrl.replace(/:\d+$/, '');
+                                    imagesUrl = imagesUrl.trim().replace(/\s+/g, '');
+                                    // Remove any control characters
+                                    imagesUrl = imagesUrl.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+                                    if (imagesUrl && !imagesUrl.startsWith('http') && !imagesUrl.startsWith('/')) {
+                                        imagesUrl = '/' + imagesUrl;
+                                    }
+                                    if (imagesUrl && !imagesUrl.startsWith('http') && !imagesUrl.startsWith('/images/')) {
+                                        if (imagesUrl.startsWith('/')) {
+                                            imagesUrl = '/images' + imagesUrl;
+                                        } else {
+                                            imagesUrl = '/images/' + imagesUrl;
+                                        }
+                                    }
+                                    // Remove any double slashes except after http:// or https://
+                                    imagesUrl = imagesUrl.replace(/([^:]\/)\/+/g, '$1');
+                                }
+                                
+                                // Ensure color_name and size_name are strings
+                                const colorName = detail.color_name ? String(detail.color_name).trim() : '';
+                                const sizeName = detail.size_name ? String(detail.size_name).trim() : '';
+                                
+                                // Skip if color or size is empty
+                                if (!colorName || !sizeName) {
+                                    console.warn('Skipping variant - missing color or size:', { colorName, sizeName, detail });
+                                    return null;
+                                }
+                                
+                                const variant = {
+                                    colorId: detail.id_color || null,
+                                    colorName: colorName,
+                                    colorCode: detail.color_code || '#000000',
+                                    sizeId: detail.id_size || null,
+                                    sizeName: sizeName,
+                                    quantity: detail.quantity || 0,
+                                    price: detail.price || 0,
+                                    status: detail.status || 'active',
+                                    images: imagesUrl ? [imagesUrl] : [], // Store normalized image URL
+                                    hasIndividualImages: imagesUrl ? true : false // Mark if has individual images
+                                };
+                                
+                                console.log('Converted variant:', JSON.parse(JSON.stringify(variant))); // Deep clone for logging
+                                return variant;
+                            })
+                            .filter(variant => {
+                                if (!variant) return false;
+                                const hasColor = variant.colorName && typeof variant.colorName === 'string' && variant.colorName.trim() !== '';
+                                const hasSize = variant.sizeName && typeof variant.sizeName === 'string' && variant.sizeName.trim() !== '';
+                                if (!hasColor || !hasSize) {
+                                    console.warn('Filtered out variant:', variant);
+                                }
+                                return hasColor && hasSize;
+                            }); // Final filter
+                        console.log('Final converted variants:', variants);
+                    }
+                }
+            } catch (e) {
+                console.error('Failed to load variants from /admin/api/admin/products/details:', e);
+            }
+            
+            // Try alternative endpoint
+            if (variants.length === 0) {
+                try {
+                    const response = await fetch(`/admin/products-detail`);
+                    if (response.ok) {
+                        const allDetails = await response.json();
+                        console.log('Loaded all product details:', allDetails);
+                        
+                        // Filter for this specific product
+                        const productDetails = allDetails.filter(detail => detail.product_id == productId);
+                        console.log('Filtered details for product', productId, ':', productDetails);
+                        
+                        if (productDetails.length > 0) {
+                            variants = productDetails
+                                .filter(detail => {
+                                    if (!detail || Object.keys(detail).length === 0) {
+                                        return false;
+                                    }
+                                    const hasColor = detail.color_name && detail.color_name.trim() !== '';
+                                    const hasSize = detail.size_name && detail.size_name.trim() !== '';
+                                    return hasColor && hasSize;
+                                })
+                                .map(detail => {
+                                    console.log('Detail from products-detail:', detail);
+                                    
+                                    // Normalize images_url if exists
+                                    let imagesUrl = detail.images_url || '';
+                                    if (imagesUrl && typeof imagesUrl === 'string') {
+                                        // Remove trailing :number (like :1 from console format)
+                                        imagesUrl = imagesUrl.replace(/:\d+$/, '');
+                                        imagesUrl = imagesUrl.trim().replace(/\s+/g, '');
+                                        // Remove any control characters
+                                        imagesUrl = imagesUrl.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+                                        if (imagesUrl && !imagesUrl.startsWith('http') && !imagesUrl.startsWith('/')) {
+                                            imagesUrl = '/' + imagesUrl;
+                                        }
+                                        if (imagesUrl && !imagesUrl.startsWith('http') && !imagesUrl.startsWith('/images/')) {
+                                            if (imagesUrl.startsWith('/')) {
+                                                imagesUrl = '/images' + imagesUrl;
+                                            } else {
+                                                imagesUrl = '/images/' + imagesUrl;
+                                            }
+                                        }
+                                        // Remove any double slashes except after http:// or https://
+                                        imagesUrl = imagesUrl.replace(/([^:]\/)\/+/g, '$1');
+                                    }
+                                    
+                                    // Ensure color_name and size_name are strings
+                                    const colorName = detail.color_name ? String(detail.color_name).trim() : '';
+                                    const sizeName = detail.size_name ? String(detail.size_name).trim() : '';
+                                    
+                                    // Skip if color or size is empty
+                                    if (!colorName || !sizeName) {
+                                        console.warn('Skipping variant from products-detail - missing color or size:', { colorName, sizeName, detail });
+                                        return null;
+                                    }
+                                    
+                                    const variant = {
+                                        colorId: detail.color_id || detail.id_color || null,
+                                        colorName: colorName,
+                                        colorCode: detail.color_code || '#000000',
+                                        sizeId: detail.size_id || detail.id_size || null,
+                                        sizeName: sizeName,
+                                        quantity: detail.quantity || 0,
+                                        price: detail.price || 0,
+                                        status: detail.variant_status || detail.status || 'active',
+                                        images: imagesUrl ? [imagesUrl] : [], // Store normalized image URL
+                                        hasIndividualImages: imagesUrl ? true : false // Mark if has individual images
+                                    };
+                                    
+                                    console.log('Converted variant from products-detail:', JSON.parse(JSON.stringify(variant))); // Deep clone for logging
+                                    return variant;
+                                })
+                                .filter(variant => {
+                                    if (!variant) return false;
+                                    const hasColor = variant.colorName && typeof variant.colorName === 'string' && variant.colorName.trim() !== '';
+                                    const hasSize = variant.sizeName && typeof variant.sizeName === 'string' && variant.sizeName.trim() !== '';
+                                    if (!hasColor || !hasSize) {
+                                        console.warn('Filtered out variant from products-detail:', variant);
+                                    }
+                                    return hasColor && hasSize;
+                                }); // Final filter
+                            console.log('Final converted variants from products-detail:', variants);
+                        }
+                    }
+                } catch (e) {
+                    console.log('Failed to load variants from /admin/products-detail');
+                }
+            }
+            
+            // Filter out invalid variants before storing
+            console.log('Variants before final filtering:', variants);
+            console.log('Variants count:', variants.length);
+            console.log('Variants type:', typeof variants);
+            console.log('Variants is array:', Array.isArray(variants));
+            
+            const validVariants = variants.filter(variant => {
+                if (!variant) {
+                    console.warn('Variant is null or undefined');
+                    return false;
+                }
+                
+                console.log('Checking variant:', variant);
+                console.log('Variant keys:', Object.keys(variant));
+                console.log('Variant colorName:', variant.colorName, 'type:', typeof variant.colorName);
+                console.log('Variant sizeName:', variant.sizeName, 'type:', typeof variant.sizeName);
+                
+                const hasValidColor = variant.colorName && 
+                                     typeof variant.colorName === 'string' &&
+                                     variant.colorName !== 'Chưa xác định' && 
+                                     variant.colorName !== 'null' && 
+                                     variant.colorName !== null &&
+                                     variant.colorName !== undefined &&
+                                     variant.colorName.trim() !== '';
+                const hasValidSize = variant.sizeName && 
+                                    typeof variant.sizeName === 'string' &&
+                                    variant.sizeName !== 'Chưa xác định' && 
+                                    variant.sizeName !== 'null' && 
+                                    variant.sizeName !== null &&
+                                    variant.sizeName !== undefined &&
+                                    variant.sizeName.trim() !== '';
+                
+                const isValid = hasValidColor && hasValidSize;
+                console.log('Variant validation:', {
+                    colorName: variant.colorName,
+                    sizeName: variant.sizeName,
+                    hasValidColor,
+                    hasValidSize,
+                    isValid,
+                    variant: variant
+                });
+                
+                return isValid;
+            });
+            
+            console.log('Valid variants count:', validVariants.length);
+            console.log('Valid variants:', JSON.parse(JSON.stringify(validVariants))); // Deep clone for logging
+            
+            // Update the variants array with only valid variants - use deep clone to preserve data
+            existingVariants = validVariants.map(v => ({
+                colorId: v.colorId,
+                colorName: v.colorName,
+                colorCode: v.colorCode,
+                sizeId: v.sizeId,
+                sizeName: v.sizeName,
+                quantity: v.quantity,
+                price: v.price,
+                status: v.status,
+                images: Array.isArray(v.images) ? [...v.images] : [],
+                hasIndividualImages: v.hasIndividualImages || false
+            }));
+            // Combine for backward compatibility visual functions
+            productVariants = [...existingVariants, ...newVariants];
+            console.log('Final valid variants array (existing):', JSON.parse(JSON.stringify(existingVariants))); // Deep clone for logging
+            console.log('Existing variants after assignment:', existingVariants.length, 'variants');
+            if (existingVariants.length > 0) {
+                console.log('First variant details:', JSON.parse(JSON.stringify(existingVariants[0])));
+            }
+            
+            // Store all product details from DB for duplicate checking - use deep clone
+            productDetailsFromDB = existingVariants.map(v => ({
+                colorId: v.colorId,
+                colorName: v.colorName,
+                colorCode: v.colorCode,
+                sizeId: v.sizeId,
+                sizeName: v.sizeName,
+                quantity: v.quantity,
+                price: v.price,
+                status: v.status,
+                images: Array.isArray(v.images) ? [...v.images] : [],
+                hasIndividualImages: v.hasIndividualImages || false
+            }));
+            
+            // Update display
+            updateExistingVariantsDisplay();
+            
+            if (validVariants.length > 0) {
+                // Do not show toast; just render silently
+                console.log('Loaded variants for product:', productId, validVariants);
+            } else {
+                console.log('No valid variants found for this product:', productId);
+                // Hide the variants section since no valid variants exist
+                const variantsSection = document.getElementById('existingVariantsSection');
+                if (variantsSection) {
+                    variantsSection.style.display = 'none';
+                }
+                const tableSection = document.getElementById('variantsTableSection');
+                if (tableSection) {
+                    tableSection.style.display = 'none';
+                }
+            }
+            
+        } catch (error) {
+            console.error('Error loading product variants:', error);
+            productVariants = [];
+            updateExistingVariantsDisplay();
+        }
+    }
+
+    // Populate select element
+    function populateSelect(selectId, data) {
+        const select = document.getElementById(selectId);
+        const currentValue = select.value;
+        
+        // Clear existing options except the first one
+        select.innerHTML = select.querySelector('option[value=""]').outerHTML;
+        
+        // Add new options
+        data.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.id;
+            option.textContent = item.name;
+            select.appendChild(option);
+        });
+        
+        // Restore previous value if it exists
+        if (currentValue) {
+            select.value = currentValue;
+        }
+    }
+
+    // Setup event listeners
+    function setupEventListeners() {
+        // Toggle buttons
+        document.getElementById('createNewBtn').addEventListener('click', async function() {
+            await toggleMode('create');
+        });
+        
+        document.getElementById('selectExistingBtn').addEventListener('click', async function() {
+            await toggleMode('select');
+        });
+        
+        // Multiple selection listeners
+        document.getElementById('variantColor').addEventListener('change', updateSelectedVariants);
+        document.getElementById('variantSize').addEventListener('change', updateSelectedVariants);
+        
+        // Existing product selection listener
+        document.getElementById('existingProductId').addEventListener('change', function() {
+            const productId = this.value;
+            if (productId) {
+                // Clear previous data first
+                clearProductData();
+                loadProductDetails(productId);
+                // Persist selected product ID
+                try { localStorage.setItem('addProduct.selectedProductId', productId); } catch (_) {}
+            } else {
+                clearProductData();
+                try { localStorage.removeItem('addProduct.selectedProductId'); } catch (_) {}
+            }
+        });
+    }
+
+    // Reset form to empty state
+    function resetFormToEmpty() {
+        // Reset all form fields to empty/default values
+        document.getElementById('productCode').value = '';
+        document.getElementById('productName').value = '';
+        document.getElementById('productDescription').value = '';
+        document.getElementById('productCategory').value = '';
+        document.getElementById('productBrand').value = '';
+        document.getElementById('productVariantType').value = '';
+        
+        // Reset display fields (if visible)
+        const displayCode = document.getElementById('displayProductCode');
+        const displayName = document.getElementById('displayProductName');
+        const displayDescription = document.getElementById('displayProductDescription');
+        const displayCategory = document.getElementById('displayProductCategory');
+        const displayBrand = document.getElementById('displayProductBrand');
+        const displayType = document.getElementById('displayProductType');
+        
+        if (displayCode) displayCode.value = '';
+        if (displayName) displayName.value = '';
+        if (displayDescription) displayDescription.value = '';
+        if (displayCategory) displayCategory.value = '';
+        if (displayBrand) displayBrand.value = '';
+        if (displayType) displayType.value = '';
+        
+        // Reset product selection dropdown
+        const productSelect = document.getElementById('existingProductId');
+        if (productSelect) productSelect.value = '';
+        
+        // Hide selected product info section
+        const selectedProductInfo = document.getElementById('selectedProductInfo');
+        if (selectedProductInfo) selectedProductInfo.style.display = 'none';
+        
+        console.log('Form reset to empty state');
+    }
+
+    // Clear product data
+    function clearProductData() {
+        currentProductId = null;
+        productVariants = [];
+        
+        // Hide product info
+        document.getElementById('selectedProductInfo').style.display = 'none';
+        
+        // Hide variants sections
+        const variantsSection = document.getElementById('existingVariantsSection');
+        if (variantsSection) {
+            variantsSection.style.display = 'none';
+        }
+        
+        const tableSection = document.getElementById('variantsTableSection');
+        if (tableSection) {
+            tableSection.style.display = 'none';
+        }
+        
+        // Clear existing variants display
+        updateExistingVariantsDisplay();
+        
+        console.log('Cleared all product data');
+    }
+
+    // Toggle between create new and select existing
+    async function toggleMode(mode, options = {}) {
+        const { skipReload = false } = options;
+        const createBtn = document.getElementById('createNewBtn');
+        const selectBtn = document.getElementById('selectExistingBtn');
+        const productForm = document.getElementById('productForm');
+        const productSelectionForm = document.getElementById('productSelectionForm');
+        
+        if (mode === 'create') {
+            createBtn.classList.add('active');
+            selectBtn.classList.remove('active');
+            // Show create form, hide selection form
+            productForm.style.display = 'block';
+            productSelectionForm.style.display = 'none';
+            
+            // Hide variant creation section when in create mode
+            const variantSection = document.querySelector('.variant-form-card');
+            if (variantSection) {
+                variantSection.style.display = 'none';
+            }
+            
+            // Reset form to empty state when switching to create mode
+            resetFormToEmpty();
+            
+            // Clear any existing product data
+            clearProductData();
+        } else {
+            selectBtn.classList.add('active');
+            createBtn.classList.remove('active');
+            // Show selection form, hide create form
+            productForm.style.display = 'none';
+            productSelectionForm.style.display = 'block';
+            
+            // Show variant creation section when in select mode
+            const variantSection = document.querySelector('.variant-form-card');
+            if (variantSection) {
+                variantSection.style.display = 'block';
+            }
+            
+            // Load existing products
+            if (!skipReload) {
+                await loadExistingProducts();
+            }
+        }
+        // Persist current mode
+        try { localStorage.setItem('addProduct.mode', mode); } catch (_) {}
+    }
+
+    // Restore saved UI state (mode + selected product)
+    async function restoreUIState() {
+        try {
+            const savedMode = localStorage.getItem('addProduct.mode');
+            if (savedMode === 'select') {
+                await toggleMode('select', { skipReload: true });
+                const savedId = localStorage.getItem('addProduct.selectedProductId');
+                if (savedId) {
+                    const select = document.getElementById('existingProductId');
+                    if ([...select.options].some(o => o.value == savedId)) {
+                        select.value = savedId;
+                        loadProductDetails(savedId);
+                    } else {
+                        await loadExistingProducts();
+                        const select2 = document.getElementById('existingProductId');
+                        if ([...select2.options].some(o => o.value == savedId)) {
+                            select2.value = savedId;
+                            loadProductDetails(savedId);
+                        }
+                    }
+                } else {
+                    await loadExistingProducts();
+                }
+            } else {
+                // Default to create mode (variant section will be hidden)
+                await toggleMode('create');
+            }
+        } catch (_) {
+            // ignore storage failures, default to create mode
+            await toggleMode('create');
+        }
+    }
+
+    // Add product
+    async function addProduct() {
+        const productData = {
+            code: document.getElementById('productCode').value,
+            name: document.getElementById('productName').value,
+            description: document.getElementById('productDescription').value,
+            categoryId: parseInt(document.getElementById('productCategory').value),
+            brandId: parseInt(document.getElementById('productBrand').value),
+            typeId: parseInt(document.getElementById('productVariantType').value)
+            // status sẽ được set mặc định là 'active' (đang bán) ở server
+        };
+
+        // Validate
+        if (!productData.code || !productData.name || !productData.categoryId || !productData.brandId || !productData.typeId) {
+            showNotification('warning', 'Vui lòng điền đầy đủ thông tin sản phẩm');
+            return;
+        }
+
+        // Duplicate checks: code and name
+        const codeExists = allProducts.some(p => (p.products_code || p.code || '').toLowerCase() === productData.code.trim().toLowerCase());
+        const nameExists = allProducts.some(p => (p.products_name || p.name || '').toLowerCase() === productData.name.trim().toLowerCase());
+        if (codeExists || nameExists) {
+            const msg = `Sản phẩm có ${codeExists ? 'mã' : ''}${codeExists && nameExists ? ' và ' : ''}${nameExists ? 'tên' : ''} trùng. Bạn vẫn muốn tạo?`;
+            const ok = await showConfirm(msg, { title: 'Cảnh báo trùng dữ liệu', okText: 'Tiếp tục', cancelText: 'Hủy' });
+            if (!ok) {
+                showNotification('warning', 'Đã hủy do trùng dữ liệu');
+                return;
+            }
+        }
+
+        // Confirm create
+        if (!(await showConfirm('Xác nhận tạo sản phẩm mới?', { okText: 'Tạo', cancelText: 'Hủy' }))) {
+            showNotification('info', 'Đã hủy tạo sản phẩm');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/admin/products', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(productData)
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                currentProductId = result.id;
+                showNotification('success', 'Thêm sản phẩm thành công!');
+                
+                // Auto switch to select existing mode and load the new product
+                await toggleMode('select');
+                
+                // Reload products list to include the new product, then select it
+                await loadExistingProducts();
+                
+                // Set the newly created product as selected and load its details
+                setTimeout(async () => {
+                    const selectElement = document.getElementById('existingProductId');
+                    if (selectElement) {
+                        selectElement.value = currentProductId;
+                        await loadProductDetails(currentProductId);
+                        showNotification('info', 'Đã chuyển sang chế độ chọn sản phẩm. Sản phẩm vừa tạo đã được chọn để thêm biến thể.');
+                    }
+                }, 200);
+            } else {
+                const errorText = await response.text();
+                console.error('Server error:', errorText);
+                showNotification('error', 'Thêm sản phẩm thất bại: ' + errorText);
+            }
+        } catch (error) {
+            console.error('Error adding product:', error);
+            showNotification('error', 'Thêm sản phẩm thất bại: ' + error.message);
+        }
+    }
+
+    // Update selected variants display
+    function updateSelectedVariants() {
+        const colorSelect = document.getElementById('variantColor');
+        const sizeSelect = document.getElementById('variantSize');
+        const selectedColors = Array.from(colorSelect.selectedOptions).map(option => option.value).filter(v => v);
+        const selectedSizes = Array.from(sizeSelect.selectedOptions).map(option => option.value).filter(v => v);
+        
+        selectedVariants = [];
+        const duplicateVariants = [];
+        
+        // Generate all combinations
+        selectedColors.forEach(colorId => {
+            selectedSizes.forEach(sizeId => {
+                const color = allColors.find(c => c.id == colorId);
+                const size = allSizes.find(s => s.id == sizeId);
+                
+                if (color && size) {
+                    // Check if this combination already exists in productDetailsFromDB, productVariants, or newVariants
+                    const existsInDB = productDetailsFromDB.some(existing => 
+                        existing.colorId == colorId && existing.sizeId == sizeId
+                    );
+                    const existsInExisting = productVariants.some(existing => 
+                        existing.colorId == colorId && existing.sizeId == sizeId
+                    );
+                    const existsInNew = newVariants.some(existing => 
+                        existing.colorId == colorId && existing.sizeId == sizeId
+                    );
+                    
+                    if (existsInDB || existsInExisting || existsInNew) {
+                        duplicateVariants.push(`${color.name} - ${size.name}`);
+                    } else {
+                        selectedVariants.push({
+                            colorId: colorId,
+                            colorName: color.name,
+                            colorCode: color.color_code,
+                            sizeId: sizeId,
+                            sizeName: size.name,
+                            quantity: 0,
+                            price: 0
+                        });
+                    }
+                }
+            });
+        });
+        
+        // Show notification if there are duplicates
+        if (duplicateVariants.length > 0) {
+            showNotification('warning', `Các biến thể sau đã tồn tại, vui lòng chọn biến thể khác: ${duplicateVariants.join(', ')}`);
+        }
+        
+        updateSelectedVariantsDisplay();
+    }
+    
+    // Update selected variants display
+    function updateSelectedVariantsDisplay() {
+        const container = document.getElementById('selectedVariantsDisplay');
+        const noSelectionText = document.getElementById('noSelectionText');
+        
+        if (selectedVariants.length === 0) {
+            container.style.display = 'none';
+            return;
+        }
+        
+        container.style.display = 'block';
+        const variantsContainer = container.querySelector('.selected-variants-container');
+        
+        if (selectedVariants.length === 0) {
+            variantsContainer.innerHTML = `
+                <div class="text-muted text-center py-2" id="noSelectionText">
+                    Chưa chọn biến thể nào
+                </div>
+            `;
+            return;
+        }
+        
+        variantsContainer.innerHTML = selectedVariants.map((variant, index) => `
+            <div class="selected-variant-tag">
+                <span>${variant.colorName} - ${variant.sizeName}</span>
+                <button type="button" class="remove-btn" onclick="removeSelectedVariant(${index})">
+                    ×
+                </button>
+            </div>
+        `).join('');
+    }
+    
+    // Remove selected variant
+    function removeSelectedVariant(index) {
+        selectedVariants.splice(index, 1);
+        updateSelectedVariantsDisplay();
+    }
+
+    // Add common attributes
+    function addCommonAttributes() {
+        if (selectedVariants.length === 0) {
+            showNotification('warning', 'Vui lòng chọn biến thể');
+            return;
+        }
+
+        // Show modal for entering quantity and price
+        showAddVariantsModal();
+    }
+    
+    // Show add variants modal
+    function showAddVariantsModal() {
+        // Update preview list
+        updateVariantsPreview();
+        
+        // Update individual settings
+        updateVariantsSettings();
+        
+        // Add event listeners for common inputs
+        setupCommonInputListeners();
+        
+        // Show modal
+        new bootstrap.Modal(document.getElementById('addVariantsModal')).show();
+    }
+    
+    // Setup event listeners for common quantity and price
+    function setupCommonInputListeners() {
+        const commonQuantity = document.getElementById('commonQuantity');
+        const commonPrice = document.getElementById('commonPrice');
+        
+        // Remove existing listeners
+        commonQuantity.removeEventListener('input', autoFillIndividualFields);
+        commonPrice.removeEventListener('input', autoFillIndividualFields);
+        
+        // Add new listeners
+        commonQuantity.addEventListener('input', autoFillIndividualFields);
+        commonPrice.addEventListener('input', autoFillIndividualFields);
+    }
+    
+    // Auto-fill individual fields with common values
+    function autoFillIndividualFields() {
+        const commonQuantity = parseInt(document.getElementById('commonQuantity').value) || 0;
+        const commonPrice = parseInt(document.getElementById('commonPrice').value) || 0;
+        
+        selectedVariants.forEach((variant, index) => {
+            const quantityField = document.getElementById(`quantity_${index}`);
+            const priceField = document.getElementById(`price_${index}`);
+            
+            if (quantityField && priceField) {
+                // Always update with common values when they change
+                quantityField.value = commonQuantity;
+                priceField.value = commonPrice;
+            }
+        });
+    }
+    
+    // Update variants preview
+    function updateVariantsPreview() {
+        const previewList = document.getElementById('variantsPreviewList');
+        previewList.innerHTML = selectedVariants.map(variant => `
+            <div class="variant-preview-item">
+                ${variant.colorName} - ${variant.sizeName}
+            </div>
+        `).join('');
+    }
+    
+    // Update variants settings
+    function updateVariantsSettings() {
+        const settingsContainer = document.getElementById('variantsSettings');
+        const commonQuantity = parseInt(document.getElementById('commonQuantity').value) || 0;
+        const commonPrice = parseInt(document.getElementById('commonPrice').value) || 0;
+        
+        settingsContainer.innerHTML = selectedVariants.map((variant, index) => {
+            // Use common values if individual values are 0 or empty
+            const individualQuantity = variant.quantity || commonQuantity;
+            const individualPrice = variant.price || commonPrice;
+            
+            return `
+                <div class="variant-setting-item">
+                    <div class="row align-items-center">
+                        <div class="col-md-4">
+                            <span class="fw-bold text-primary">${variant.colorName} - ${variant.sizeName}</span>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Số lượng:</label>
+                            <input type="number" class="form-control form-control-sm" 
+                                   id="quantity_${index}" placeholder="Số lượng" min="0" 
+                                   value="${individualQuantity}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Giá (VNĐ):</label>
+                            <input type="number" class="form-control form-control-sm" 
+                                   id="price_${index}" placeholder="Giá" min="0" 
+                                   value="${individualPrice}">
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    // Confirm add variants
+    async function confirmAddVariants() {
+        const commonQuantity = parseInt(document.getElementById('commonQuantity').value) || 0;
+        const commonPrice = parseInt(document.getElementById('commonPrice').value) || 0;
+        
+        // Validate positive numbers
+        if (commonQuantity < 0 || commonPrice < 0) {
+            showNotification('warning', 'Số lượng và giá phải không âm');
+            return;
+        }
+
+        // Update selected variants with individual or common values
+        selectedVariants.forEach((variant, index) => {
+            const individualQuantity = parseInt(document.getElementById(`quantity_${index}`).value);
+            const individualPrice = parseInt(document.getElementById(`price_${index}`).value);
+            
+            variant.quantity = individualQuantity || commonQuantity;
+            variant.price = individualPrice || commonPrice;
+            
+            // Apply common images if variant doesn't have individual images
+            if (!variant.hasIndividualImages && (!variant.images || variant.images.length === 0)) {
+                variant.images = [...commonImages];
+            }
+        });
+        // Remove duplicates against DB, existing and new variants
+        const filtered = selectedVariants.filter(v => {
+            const existsInDB = productDetailsFromDB.some(e => e.colorId == v.colorId && e.sizeId == v.sizeId);
+            const existsInExisting = existingVariants.some(e => e.colorId == v.colorId && e.sizeId == v.sizeId);
+            const existsInNew = newVariants.some(n => n.colorId == v.colorId && n.sizeId == v.sizeId);
+            return !existsInDB && !existsInExisting && !existsInNew;
+        });
+        if (filtered.length !== selectedVariants.length) {
+            showNotification('warning', 'Một số biến thể đã bị bỏ qua do trùng lặp');
+        }
+
+        if (filtered.length === 0) {
+            showNotification('warning', 'Không có biến thể mới hợp lệ để thêm');
+            return;
+        }
+
+        const ok = await showConfirm(`Thêm ${filtered.length} biến thể mới?`, { okText: 'Thêm', cancelText: 'Hủy' });
+        if (!ok) { 
+            showNotification('info', 'Đã hủy thêm biến thể');
+            return; 
+        }
+
+        // Add all selected variants to newVariants only
+        newVariants.push(...filtered);
+        // sync combined for any shared functions
+        productVariants = [...existingVariants, ...newVariants];
+        // Update displays: existing stays in its section; table shows only new
+        updateExistingVariantsDisplay();
+        updateVariantsTableDisplay();
+        
+        // Show the variants section since we now have variants
+        const variantsSection = document.getElementById('existingVariantsSection');
+        if (variantsSection) {
+            variantsSection.style.display = 'block';
+        }
+
+        // Clear selections
+        document.getElementById('variantColor').selectedIndex = -1;
+        document.getElementById('variantSize').selectedIndex = -1;
+        selectedVariants = [];
+        updateSelectedVariantsDisplay();
+
+        // Hide modal
+        bootstrap.Modal.getInstance(document.getElementById('addVariantsModal')).hide();
+        
+        // Reset modal values
+        document.getElementById('commonQuantity').value = '0';
+        document.getElementById('commonPrice').value = '0';
+
+        showNotification('success', `Đã thêm ${filtered.length} biến thể mới!`);
+    }
+
+    // Update existing variants display
+    function updateExistingVariantsDisplay() {
+        const container = document.getElementById('existingVariants');
+        const variantsSection = document.getElementById('existingVariantsSection');
+        
+        console.log('Updating existing variants display, count:', productVariants.length);
+        console.log('Variants data:', productVariants);
+        
+        // Filter out variants with undefined/null values
+        const validVariants = existingVariants.filter(variant => {
+            const hasValidColor = variant.colorName && 
+                                 variant.colorName !== 'Chưa xác định' && 
+                                 variant.colorName !== 'null' && 
+                                 variant.colorName.trim() !== '';
+            const hasValidSize = variant.sizeName && 
+                                variant.sizeName !== 'Chưa xác định' && 
+                                variant.sizeName !== 'null' && 
+                                variant.sizeName.trim() !== '';
+            return hasValidColor && hasValidSize;
+        });
+        
+        console.log('Valid variants after filtering:', validVariants.length);
+        
+        if (validVariants.length === 0) {
+            // Hide the entire variants section if no valid variants
+            if (variantsSection) {
+                variantsSection.style.display = 'none';
+            }
+            return;
+        }
+
+        // Show the variants section if there are valid variants
+        if (variantsSection) {
+            variantsSection.style.display = 'block';
+        }
+
+        container.innerHTML = validVariants.map((variant, index) => `
+            <div class="variant-tag">
+                <span>${variant.colorName} - ${variant.sizeName}</span>
+                <small class="ms-2 text-muted">(SL: ${variant.quantity || 0}, Giá: ${(variant.price || 0).toLocaleString('vi-VN')} VNĐ)</small>
+            </div>
+        `).join('');
+        
+        // Do not display table here; table is only for newly added variants
+        updateVariantsTableDisplay();
+    }
+    
+    // Update variants table display
+    function updateVariantsTableDisplay(variantsToShow = null) {
+        const tableSection = document.getElementById('variantsTableSection');
+        const tableBody = document.getElementById('variantsTableBody');
+        
+        // Use provided variants or default to newVariants (only show newly added)
+        const variants = variantsToShow || newVariants;
+        
+        // Filter out variants with undefined/null values
+        const validVariants = variants.filter(variant => {
+            const hasValidColor = variant.colorName && 
+                                 variant.colorName !== 'Chưa xác định' && 
+                                 variant.colorName !== 'null' && 
+                                 variant.colorName.trim() !== '';
+            const hasValidSize = variant.sizeName && 
+                                variant.sizeName !== 'Chưa xác định' && 
+                                variant.sizeName !== 'null' && 
+                                variant.sizeName.trim() !== '';
+            return hasValidColor && hasValidSize;
+        });
+        
+        if (validVariants.length === 0) {
+            tableSection.style.display = 'none';
+            return;
+        }
+        
+        tableSection.style.display = 'block';
+        
+        tableBody.innerHTML = validVariants.map((variant, index) => {
+            // Chỉ hiển thị ảnh riêng của variant, không hiển thị ảnh chung
+            // Chỉ lấy ảnh nếu variant có ảnh riêng (hasIndividualImages = true)
+            const variantImages = (variant.hasIndividualImages && variant.images) ? variant.images : [];
+            const normalizedImages = variantImages.map(imgUrl => {
+                let url = typeof imgUrl === 'string' ? imgUrl : '';
+                // Remove trailing :number (like :1 from console format)
+                url = url.replace(/:\d+$/, '');
+                url = url.trim().replace(/\s+/g, '');
+                // Remove any control characters or invalid characters
+                url = url.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+                if (url && !url.startsWith('http') && !url.startsWith('/')) {
+                    url = '/' + url;
+                }
+                if (url && !url.startsWith('http') && !url.startsWith('/images/')) {
+                    if (url.startsWith('/')) {
+                        url = '/images' + url;
+                    } else {
+                        url = '/images/' + url;
+                    }
+                }
+                // Remove any double slashes except after http:// or https://
+                url = url.replace(/([^:]\/)\/+/g, '$1');
+                return url;
+            }).filter(url => url && url.length > 0); // Remove empty URLs
+            
+            return `
+            <tr>
+                <td>
+                    <span class="color-badge" style="${(((variant.colorCode||'').toLowerCase()==='#ffffff'||(variant.colorCode||'').toLowerCase()==='#fff')) ? 'background-color:#000;color:#fff;border:1px solid #000;' : ('background-color: ' + (variant.colorCode || '#6c757d') + ';')}">
+                        ${variant.colorName}
+                    </span>
+                </td>
+                <td>
+                    <span class="size-badge">${variant.sizeName}</span>
+                </td>
+                <td>
+                    <span class="quantity-badge">${variant.quantity}</span>
+                </td>
+                <td>
+                    <span class="price-text">${variant.price.toLocaleString('vi-VN')}</span>
+                </td>
+                <td>
+                    <div class="image-upload-area">
+                        <input type="file" class="form-control form-control-sm" accept="image/*" multiple 
+                               id="variantImages_${index}" onchange="handleVariantImagesUpload(${index}, true)">
+                        <small class="text-muted">Chọn ảnh riêng cho biến thể</small>
+                        <div class="d-flex flex-wrap gap-1 mt-1" id="variantImagesPreview_${index}"></div>
+                        <div class="mt-2" id="imageActions_${index}" style="display: none;">
+                            <button type="button" class="btn btn-sm btn-outline-danger" 
+                                    onclick="removeAllImages(${index})" title="Xóa tất cả ảnh">
+                                <i class="bi bi-trash"></i> Xóa tất cả
+                            </button>
+                        </div>
+                        ${variant.hasIndividualImages ? `
+                            <div class="mt-2">
+                                <small class="text-success">
+                                    <i class="bi bi-check-circle me-1"></i>
+                                    ${variant.images.length} ảnh riêng
+                                </small>
+                            </div>
+                        ` : `
+                            <div class="mt-2">
+                                <small class="text-warning">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                    Chưa có ảnh riêng
+                                </small>
+                            </div>
+                        `}
+                    </div>
+                </td>
+                <td>
+                    <button type="button" class="btn btn-outline-primary action-btn" 
+                            onclick="editVariant(${index}, true)" title="Sửa biến thể">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        }).join('');
+        
+        // After rendering table, render images using DOM API to avoid URL corruption
+        validVariants.forEach((variant, index) => {
+            const previewDiv = document.getElementById(`variantImagesPreview_${index}`);
+            if (previewDiv) {
+                previewDiv.innerHTML = ''; // Clear first
+                
+                // Chỉ hiển thị ảnh riêng của variant
+                const variantImages = (variant.hasIndividualImages && variant.images) ? variant.images : [];
+                const normalizedImages = variantImages.map(imgUrl => {
+                    let url = typeof imgUrl === 'string' ? imgUrl : '';
+                    
+                    // Step 1: Remove trailing :number (like :1 from console format) - MUST BE FIRST
+                    url = url.replace(/:\d+$/g, '');
+                    // Step 2: Remove leading colon with port
+                    url = url.replace(/^:+\d+/, '');
+                    // Step 3: Remove any remaining leading colon
+                    url = url.replace(/^:+/, '');
+                    // Step 4: Trim whitespace and control characters
+                    url = url.trim().replace(/\s+/g, '');
+                    url = url.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+                    
+                    // Step 5: Handle full URLs (http:// or https://)
+                    if (url.startsWith('http://') || url.startsWith('https://')) {
+                        try {
+                            const urlObj = new URL(url);
+                            url = urlObj.pathname;
+                        } catch (e) {
+                            url = url.replace(/^https?:\/\/[^\/]+/, '');
+                        }
+                    } else {
+                        // Relative path - ensure correct format
+                        url = url.replace(/^[a-zA-Z]+:\/\/[^\/]+/, '');
+                        url = url.replace(/^:+\d*/, '');
+                        url = url.replace(/^:+/, '');
+                        
+                        // Ensure starts with /
+                        if (url && !url.startsWith('/')) {
+                            url = '/' + url;
+                        }
+                        // Ensure starts with /images/
+                        if (url && !url.startsWith('/images/')) {
+                            if (url.startsWith('/')) {
+                                url = '/images' + url;
+                            } else {
+                                url = '/images/' + url;
+                            }
+                        }
+                    }
+                    
+                    // Step 6: Remove double slashes (except after http:// or https://)
+                    url = url.replace(/([^:]\/)\/+/g, '$1');
+                    // Step 7: Final cleanup - remove trailing :number again (safety check)
+                    url = url.replace(/:\d+$/g, '');
+                    // Step 8: Final trim
+                    url = url.trim();
+                    
+                    return url;
+                }).filter(url => url && url.length > 0); // Remove empty URLs
+                
+                // Render images using DOM API
+                normalizedImages.forEach((imgUrl, i) => {
+                    const isMainImage = i === 0;
+                    
+                    // Create DOM elements to avoid template literal URL corruption
+                    const wrapperDiv = document.createElement('div');
+                    wrapperDiv.style.cssText = 'position: relative; display: inline-block; margin-right: 5px;';
+                    
+                    const img = document.createElement('img');
+                    // Use setAttribute to ensure URL is set correctly - prevents browser URL corruption
+                    img.setAttribute('src', imgUrl);
+                    img.setAttribute('alt', 'preview');
+                    img.style.cssText = 'width:46px;height:46px;object-fit:cover;border-radius:4px;border:1px solid #dee2e6;';
+                    img.onerror = function() {
+                        console.error('Failed to load image:', imgUrl);
+                        console.error('Current img.src:', this.src);
+                        console.error('Expected URL:', imgUrl);
+                        this.onerror = null;
+                        // Use setAttribute for fallback too
+                        this.setAttribute('src', 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDYiIGhlaWdodD0iNDYiIHZpZXdCb3g9IjAgMCA0NiA0NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQ2IiBoZWlnaHQ9IjQ2IiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xNSAxNUgzMVYzMUgxNVYxNVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+');
+                    };
+                    
+                    if (isMainImage) {
+                        const mainBadge = document.createElement('span');
+                        mainBadge.style.cssText = 'position: absolute; top: -8px; left: -8px; background: #28a745; color: white; border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold;';
+                        mainBadge.title = 'Ảnh chính';
+                        mainBadge.textContent = '★';
+                        wrapperDiv.appendChild(mainBadge);
+                    }
+                    
+                    wrapperDiv.appendChild(img);
+                    previewDiv.appendChild(wrapperDiv);
+                });
+            }
+        });
+        
+        // After rendering table, normalize images in variants and update visibility
+        validVariants.forEach((variant, index) => {
+            // Ensure variant has images array
+            if (!variant.images) {
+                variant.images = [];
+            }
+            // Normalize all image URLs in the variant
+            variant.images = variant.images.map(imgUrl => {
+                let url = typeof imgUrl === 'string' ? imgUrl : '';
+                // Remove trailing :number (like :1 from console format)
+                url = url.replace(/:\d+$/, '');
+                url = url.trim().replace(/\s+/g, '');
+                // Remove any control characters
+                url = url.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+                if (url && !url.startsWith('http') && !url.startsWith('/')) {
+                    url = '/' + url;
+                }
+                if (url && !url.startsWith('http') && !url.startsWith('/images/')) {
+                    if (url.startsWith('/')) {
+                        url = '/images' + url;
+                    } else {
+                        url = '/images/' + url;
+                    }
+                }
+                // Remove any double slashes except after http:// or https://
+                url = url.replace(/([^:]\/)\/+/g, '$1');
+                return url;
+            }).filter(url => url && url.length > 0);
+            
+            // Update image actions visibility (chỉ hiển thị nếu có ảnh riêng)
+            const imageActions = document.getElementById(`imageActions_${index}`);
+            if (imageActions) {
+                // Chỉ hiển thị nút "Xóa tất cả" nếu variant có ảnh riêng
+                const hasIndividualImages = variant.hasIndividualImages && variant.images && variant.images.length > 0;
+                imageActions.style.display = hasIndividualImages ? 'block' : 'none';
+            }
+        });
+    }
+
+    // Remove variant
+    async function removeVariant(index) {
+        // Removing from existing list is not allowed here (display-only)
+        // This function now targets new variants list
+        if (index >= 0 && index < newVariants.length) {
+            const ok = await showConfirm('Bạn có chắc chắn muốn xóa biến thể mới này?', { okText: 'Xóa', cancelText: 'Hủy' });
+            if (!ok) { 
+                showNotification('info', 'Đã hủy xóa biến thể');
+                return; 
+            }
+            newVariants.splice(index, 1);
+            productVariants = [...existingVariants, ...newVariants];
+            updateExistingVariantsDisplay();
+            updateVariantsTableDisplay();
+            showNotification('info', 'Đã xóa biến thể mới');
+        }
+    }
+
+    // Save product with variants
+    async function saveProductWithVariants() {
+        if (!currentProductId) {
+            showNotification('warning', 'Vui lòng thêm sản phẩm trước');
+            return;
+        }
+
+        if (newVariants.length === 0) {
+            showNotification('warning', 'Vui lòng thêm  biến thể');
+            return;
+        }
+
+        // Check if all variants have images (either individual or common)
+        const variantsWithoutImages = [];
+        newVariants.forEach((variant, index) => {
+            // Check if variant has individual images
+            const hasIndividualImages = variant.hasIndividualImages && variant.images && variant.images.length > 0;
+            // Check if common images are available
+            const hasCommonImages = commonImages && commonImages.length > 0;
+            // Variant has images if it has individual images OR if common images exist (even if variant doesn't have individual images)
+            const hasAnyImages = hasIndividualImages || hasCommonImages;
+            
+            if (!hasAnyImages) {
+                variantsWithoutImages.push({
+                    index: index,
+                    color: variant.colorName,
+                    size: variant.sizeName
+                });
+            }
+        });
+
+        // If there are variants without images, show error and prevent saving
+        if (variantsWithoutImages.length > 0) {
+            const variantList = variantsWithoutImages.map(v => `${v.color} - ${v.size}`).join(', ');
+            showNotification('error', `Các biến thể sau chưa có ảnh: ${variantList}. Vui lòng thêm ảnh chung hoặc ảnh riêng cho từng biến thể.`);
+            return;
+        }
+
+        // Apply common images to variants that don't have individual images
+        newVariants.forEach(variant => {
+            if (!variant.hasIndividualImages && (!variant.images || variant.images.length === 0)) {
+                variant.images = [...commonImages];
+            }
+        });
+
+        // Confirm before saving variants
+        const ok = await showConfirm(`Xác nhận lưu ${newVariants.length} biến thể mới cho sản phẩm?`, { okText: 'Lưu', cancelText: 'Hủy' });
+        if (!ok) { 
+            showNotification('info', 'Đã hủy lưu biến thể');
+            return; 
+        }
+
+        try {
+            const response = await fetch('/api/admin/products/' + currentProductId + '/variants', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    variants: newVariants.map(v => ({
+                        colorId: v.colorId,
+                        sizeId: v.sizeId,
+                        quantity: v.quantity,
+                        price: v.price,
+                        imageUrl: (v.images && v.images.length > 0) ? v.images[0] : '',
+                        images: v.images || []
+                    }))
+                })
+            });
+
+            if (response.ok) {
+                showNotification('success', 'Thêm sản phẩm và biến thể thành công!');
+                // Reload page after successful save
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000); // Wait 1 second to show success message
+            } else {
+                throw new Error('Failed to save variants');
+            }
+        } catch (error) {
+            console.error('Error saving variants:', error);
+            showNotification('error', 'Thêm biến thể thất bại');
+        }
+    }
+
+    // Cancel add product
+    async function goBackToProducts() {
+        const ok = await showConfirm('Quay về danh sách sản phẩm? Mọi thay đổi chưa lưu sẽ mất.', { okText: 'Quay về', cancelText: 'Ở lại' });
+        if (ok) {
+            window.location.href = '/admin/products';
+        }
+    }
+
+    // Modal functions
+    function openAddBrandModal() {
+        new bootstrap.Modal(document.getElementById('addBrandModal')).show();
+    }
+
+    function openAddColorModal() {
+        new bootstrap.Modal(document.getElementById('addColorModal')).show();
+    }
+
+    function openAddSizeModal() {
+        new bootstrap.Modal(document.getElementById('addSizeModal')).show();
+    }
+
+    function openAddTypeModal() {
+        new bootstrap.Modal(document.getElementById('addTypeModal')).show();
+    }
+
+
+    // Save new brand
+    async function saveNewBrand() {
+        const name = document.getElementById('newBrandName').value.trim();
+        if (!name) {
+            showNotification('warning', 'Vui lòng nhập tên thương hiệu');
+            return;
+        }
+
+        // Check for duplicates
+        const existingBrand = allBrands.find(brand => 
+            brand.name.toLowerCase() === name.toLowerCase()
+        );
+        
+        if (existingBrand) {
+            showNotification('warning', 'Thương hiệu "' + name + '" đã tồn tại!');
+            return;
+        }
+
+        // Confirmation using modal
+        const confirmed = await showConfirm(
+            `Bạn có chắc chắn muốn thêm thương hiệu "${name}"?`, 
+            { 
+                title: 'Xác nhận thêm thương hiệu', 
+                okText: 'Thêm', 
+                cancelText: 'Hủy' 
+            }
+        );
+        
+        if (!confirmed) {
+            showNotification('info', 'Đã hủy thêm thương hiệu');
+            return;
+        }
+
+        try {
+            const response = await fetch('/admin/brands', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ name: name })
+            });
+
+            if (response.ok) {
+                const newBrand = await response.json();
+                allBrands.push(newBrand);
+                populateSelect('productBrand', allBrands);
+                document.getElementById('productBrand').value = newBrand.id;
+                bootstrap.Modal.getInstance(document.getElementById('addBrandModal')).hide();
+                document.getElementById('newBrandName').value = '';
+                showNotification('success', 'Thêm thương hiệu "' + name + '" thành công!');
+            } else {
+                throw new Error('Failed to add brand');
+            }
+        } catch (error) {
+            console.error('Error adding brand:', error);
+            showNotification('error', 'Thêm thương hiệu "' + name + '" thất bại!');
+        }
+    }
+
+    // Save new color
+    async function saveNewColor() {
+        const name = document.getElementById('newColorName').value.trim();
+        const code = document.getElementById('newColorCode').value;
+        
+        if (!name) {
+            showNotification('warning', 'Vui lòng nhập tên màu');
+            return;
+        }
+
+        // Check for duplicates
+        const existingColor = allColors.find(color => 
+            color.name.toLowerCase() === name.toLowerCase()
+        );
+        
+        if (existingColor) {
+            showNotification('warning', 'Màu "' + name + '" đã tồn tại!');
+            return;
+        }
+
+        // Confirmation using modal
+        const confirmed = await showConfirm(
+            `Bạn có chắc chắn muốn thêm màu "${name}"?`, 
+            { 
+                title: 'Xác nhận thêm màu sắc', 
+                okText: 'Thêm', 
+                cancelText: 'Hủy' 
+            }
+        );
+        
+        if (!confirmed) {
+            showNotification('info', 'Đã hủy thêm màu sắc');
+            return;
+        }
+
+        try {
+            const response = await fetch('/admin/colors', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ 
+                    name: name,
+                    color_code: code
+                })
+            });
+
+            if (response.ok) {
+                const newColor = await response.json();
+                allColors.push(newColor);
+                populateSelect('variantColor', allColors);
+                document.getElementById('variantColor').value = newColor.id;
+                bootstrap.Modal.getInstance(document.getElementById('addColorModal')).hide();
+                document.getElementById('newColorName').value = '';
+                showNotification('success', 'Thêm màu "' + name + '" thành công!');
+            } else {
+                throw new Error('Failed to add color');
+            }
+        } catch (error) {
+            console.error('Error adding color:', error);
+            showNotification('error', 'Thêm màu "' + name + '" thất bại!');
+        }
+    }
+
+    // Save new size
+    async function saveNewSize() {
+        const name = document.getElementById('newSizeName').value.trim();
+        if (!name) {
+            showNotification('warning', 'Vui lòng nhập tên kích thước');
+            return;
+        }
+
+        // Check for duplicates
+        const existingSize = allSizes.find(size => 
+            size.name.toLowerCase() === name.toLowerCase()
+        );
+        
+        if (existingSize) {
+            showNotification('warning', 'Kích thước "' + name + '" đã tồn tại!');
+            return;
+        }
+
+        // Confirmation using modal
+        const confirmed = await showConfirm(
+            `Bạn có chắc chắn muốn thêm kích thước "${name}"?`, 
+            { 
+                title: 'Xác nhận thêm kích thước', 
+                okText: 'Thêm', 
+                cancelText: 'Hủy' 
+            }
+        );
+        
+        if (!confirmed) {
+            showNotification('info', 'Đã hủy thêm kích thước');
+            return;
+        }
+
+        try {
+            const response = await fetch('/admin/sizes', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ name: name })
+            });
+
+            if (response.ok) {
+                const newSize = await response.json();
+                allSizes.push(newSize);
+                populateSelect('variantSize', allSizes);
+                document.getElementById('variantSize').value = newSize.id;
+                bootstrap.Modal.getInstance(document.getElementById('addSizeModal')).hide();
+                document.getElementById('newSizeName').value = '';
+                showNotification('success', 'Thêm kích thước "' + name + '" thành công!');
+            } else {
+                throw new Error('Failed to add size');
+            }
+        } catch (error) {
+            console.error('Error adding size:', error);
+            showNotification('error', 'Thêm kích thước "' + name + '" thất bại!');
+        }
+    }
+
+    // Save new variant type
+    async function saveNewType() {
+        const name = document.getElementById('newTypeName').value.trim();
+        
+        if (!name) {
+            showNotification('warning', 'Vui lòng nhập tên kiểu loại');
+            return;
+        }
+
+        // Check for duplicates
+        const existingType = allVariantTypes.find(type => 
+            type.name.toLowerCase() === name.toLowerCase()
+        );
+        
+        if (existingType) {
+            showNotification('warning', 'Kiểu loại "' + name + '" đã tồn tại!');
+            return;
+        }
+
+        // Confirmation using modal
+        const confirmed = await showConfirm(
+            `Bạn có chắc chắn muốn thêm kiểu loại "${name}"?`, 
+            { 
+                title: 'Xác nhận thêm kiểu loại', 
+                okText: 'Thêm', 
+                cancelText: 'Hủy' 
+            }
+        );
+        
+        if (!confirmed) {
+            showNotification('info', 'Đã hủy thêm kiểu loại');
+            return;
+        }
+
+        try {
+            const response = await fetch('/admin/types/api', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ 
+                    name: name
+                })
+            });
+
+            if (response.ok) {
+                const newType = await response.json();
+                allVariantTypes.push(newType);
+                populateSelect('productVariantType', allVariantTypes);
+                document.getElementById('productVariantType').value = newType.id;
+                bootstrap.Modal.getInstance(document.getElementById('addTypeModal')).hide();
+                document.getElementById('newTypeName').value = '';
+                showNotification('success', 'Thêm kiểu loại "' + name + '" thành công!');
+            } else {
+                throw new Error('Failed to add variant type');
+            }
+        } catch (error) {
+            console.error('Error adding variant type:', error);
+            showNotification('error', 'Thêm kiểu loại "' + name + '" thất bại!');
+        }
+    }
+
+    // Show product details with variants table
+    function showProductDetailsWithVariants() {
+        // Hide the variant controls
+        document.querySelector('.variant-controls').style.display = 'none';
+        document.getElementById('selectedVariantsDisplay').style.display = 'none';
+        
+        // Show the variants table
+        document.getElementById('variantsTableSection').style.display = 'block';
+        
+        // Update existing variants display
+        updateExistingVariantsDisplay();
+    }
+    
+    
+    // Handle multiple variant images upload
+    async function handleVariantImagesUpload(index, isNew = false) {
+        const fileInputId = `variantImages_${index}`;
+        const fileInput = document.getElementById(fileInputId);
+        const files = Array.from(fileInput.files || []);
+        const targetArray = isNew ? newVariants : productVariants;
+        if (!targetArray[index]) return;
+
+        // Initialize images array - clear existing images when uploading new ones
+        targetArray[index].images = [];
+
+        // Upload each selected file to server and store returned URL
+        // IMPORTANT: The first image (index 0) will be automatically set as main image by backend
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('name', file.name || 'variant');
+                const res = await fetch('/admin/images/api/upload', { method: 'POST', body: formData });
+                if (!res.ok) throw new Error('Upload failed');
+                const img = await res.json();
+                if (img && img.url) {
+                    // Normalize URL - remove spaces and ensure correct format
+                    let normalizedUrl = img.url.trim().replace(/\s+/g, '');
+                    // Remove trailing :number (like :1 from console format)
+                    normalizedUrl = normalizedUrl.replace(/:\d+$/, '');
+                    // Remove any control characters
+                    normalizedUrl = normalizedUrl.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+                    if (normalizedUrl && !normalizedUrl.startsWith('http') && !normalizedUrl.startsWith('/')) {
+                        normalizedUrl = '/' + normalizedUrl;
+                    }
+                    // Remove any double slashes except after http:// or https://
+                    normalizedUrl = normalizedUrl.replace(/([^:]\/)\/+/g, '$1');
+                    targetArray[index].images.push(normalizedUrl);
+                    // First image (index 0) will be marked as main image by backend
+                }
+            } catch (e) {
+                console.error('Upload image error:', e);
+                showNotification('error', 'Tải ảnh thất bại, vui lòng thử lại');
+            }
+        }
+
+        // Mark this variant as having individual images (not using common images)
+        targetArray[index].hasIndividualImages = true;
+
+        // Render previews
+        const preview = document.getElementById(`variantImagesPreview_${index}`);
+        const imageActions = document.getElementById(`imageActions_${index}`);
+        
+        if (preview) {
+            preview.innerHTML = '';
+            targetArray[index].images.forEach((imgUrl, i) => {
+                // Normalize URL properly
+                let url = typeof imgUrl === 'string' ? imgUrl : '';
+                
+                // Step 1: Remove trailing :number (like :1 from console format) - MUST BE FIRST
+                url = url.replace(/:\d+$/g, '');
+                // Step 2: Remove leading colon with port
+                url = url.replace(/^:+\d+/, '');
+                // Step 3: Remove any remaining leading colon
+                url = url.replace(/^:+/, '');
+                // Step 4: Trim whitespace and control characters
+                url = url.trim().replace(/\s+/g, '');
+                url = url.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+                
+                // Step 5: Handle full URLs (http:// or https://)
+                if (url.startsWith('http://') || url.startsWith('https://')) {
+                    try {
+                        const urlObj = new URL(url);
+                        url = urlObj.pathname;
+                    } catch (e) {
+                        url = url.replace(/^https?:\/\/[^\/]+/, '');
+                    }
+                } else {
+                    // Relative path - ensure correct format
+                    url = url.replace(/^[a-zA-Z]+:\/\/[^\/]+/, '');
+                    url = url.replace(/^:+\d*/, '');
+                    url = url.replace(/^:+/, '');
+                    
+                    // Ensure starts with /
+                    if (url && !url.startsWith('/')) {
+                        url = '/' + url;
+                    }
+                    // Ensure starts with /images/
+                    if (url && !url.startsWith('/images/')) {
+                        if (url.startsWith('/')) {
+                            url = '/images' + url;
+                        } else {
+                            url = '/images/' + url;
+                        }
+                    }
+                }
+                
+                // Step 6: Remove double slashes (except after http:// or https://)
+                url = url.replace(/([^:]\/)\/+/g, '$1');
+                // Step 7: Final cleanup - remove trailing :number again (safety check)
+                url = url.replace(/:\d+$/g, '');
+                // Step 8: Final trim
+                url = url.trim();
+                
+                // Create DOM elements to avoid template literal URL corruption
+                const wrapper = document.createElement('div');
+                wrapper.style.position = 'relative';
+                
+                const innerDiv = document.createElement('div');
+                innerDiv.style.position = 'relative';
+                innerDiv.style.display = 'inline-block';
+                
+                const img = document.createElement('img');
+                // Use setAttribute to ensure URL is set correctly - prevents browser URL corruption
+                img.setAttribute('src', url);
+                img.setAttribute('alt', 'preview');
+                img.style.cssText = 'width:46px;height:46px;object-fit:cover;border-radius:4px;border:1px solid #dee2e6;';
+                img.onerror = function() {
+                    console.error('Failed to load image:', url);
+                    console.error('Current img.src:', this.src);
+                    console.error('Expected URL:', url);
+                    this.onerror = null;
+                    // Use setAttribute for fallback too
+                    this.setAttribute('src', 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDYiIGhlaWdodD0iNDYiIHZpZXdCb3g9IjAgMCA0NiA0NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQ2IiBoZWlnaHQ9IjQ2IiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xNSAxNUgzMVYzMUgxNVYxNVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+');
+                };
+                
+                const isMainImage = i === 0; // First image is main image
+                if (isMainImage) {
+                    const mainBadge = document.createElement('span');
+                    mainBadge.style.cssText = 'position: absolute; top: -8px; left: -8px; background: #28a745; color: white; border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold;';
+                    mainBadge.title = 'Ảnh chính';
+                    mainBadge.textContent = '★';
+                    innerDiv.appendChild(mainBadge);
+                }
+                
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn btn-sm btn-outline-danger';
+                removeBtn.style.cssText = 'position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 10px;';
+                removeBtn.onclick = () => removeSingleImage(index, i);
+                removeBtn.title = 'Xóa ảnh này';
+                
+                const xIcon = document.createElement('i');
+                xIcon.className = 'bi bi-x';
+                removeBtn.appendChild(xIcon);
+                
+                innerDiv.appendChild(img);
+                innerDiv.appendChild(removeBtn);
+                wrapper.appendChild(innerDiv);
+                preview.appendChild(wrapper);
+            });
+            
+            // Show/hide image actions based on whether there are images
+            if (imageActions) {
+                imageActions.style.display = targetArray[index].images.length > 0 ? 'block' : 'none';
+            }
+        }
+        
+        // Update table display to reflect the change
+        updateVariantsTableDisplay();
+        
+        showNotification('success', `Đã thêm ${files.length} ảnh riêng cho biến thể này!`);
+    }
+    
+    // Remove single image with confirmation
+    async function removeSingleImage(variantIndex, imageIndex) {
+        const targetArray = newVariants;
+        if (!targetArray[variantIndex] || !targetArray[variantIndex].images) return;
+        
+        const imageUrl = targetArray[variantIndex].images[imageIndex];
+        const variant = targetArray[variantIndex];
+        const variantName = `${variant.colorName} - ${variant.sizeName}`;
+        
+        const confirmed = await showConfirm(
+            `Bạn có chắc chắn muốn xóa ảnh này khỏi biến thể "${variantName}"?`, 
+            { 
+                title: 'Xác nhận xóa ảnh', 
+                okText: 'Xóa', 
+                cancelText: 'Hủy' 
+            }
+        );
+        
+        if (!confirmed) {
+            showNotification('info', 'Đã hủy xóa ảnh');
+            return;
+        }
+        
+        try {
+            // Remove from array
+            targetArray[variantIndex].images.splice(imageIndex, 1);
+            
+            // Re-render preview
+            const preview = document.getElementById(`variantImagesPreview_${variantIndex}`);
+            const imageActions = document.getElementById(`imageActions_${variantIndex}`);
+            
+            if (preview) {
+                preview.innerHTML = '';
+                targetArray[variantIndex].images.forEach((imgUrl, i) => {
+                    // Normalize URL properly
+                    let url = typeof imgUrl === 'string' ? imgUrl : '';
+                    
+                    // Step 1: Remove trailing :number (like :1 from console format) - MUST BE FIRST
+                    url = url.replace(/:\d+$/g, '');
+                    // Step 2: Remove leading colon with port
+                    url = url.replace(/^:+\d+/, '');
+                    // Step 3: Remove any remaining leading colon
+                    url = url.replace(/^:+/, '');
+                    // Step 4: Trim whitespace and control characters
+                    url = url.trim().replace(/\s+/g, '');
+                    url = url.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+                    
+                    // Step 5: Handle full URLs (http:// or https://)
+                    if (url.startsWith('http://') || url.startsWith('https://')) {
+                        try {
+                            const urlObj = new URL(url);
+                            url = urlObj.pathname;
+                        } catch (e) {
+                            url = url.replace(/^https?:\/\/[^\/]+/, '');
+                        }
+                    } else {
+                        // Relative path - ensure correct format
+                        url = url.replace(/^[a-zA-Z]+:\/\/[^\/]+/, '');
+                        url = url.replace(/^:+\d*/, '');
+                        url = url.replace(/^:+/, '');
+                        
+                        // Ensure starts with /
+                        if (url && !url.startsWith('/')) {
+                            url = '/' + url;
+                        }
+                        // Ensure starts with /images/
+                        if (url && !url.startsWith('/images/')) {
+                            if (url.startsWith('/')) {
+                                url = '/images' + url;
+                            } else {
+                                url = '/images/' + url;
+                            }
+                        }
+                    }
+                    
+                    // Step 6: Remove double slashes (except after http:// or https://)
+                    url = url.replace(/([^:]\/)\/+/g, '$1');
+                    // Step 7: Final cleanup - remove trailing :number again (safety check)
+                    url = url.replace(/:\d+$/g, '');
+                    // Step 8: Final trim
+                    url = url.trim();
+                    
+                    // Create DOM elements to avoid template literal URL corruption
+                    const wrapper = document.createElement('div');
+                    wrapper.style.position = 'relative';
+                    
+                    const innerDiv = document.createElement('div');
+                    innerDiv.style.position = 'relative';
+                    innerDiv.style.display = 'inline-block';
+                    
+                    const img = document.createElement('img');
+                    // Use setAttribute to ensure URL is set correctly - prevents browser URL corruption
+                    img.setAttribute('src', url);
+                    img.setAttribute('alt', 'preview');
+                    img.style.cssText = 'width:46px;height:46px;object-fit:cover;border-radius:4px;border:1px solid #dee2e6;';
+                    img.onerror = function() {
+                        console.error('Failed to load image:', url);
+                        console.error('Current img.src:', this.src);
+                        console.error('Expected URL:', url);
+                        this.onerror = null;
+                        // Use setAttribute for fallback too
+                        this.setAttribute('src', 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDYiIGhlaWdodD0iNDYiIHZpZXdCb3g9IjAgMCA0NiA0NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQ2IiBoZWlnaHQ9IjQ2IiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xNSAxNUgzMVYzMUgxNVYxNVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+');
+                    };
+                    
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'btn btn-sm btn-outline-danger';
+                    removeBtn.style.cssText = 'position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 10px;';
+                    removeBtn.onclick = () => removeSingleImage(variantIndex, i);
+                    removeBtn.title = 'Xóa ảnh này';
+                    
+                    const xIcon = document.createElement('i');
+                    xIcon.className = 'bi bi-x';
+                    removeBtn.appendChild(xIcon);
+                    
+                    innerDiv.appendChild(img);
+                    innerDiv.appendChild(removeBtn);
+                    wrapper.appendChild(innerDiv);
+                    preview.appendChild(wrapper);
+                });
+            }
+            
+            // Show/hide image actions
+            if (imageActions) {
+                imageActions.style.display = targetArray[variantIndex].images.length > 0 ? 'block' : 'none';
+            }
+            
+            showNotification('success', 'Đã xóa ảnh thành công!');
+            
+        } catch (error) {
+            console.error('Error removing image:', error);
+            showNotification('error', 'Lỗi khi xóa ảnh: ' + error.message);
+        }
+    }
+    
+    // Remove all images with confirmation
+    async function removeAllImages(variantIndex) {
+        const targetArray = newVariants;
+        if (!targetArray[variantIndex] || !targetArray[variantIndex].images || targetArray[variantIndex].images.length === 0) return;
+        
+        const variant = targetArray[variantIndex];
+        const variantName = `${variant.colorName} - ${variant.sizeName}`;
+        const imageCount = targetArray[variantIndex].images.length;
+        
+        const confirmed = await showConfirm(
+            `Bạn có chắc chắn muốn xóa tất cả ${imageCount} ảnh khỏi biến thể "${variantName}"?`, 
+            { 
+                title: 'Xác nhận xóa tất cả ảnh', 
+                okText: 'Xóa tất cả', 
+                cancelText: 'Hủy' 
+            }
+        );
+        
+        if (!confirmed) {
+            showNotification('info', 'Đã hủy xóa ảnh');
+            return;
+        }
+        
+        try {
+            // Clear all images
+            targetArray[variantIndex].images = [];
+            
+            // Re-render preview
+            const preview = document.getElementById(`variantImagesPreview_${variantIndex}`);
+            const imageActions = document.getElementById(`imageActions_${variantIndex}`);
+            
+            if (preview) {
+                preview.innerHTML = '';
+            }
+            
+            // Hide image actions
+            if (imageActions) {
+                imageActions.style.display = 'none';
+            }
+            
+            showNotification('success', `Đã xóa tất cả ${imageCount} ảnh thành công!`);
+            
+        } catch (error) {
+            console.error('Error removing all images:', error);
+            showNotification('error', 'Lỗi khi xóa ảnh: ' + error.message);
+        }
+    }
+    
+    // Edit variant function
+    function editVariant(index, isNew = false) {
+        const variant = isNew ? newVariants[index] : productVariants[index];
+        if (!variant) return;
+        
+        // Store current editing index
+        window.currentEditingIndex = index;
+        window.currentEditingIsNew = !!isNew;
+        
+        // Update modal with variant data
+        document.getElementById('editVariantColor').textContent = variant.colorName;
+        // If the selected color is white, force black background with white text
+        if ((variant.colorCode || '').toLowerCase() === '#ffffff' || (variant.colorCode || '').toLowerCase() === '#fff') {
+            document.getElementById('editVariantColor').style.backgroundColor = '#000';
+            document.getElementById('editVariantColor').style.color = '#fff';
+            document.getElementById('editVariantColor').style.border = '1px solid #000';
+        } else {
+            document.getElementById('editVariantColor').style.backgroundColor = variant.colorCode || '#6c757d';
+            document.getElementById('editVariantColor').style.color = '#fff';
+            document.getElementById('editVariantColor').style.border = '';
+        }
+        document.getElementById('editVariantSize').textContent = variant.sizeName;
+        document.getElementById('editQuantity').value = variant.quantity;
+        document.getElementById('editPrice').value = variant.price;
+        
+        // Show modal
+        new bootstrap.Modal(document.getElementById('editVariantModal')).show();
+    }
+    
+    // Confirm edit variant
+    function confirmEditVariant() {
+        const index = window.currentEditingIndex;
+        const isNew = window.currentEditingIsNew;
+        const targetArray = isNew ? newVariants : productVariants;
+        if (index === undefined || !targetArray[index]) return;
+        
+        const newQuantity = parseInt(document.getElementById('editQuantity').value);
+        const newPrice = parseInt(document.getElementById('editPrice').value);
+        
+        // Validate inputs
+        if (isNaN(newQuantity) || newQuantity < 0) {
+            showNotification('warning', 'Vui lòng nhập số lượng hợp lệ');
+            return;
+        }
+        
+        if (isNaN(newPrice) || newPrice < 0) {
+            showNotification('warning', 'Vui lòng nhập giá hợp lệ');
+            return;
+        }
+        
+        // Update variant data
+        targetArray[index].quantity = newQuantity;
+        targetArray[index].price = newPrice;
+        
+        // Update display
+        updateExistingVariantsDisplay();
+        updateVariantsTableDisplay();
+        
+        // Hide modal
+        bootstrap.Modal.getInstance(document.getElementById('editVariantModal')).hide();
+        
+        // Clear editing index
+        window.currentEditingIndex = undefined;
+        window.currentEditingIsNew = undefined;
+        
+        showNotification('success', 'Cập nhật biến thể thành công!');
+    }
+    
+    // Remove variant from table
+    function removeVariantFromTable(index) {
+        if (confirm('Bạn có chắc chắn muốn xóa biến thể mới này?')) {
+            productVariants.splice(index, 1);
+            updateExistingVariantsDisplay();
+            showNotification('info', 'Đã xóa biến thể');
+        }
+    }
+
+    // Handle common image upload
+    async function handleCommonImageUpload() {
+        const fileInput = document.getElementById('commonImageUpload');
+        const files = Array.from(fileInput.files || []);
+        
+        if (files.length === 0) return;
+        
+        // Upload each file to server
+        for (const file of files) {
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('name', file.name || 'common_image');
+                
+                const response = await fetch('/admin/images/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    // Try to get error message from response
+                    let errorMessage = 'Upload failed';
+                    try {
+                        const errorData = await response.json();
+                        if (errorData && errorData.error) {
+                            errorMessage = errorData.error;
+                        } else if (errorData && errorData.message) {
+                            errorMessage = errorData.message;
+                        }
+                    } catch (e) {
+                        // If response is not JSON, use status text
+                        errorMessage = response.statusText || 'Upload failed';
+                    }
+                    throw new Error(errorMessage);
+                }
+                
+                const result = await response.json();
+                if (result && result.url) {
+                    console.log('Received URL from server:', result.url);
+                    
+                    // Normalize URL - step by step để đảm bảo đúng
+                    let normalizedUrl = typeof result.url === 'string' ? result.url : String(result.url || '');
+                    
+                    // Step 1: Remove trailing :number FIRST (most important)
+                    normalizedUrl = normalizedUrl.replace(/:\d+$/g, '');
+                    // Step 2: Remove leading colon with port
+                    normalizedUrl = normalizedUrl.replace(/^:+\d+/, '');
+                    // Step 3: Remove any remaining leading colon
+                    normalizedUrl = normalizedUrl.replace(/^:+/, '');
+                    // Step 4: Trim whitespace
+                    normalizedUrl = normalizedUrl.trim().replace(/\s+/g, '');
+                    // Step 5: Remove control characters
+                    normalizedUrl = normalizedUrl.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+                    
+                    // Step 6: Handle full URLs
+                    if (normalizedUrl.startsWith('http://') || normalizedUrl.startsWith('https://')) {
+                        try {
+                            const urlObj = new URL(normalizedUrl);
+                            normalizedUrl = urlObj.pathname;
+                            console.log('Extracted pathname from full URL:', normalizedUrl);
+                        } catch (e) {
+                            normalizedUrl = normalizedUrl.replace(/^https?:\/\/[^\/]+/, '');
+                            console.log('Manually removed protocol/domain:', normalizedUrl);
+                        }
+                    } else {
+                        // Step 7: Handle relative paths
+                        // Remove domain and port if present
+                        normalizedUrl = normalizedUrl.replace(/^[a-zA-Z]+:\/\/[^\/]+/, '');
+                        // Remove leading colon again (safety check)
+                        normalizedUrl = normalizedUrl.replace(/^:+\d*/, '');
+                        normalizedUrl = normalizedUrl.replace(/^:+/, '');
+                        
+                        // Ensure starts with /
+                        if (normalizedUrl && !normalizedUrl.startsWith('/')) {
+                            normalizedUrl = '/' + normalizedUrl;
+                        }
+                        // Ensure starts with /images/
+                        if (normalizedUrl && !normalizedUrl.startsWith('/images/')) {
+                            if (normalizedUrl.startsWith('/')) {
+                                normalizedUrl = '/images' + normalizedUrl;
+                            } else {
+                                normalizedUrl = '/images/' + normalizedUrl;
+                            }
+                        }
+                    }
+                    
+                    // Step 8: Remove double slashes
+                    normalizedUrl = normalizedUrl.replace(/([^:]\/)\/+/g, '$1');
+                    // Step 9: Final cleanup - remove trailing :number again (safety check)
+                    normalizedUrl = normalizedUrl.replace(/:\d+$/g, '');
+                    // Step 10: Final trim
+                    normalizedUrl = normalizedUrl.trim();
+                    
+                    console.log('Normalized URL before saving:', normalizedUrl);
+                    
+                    // Validate URL trước khi lưu
+                    if (normalizedUrl && normalizedUrl.length > 0 && normalizedUrl.startsWith('/images/')) {
+                        commonImages.push(normalizedUrl);
+                        console.log('Saved URL to commonImages array:', normalizedUrl);
+                    } else {
+                        console.error('Invalid URL after normalization, skipping:', result.url, '→', normalizedUrl);
+                        throw new Error('URL không hợp lệ sau khi normalize: ' + normalizedUrl);
+                    }
+                } else {
+                    throw new Error('Phản hồi từ server không hợp lệ');
+                }
+            } catch (error) {
+                console.error('Upload common image error:', error);
+                const errorMsg = error.message || 'Không thể tải ảnh lên. Vui lòng thử lại.';
+                showNotification('error', 'Tải ảnh chung thất bại: ' + errorMsg);
+            }
+        }
+        
+        // Update preview
+        updateCommonImagePreview();
+        
+        // Apply common images to all variants
+        applyCommonImagesToVariants();
+        
+        showNotification('success', `Đã thêm ${files.length} ảnh chung cho tất cả biến thể!`);
+        
+        // Clear file input
+        fileInput.value = '';
+    }
+    
+    // Update common image preview
+    function updateCommonImagePreview() {
+        const previewContainer = document.getElementById('commonImagePreview');
+        const imageList = document.getElementById('commonImageList');
+        
+        if (commonImages.length === 0) {
+            previewContainer.style.display = 'none';
+            return;
+        }
+        
+        previewContainer.style.display = 'block';
+        
+        // Clear existing content first
+        imageList.innerHTML = '';
+        
+        // Create elements using DOM API instead of template literal to avoid URL corruption
+        commonImages.forEach((imageUrl, index) => {
+            // Normalize URL properly
+            let url = typeof imageUrl === 'string' ? imageUrl : '';
+            
+            console.log('Normalizing common image URL [' + index + ']:', url);
+            
+            // Step 1: Remove trailing :number (like :1 from console format) - MUST BE FIRST
+            url = url.replace(/:\d+$/g, '');
+            // Step 2: Remove leading colon with port (like :8080/images/...)
+            url = url.replace(/^:+\d+/, '');
+            // Step 3: Remove any remaining leading colon
+            url = url.replace(/^:+/, '');
+            // Step 4: Trim whitespace and control characters
+            url = url.trim().replace(/\s+/g, '');
+            url = url.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+            
+            // Step 5: Handle full URLs (http:// or https://)
+            if (url.startsWith('http://') || url.startsWith('https://')) {
+                try {
+                    const urlObj = new URL(url);
+                    url = urlObj.pathname;
+                    console.log('Extracted pathname from full URL:', url);
+                } catch (e) {
+                    url = url.replace(/^https?:\/\/[^\/]+/, '');
+                    console.log('Manually removed protocol/domain:', url);
+                }
+            } else {
+                // Relative path - ensure correct format
+                url = url.replace(/^[a-zA-Z]+:\/\/[^\/]+/, '');
+                url = url.replace(/^:+\d*/, '');
+                url = url.replace(/^:+/, '');
+                
+                // Ensure starts with /
+                if (url && !url.startsWith('/')) {
+                    url = '/' + url;
+                }
+                // Ensure starts with /images/
+                if (url && !url.startsWith('/images/')) {
+                    if (url.startsWith('/')) {
+                        url = '/images' + url;
+                    } else {
+                        url = '/images/' + url;
+                    }
+                }
+            }
+            
+            // Step 6: Remove double slashes (except after http:// or https://)
+            url = url.replace(/([^:]\/)\/+/g, '$1');
+            // Step 7: Final cleanup - remove trailing :number again (safety check)
+            url = url.replace(/:\d+$/g, '');
+            // Step 8: Final trim
+            url = url.trim();
+            
+            console.log('Normalized URL [' + index + ']:', url);
+            
+            // Validate URL before using
+            if (!url || url.length === 0 || !url.startsWith('/images/')) {
+                console.warn('Invalid URL after normalization, skipping:', imageUrl, '→', url);
+                return;
+            }
+            
+            // Create DOM elements to avoid template literal URL corruption
+            const wrapperDiv = document.createElement('div');
+            wrapperDiv.style.position = 'relative';
+            wrapperDiv.style.display = 'inline-block';
+            
+            const img = document.createElement('img');
+            // Use setAttribute to ensure URL is set correctly - prevents browser URL corruption
+            img.setAttribute('src', url);
+            img.setAttribute('alt', 'common image');
+            img.style.cssText = 'width: 60px; height: 60px; object-fit: cover; border-radius: 4px; border: 1px solid #dee2e6;';
+            img.onerror = function() {
+                console.error('Failed to load image:', url);
+                console.error('Current img.src:', this.src);
+                console.error('Expected URL:', url);
+                this.onerror = null;
+                // Use setAttribute for fallback too
+                this.setAttribute('src', 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0yMCAyMEg0MFY0MEgyMFYyMFoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+');
+            };
+            
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-sm btn-outline-danger';
+            button.style.cssText = 'position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 10px;';
+            button.onclick = () => removeCommonImage(index);
+            button.title = 'Xóa ảnh này';
+            
+            const icon = document.createElement('i');
+            icon.className = 'bi bi-x';
+            button.appendChild(icon);
+            
+            wrapperDiv.appendChild(img);
+            wrapperDiv.appendChild(button);
+            imageList.appendChild(wrapperDiv);
+        });
+    }
+    
+    // Remove common image
+    async function removeCommonImage(index) {
+        const confirmed = await showConfirm(
+            'Bạn có chắc chắn muốn xóa ảnh chung này?', 
+            { 
+                title: 'Xác nhận xóa ảnh', 
+                okText: 'Xóa', 
+                cancelText: 'Hủy' 
+            }
+        );
+        
+        if (!confirmed) {
+            showNotification('info', 'Đã hủy xóa ảnh');
+            return;
+        }
+        
+        commonImages.splice(index, 1);
+        updateCommonImagePreview();
+        applyCommonImagesToVariants();
+        showNotification('success', 'Đã xóa ảnh chung!');
+    }
+    
+    // Apply common images to variants that don't have images
+    function applyCommonImagesToVariants() {
+        newVariants.forEach(variant => {
+            // Only apply common images if variant doesn't have individual images
+            if (!variant.hasIndividualImages && (!variant.images || variant.images.length === 0)) {
+                variant.images = [...commonImages];
+            }
+            // Don't override existing individual images
+        });
+        
+        // Update table display to show the applied images
+        updateVariantsTableDisplay();
+    }
+    
+    // Delete all variants
+    async function deleteAllVariants() {
+        if (newVariants.length === 0) {
+            showNotification('warning', 'Không có biến thể nào để xóa');
+            return;
+        }
+        
+        const confirmed = await showConfirm(
+            `Bạn có chắc chắn muốn xóa tất cả ${newVariants.length} biến thể?`, 
+            { 
+                title: 'Xác nhận xóa tất cả biến thể', 
+                okText: 'Xóa tất cả', 
+                cancelText: 'Hủy' 
+            }
+        );
+        
+        if (!confirmed) {
+            showNotification('info', 'Đã hủy xóa biến thể');
+            return;
+        }
+        
+        // Clear all new variants
+        newVariants = [];
+        productVariants = [...existingVariants];
+        
+        // Update displays
+        updateExistingVariantsDisplay();
+        updateVariantsTableDisplay();
+        
+        // Hide table section if no variants
+        if (newVariants.length === 0) {
+            document.getElementById('variantsTableSection').style.display = 'none';
+        }
+        
+        showNotification('success', 'Đã xóa tất cả biến thể mới!');
+    }
+
+    // Enhanced notification function
+    function showNotification(type, message) {
+        // Remove existing notifications
+        const existingNotifications = document.querySelectorAll('.custom-notification');
+        existingNotifications.forEach(notification => notification.remove());
+
+        // Create notification element
+        const notification = document.createElement('div');
+        notification.className = `custom-notification alert alert-${type === 'error' ? 'danger' : type === 'warning' ? 'warning' : 'success'} alert-dismissible fade show position-fixed`;
+        notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 350px; max-width: 500px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border-radius: 8px;';
+        
+        // Add icon based on type
+        let icon = '';
+        if (type === 'success') icon = '<i class="bi bi-check-circle-fill me-2"></i>';
+        else if (type === 'warning') icon = '<i class="bi bi-exclamation-triangle-fill me-2"></i>';
+        else if (type === 'error') icon = '<i class="bi bi-x-circle-fill me-2"></i>';
+        
+        notification.innerHTML = `
+            ${icon}${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        document.body.appendChild(notification);
+        
+        // Auto remove after 4 seconds
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }
+        }, 4000);
+    }
+</script>
+</body>
+</html>

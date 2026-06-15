@@ -1,0 +1,2596 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý Voucher</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Global improvements */
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        /* Page title */
+        h4 {
+            font-weight: 700;
+            color: #2d3748;
+            position: relative;
+            padding-bottom: 0.75rem;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        h4::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+
+        .voucher-card {
+            border: none;
+            border-radius: 16px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: fadeInUp 0.6s ease-out;
+            animation-delay: 0.2s;
+            animation-fill-mode: both;
+            overflow: hidden;
+        }
+        .voucher-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+            transition: left 0.5s;
+        }
+        .voucher-card:hover::before {
+            left: 100%;
+        }
+        .voucher-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.2);
+        }
+        .voucher-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+        .voucher-code {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 0.85em;
+            color: #667eea;
+            background: linear-gradient(135deg, #f0f4ff 0%, #e8edff 100%);
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 2px dashed #667eea;
+            display: inline-block;
+            margin-bottom: 6px;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
+            transition: all 0.3s ease;
+        }
+        .voucher-code:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.25);
+        }
+        .voucher-title {
+            font-weight: 600;
+            font-size: 0.95em;
+            color: #2c3e50;
+            margin-top: 2px;
+        }
+        .voucher-status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75em;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        .status-active {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(67, 233, 123, 0.3);
+        }
+        .status-inactive {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(250, 112, 154, 0.3);
+        }
+        .status-expired {
+            background: linear-gradient(135deg, #a8a8a8 0%, #7a7a7a 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(168, 168, 168, 0.3);
+        }
+        .voucher-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+        .voucher-detail {
+            font-size: 0.75rem;
+            color: #555;
+            line-height: 1.3;
+        }
+        .voucher-actions {
+            display: flex;
+            gap: 3px;
+            flex-wrap: wrap;
+        }
+        .voucher-actions .btn {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.75rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .voucher-actions .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        .voucher-actions .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        .voucher-actions .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        .discount-badge {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);
+            transition: all 0.3s ease;
+        }
+        .discount-badge:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+        }
+        .percent-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+        .percent-badge:hover {
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.5);
+        }
+        .amount-badge {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 2px 8px rgba(240, 147, 251, 0.4);
+        }
+        .amount-badge:hover {
+            box-shadow: 0 4px 12px rgba(240, 147, 251, 0.5);
+        }
+        .freeship-badge {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            box-shadow: 0 2px 8px rgba(79, 172, 254, 0.4);
+        }
+        .freeship-badge:hover {
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.5);
+        }
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 0.75em;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+            transition: all 0.3s ease;
+        }
+        .copy-btn:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        /* Compact toolbar */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            animation: fadeInUp 0.6s ease-out;
+            animation-delay: 0.1s;
+            animation-fill-mode: both;
+        }
+        .toolbar .label {
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.9rem;
+        }
+        .toolbar .form-select, .toolbar .form-control {
+            height: 36px;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.85rem;
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+        .toolbar .form-select:focus, .toolbar .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+            transform: translateY(-1px);
+        }
+        .toolbar .btn {
+            height: 36px;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .toolbar .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        .toolbar .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        .toolbar .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        .toolbar .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        .toolbar .btn-primary:hover {
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        .toolbar .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(67, 233, 123, 0.3);
+        }
+        .toolbar .btn-success:hover {
+            box-shadow: 0 6px 20px rgba(67, 233, 123, 0.4);
+        }
+        .toolbar .w-compact { max-width: 180px; }
+        .toolbar .w-search { max-width: 250px; }
+
+        /* Buttons */
+        .btn {
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(67, 233, 123, 0.3);
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(67, 233, 123, 0.4);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(250, 112, 154, 0.3);
+        }
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(250, 112, 154, 0.4);
+        }
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            color: white;
+            box-shadow: 0 4px 12px rgba(245, 87, 108, 0.3);
+        }
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
+            color: white;
+        }
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.3);
+        }
+        .btn-info:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4);
+        }
+
+        /* Modals */
+        .modal-content {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px 16px 0 0;
+            border-bottom: none;
+            padding: 1.5rem;
+        }
+        .modal-header .btn-close {
+            filter: invert(1);
+            opacity: 0.9;
+        }
+        .modal-header .btn-close:hover {
+            opacity: 1;
+            transform: rotate(90deg);
+        }
+        .modal-title {
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+        .modal-body {
+            padding: 1.5rem;
+        }
+        .modal-footer {
+            border-top: 1px solid #f1f5f9;
+            padding: 1rem 1.5rem;
+        }
+
+        /* Detail Modal Styles */
+        #voucherDetailModal .modal-dialog {
+            max-width: 650px;
+        }
+
+        #voucherDetailModal .input-group-text {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        #voucherDetailModal .alert {
+            border: none;
+            font-size: 0.95rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        #voucherDetailModal .alert-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        #voucherDetailModal .alert-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        #voucherDetailModal .alert-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        #voucherDetailModal .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            transition: all 0.3s ease;
+        }
+        #voucherDetailModal .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        #voucherDetailModal .card-title {
+            color: #2c3e50;
+            font-weight: 700;
+        }
+
+        #voucherDetailModal .form-label {
+            color: #495057;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        #voucherDetailModal .badge {
+            padding: 0.5rem 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        #voucherDetailModal code {
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #f0f4ff 0%, #e8edff 100%);
+            color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
+        }
+
+        /* Pagination */
+        .pagination .page-link {
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            margin: 0 2px;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        .pagination .page-link:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+        .pagination .page-item.active .page-link {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #5568d3 0%, #63468a 100%);
+        }
+
+        /* Modern Form Styles */
+        .form-group-modern {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label-modern {
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .form-label-modern i {
+            font-size: 1.1rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-control-modern,
+        .form-select-modern {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: white;
+            color: #2d3748;
+        }
+
+        .form-control-modern:focus,
+        .form-select-modern:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .form-control-modern:hover,
+        .form-select-modern:hover {
+            border-color: #cbd5e0;
+        }
+
+        .form-control-modern::placeholder {
+            color: #a0aec0;
+        }
+
+        .form-select-modern {
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 16px 12px;
+            padding-right: 2.5rem;
+        }
+
+        .btn-quick-action {
+            padding: 0.75rem 1rem;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-quick-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        .btn-quick-action i {
+            font-size: 1rem;
+        }
+
+        .form-text-modern {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: #718096;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-cancel {
+            padding: 0.75rem 1.5rem;
+            border: 2px solid #cbd5e0;
+            border-radius: 12px;
+            background: white;
+            color: #64748b;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-cancel:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-save {
+            padding: 0.75rem 2rem;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(67, 233, 123, 0.3);
+        }
+
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(67, 233, 123, 0.4);
+            background: linear-gradient(135deg, #38f9d7 0%, #43e97b 100%);
+        }
+
+        /* Modal improvements */
+        #voucherModal .modal-content {
+            animation: fadeInUp 0.4s ease-out;
+        }
+
+        #voucherModal .form-group-modern {
+            animation: fadeInUp 0.5s ease-out;
+        }
+
+        #voucherModal .form-group-modern:nth-child(1) { animation-delay: 0.1s; }
+        #voucherModal .form-group-modern:nth-child(2) { animation-delay: 0.2s; }
+        #voucherModal .form-group-modern:nth-child(3) { animation-delay: 0.3s; }
+        #voucherModal .form-group-modern:nth-child(4) { animation-delay: 0.4s; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .input-wrapper {
+                flex-direction: column;
+            }
+
+            .btn-quick-action {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row g-0">
+        <div th:replace="Layout/dashsitebar :: dashsitebar(${fullName})"></div>
+
+        <main class="col-12 col-md-9">
+            <div th:replace="Layout/dashheader :: dashheader(fullName=${fullName})"></div>
+
+            <div class="p-3">
+                <h4 class="mb-3">Quản lý Voucher</h4>
+
+                <!-- Filter bar -->
+                <div class="toolbar mb-3">
+                    <span class="label">Loại:</span>
+                    <select id="typeFilter" class="form-select w-compact">
+                        <option value="">Tất cả</option>
+                        <option value="percentage">Giảm theo %</option>
+                        <option value="fixed_amount">Giảm số tiền</option>
+                        <option value="freeship">Miễn phí vận chuyển</option>
+                    </select>
+
+                    <span class="label ms-2">Trạng thái:</span>
+                    <select id="statusFilter" class="form-select w-compact">
+                        <option value="">Tất cả</option>
+                        <option value="active">Đang hoạt động</option>
+                        <option value="inactive">Chưa hoạt động</option>
+                        <option value="expired">Đã hết hạn</option>
+                    </select>
+
+                    <span class="label ms-2">Tìm kiếm:</span>
+                    <div class="input-group w-search">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input id="searchInput" type="text" class="form-control" placeholder="Tìm theo tên hoặc mã voucher">
+                    </div>
+
+                    <button id="btnClearFilter" class="btn btn-light border"><i class="bi bi-x-lg"></i></button>
+
+                    <div class="ms-auto d-flex gap-2">
+                        <button id="btnRefresh" class="btn btn-outline-primary">
+                            <i class="bi bi-arrow-clockwise"></i> Làm mới
+                        </button>
+                        <button id="btnAddVoucher" class="btn btn-success text-white fw-semibold">
+                            <i class="bi bi-plus-lg"></i> Thêm Voucher
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Vouchers List -->
+                <div id="vouchersList">
+                    <!-- Vouchers will be loaded here -->
+                </div>
+                <div class="d-flex justify-content-center mt-3">
+                    <nav>
+                        <ul id="pagination" class="pagination pagination-sm mb-0"></ul>
+                    </nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Modal Add/Edit Voucher -->
+<div class="modal fade" id="voucherModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content" style="border: none; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+            <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 1.5rem;">
+                <h5 class="modal-title text-white fw-bold d-flex align-items-center gap-2" id="voucherModalLabel" style="font-size: 1.25rem;">
+                    <i class="bi bi-ticket-perforated fs-5"></i>
+                    Thêm Voucher mới
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" style="opacity: 0.9;"></button>
+            </div>
+            <div class="modal-body" style="padding: 2rem; background: #f8f9fa;">
+                <form id="voucherForm">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="form-group-modern">
+                                <label class="form-label-modern">
+                                    <i class="bi bi-ticket-perforated me-2 text-primary"></i>
+                                    Mã Voucher <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-wrapper">
+                                    <input id="voucherCode" type="text" class="form-control-modern" placeholder="Nhập mã voucher" required>
+                                    <button type="button" class="btn-quick-action" onclick="generateVoucherCode()" title="Tạo mã tự động">
+                                        <i class="bi bi-shuffle"></i> Tạo mã
+                                    </button>
+                                </div>
+                                <small class="form-text-modern">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Mã voucher phải duy nhất
+                                </small>
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="voucherNameGroup" style="display: none;">
+                            <div class="form-group-modern">
+                                <label class="form-label-modern">
+                                    <i class="bi bi-tag me-2 text-primary"></i>
+                                    Tên Voucher <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-wrapper">
+                                    <input id="voucherName" type="text" class="form-control-modern" placeholder="Nhập tên voucher" required>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="form-group-modern">
+                                <label class="form-label-modern">
+                                    <i class="bi bi-list-ul me-2 text-primary"></i>
+                                    Loại Voucher <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-wrapper">
+                                    <select id="voucherType" class="form-select-modern" required>
+                                        <option value="">Chọn loại voucher</option>
+                                        <option value="percentage">Giảm theo phần trăm (%)</option>
+                                        <option value="fixed_amount">Giảm số tiền cố định (VNĐ)</option>
+                                        <option value="freeship">Miễn phí vận chuyển</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="discountValueGroup">
+                            <div class="form-group-modern">
+                                <label class="form-label-modern" id="discountValueLabel">
+                                    <i class="bi bi-percent me-2 text-danger"></i>
+                                    Giá trị giảm <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-wrapper">
+                                    <input id="discountValue" type="number" class="form-control-modern" placeholder="Nhập giá trị giảm" step="0.01" min="0">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="form-group-modern">
+                                <label class="form-label-modern">
+                                    <i class="bi bi-currency-dollar me-2 text-success"></i>
+                                    Giá trị đơn hàng tối thiểu
+                                </label>
+                                <div class="input-wrapper">
+                                    <input id="minValue" type="number" class="form-control-modern" placeholder="Nhập giá trị tối thiểu" step="0.01" min="0">
+                                </div>
+                                <div id="minValueError" class="form-text-modern text-danger"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group-modern">
+                                <label class="form-label-modern" id="maxValueLabel">
+                                    <i class="bi bi-graph-up-arrow me-2 text-warning"></i>
+                                    Giá trị giảm tối đa
+                                </label>
+                                <div class="input-wrapper">
+                                    <input id="maxValue" type="number" class="form-control-modern" placeholder="Nhập giá trị tối đa" step="0.01" min="0">
+                                </div>
+                                <div id="maxValueError" class="form-text-modern text-danger"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="form-group-modern">
+                                <label class="form-label-modern">
+                                    <i class="bi bi-calendar-event me-2 text-primary"></i>
+                                    Ngày bắt đầu <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-wrapper">
+                                    <input id="startDate" type="datetime-local" class="form-control-modern" required>
+                                    <button id="btnSetStartNow" type="button" class="btn-quick-action" title="Bây giờ">
+                                        <i class="bi bi-clock"></i> Bây giờ
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group-modern">
+                                <label class="form-label-modern">
+                                    <i class="bi bi-calendar-x me-2 text-danger"></i>
+                                    Ngày kết thúc <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-wrapper">
+                                    <input id="endDate" type="datetime-local" class="form-control-modern" required>
+                                    <button id="btnAddOneMonth" type="button" class="btn-quick-action" title="Cộng thêm 1 tháng">
+                                        <i class="bi bi-calendar-plus"></i> +1 tháng
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group-modern">
+                        <label class="form-label-modern">
+                            <i class="bi bi-card-text me-2 text-secondary"></i>
+                            Mô tả
+                        </label>
+                        <div class="input-wrapper">
+                            <textarea id="voucherDescription" class="form-control-modern" rows="4" placeholder="Nhập mô tả voucher (tùy chọn)"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer" style="background: #f8f9fa; border-top: 1px solid #e9ecef; padding: 1.5rem;">
+                <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-2"></i>Hủy
+                </button>
+                <button id="saveVoucherBtn" type="button" class="btn btn-save">
+                    <i class="bi bi-check-circle me-2"></i>Lưu voucher
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal fade" id="confirmModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Xác nhận</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="confirmMessage"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" id="confirmBtn" class="btn btn-danger">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal fade" id="voucherDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chi tiết Voucher</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="voucherDetailForm" class="row g-3">
+                    <!-- Nội dung sẽ được điền bằng JS -->
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let allVouchers = [];
+    let currentVoucherId = null;
+    let currentPage = 1;
+    const pageSize = 3;
+    let isSavingVoucher = false;
+
+    // Notification system
+    function notify(type, message){
+        let stack = document.getElementById('toastStack');
+        if(!stack){
+            stack = document.createElement('div');
+            stack.id = 'toastStack';
+            stack.style.position = 'fixed';
+            stack.style.top = '16px';
+            stack.style.right = '16px';
+            stack.style.zIndex = '2000';
+            stack.style.display = 'flex';
+            stack.style.flexDirection = 'column';
+            stack.style.gap = '10px';
+            document.body.appendChild(stack);
+        }
+        const card = document.createElement('div');
+        card.style.minWidth = '280px';
+        card.style.maxWidth = '380px';
+        card.style.borderRadius = '10px';
+        card.style.boxShadow = '0 6px 20px rgba(0,0,0,0.08)';
+        card.style.padding = '10px 14px';
+        card.style.display = 'flex';
+        card.style.alignItems = 'center';
+        card.style.justifyContent = 'space-between';
+        card.style.color = '#111827';
+        card.style.background = '#ffffff';
+        card.style.animation = 'slideInRight 0.3s ease-out';
+        const left = document.createElement('div');
+        left.style.display = 'flex';
+        left.style.alignItems = 'center';
+        const icon = document.createElement('span');
+        icon.style.display = 'inline-flex';
+        icon.style.width = '28px';
+        icon.style.height = '28px';
+        icon.style.borderRadius = '50%';
+        icon.style.alignItems = 'center';
+        icon.style.justifyContent = 'center';
+        icon.style.marginRight = '8px';
+        if(type === 'success'){ icon.textContent = '✓'; icon.style.background = '#DCFCE7'; icon.style.color = '#166534'; }
+        else if(type === 'warning'){ icon.textContent = '!'; icon.style.background = '#FEF9C3'; icon.style.color = '#854D0E'; }
+        else if(type === 'info'){ icon.textContent = 'i'; icon.style.background = '#DBEAFE'; icon.style.color = '#1E40AF'; }
+        else { icon.textContent = '!'; icon.style.background = '#FEE2E2'; icon.style.color = '#991B1B'; }
+        const msg = document.createElement('div');
+        msg.textContent = message;
+        left.appendChild(icon); left.appendChild(msg);
+        const close = document.createElement('button');
+        close.textContent = '×';
+        close.style.background = 'transparent';
+        close.style.border = 'none';
+        close.style.fontSize = '20px';
+        close.style.lineHeight = '1';
+        close.style.color = '#6B7280';
+        close.onclick = function(){
+            card.style.animation = 'slideOutRight 0.3s ease-in';
+            setTimeout(function(){ if(card.parentNode){ stack.removeChild(card); } }, 300);
+        };
+        card.appendChild(left); card.appendChild(close);
+        stack.appendChild(card);
+        // Auto remove after timeout: Success/Warning/Error: 3 seconds, Info: 4 seconds
+        const timeout = type === 'info' ? 4000 : 3000;
+        setTimeout(function(){
+            if(card.parentNode){
+                card.style.animation = 'slideOutRight 0.3s ease-in';
+                setTimeout(function(){ if(card.parentNode){ stack.removeChild(card); } }, 300);
+            }
+        }, timeout);
+    }
+
+    // Add CSS animations
+    if(!document.getElementById('toastAnimations')){
+        const style = document.createElement('style');
+        style.id = 'toastAnimations';
+        style.textContent = `
+      @keyframes slideInRight {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      @keyframes slideOutRight {
+        from {
+          transform: translateX(0);
+          opacity: 1;
+        }
+        to {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+      }
+    `;
+        document.head.appendChild(style);
+    }
+
+    // Small confirm helper using #confirmModal
+    function confirmAction(message){
+        return new Promise(function(resolve){
+            const modalEl = document.getElementById('confirmModal');
+            const body = document.getElementById('confirmMessage');
+            body.textContent = message;
+            const modal = new bootstrap.Modal(modalEl);
+            const btn = document.getElementById('confirmBtn');
+            const onClick = function(){
+                btn.removeEventListener('click', onClick);
+                modal.hide();
+                resolve(true);
+            };
+            btn.addEventListener('click', onClick);
+            modalEl.addEventListener('hidden.bs.modal', function handler(){
+                modalEl.removeEventListener('hidden.bs.modal', handler);
+                // If user closed without confirming, resolve false
+                if (btn) btn.removeEventListener('click', onClick);
+                resolve(false);
+            });
+            modal.show();
+        });
+    }
+
+    // Fetch data
+    async function fetchVouchers(){
+        try {
+            const res = await fetch('/admin/vouchers/api', {
+                credentials: 'include', // Quan trọng: gửi cookies để authentication
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+            if (!res.ok) {
+                if (res.status === 401 || res.status === 403) {
+                    throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+                }
+                throw new Error('Failed to fetch vouchers: ' + res.status);
+            }
+            const data = await res.json();
+            // Sort newest first by id then startDate
+            try {
+                data.sort(function(a,b){
+                    const aid = typeof a.id === 'number' ? a.id : 0;
+                    const bid = typeof b.id === 'number' ? b.id : 0;
+                    if (aid !== bid) return bid - aid;
+                    const as = new Date(normalizeDateTime(a.startDate)).getTime();
+                    const bs = new Date(normalizeDateTime(b.startDate)).getTime();
+                    return bs - as;
+                });
+            } catch(e){}
+            return data;
+        } catch (e) {
+            console.error('Error fetching vouchers:', e);
+            return [];
+        }
+    }
+
+    // Generate voucher code
+    function generateVoucherCode() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let result = '';
+        for (let i = 0; i < 8; i++) {
+            result += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        document.getElementById('voucherCode').value = result;
+        checkVoucherCodeAvailability(result);
+    }
+
+    // Check voucher code availability (silent)
+    async function checkVoucherCodeAvailability(code) {
+        if (!code || code.trim() === '') return;
+        try {
+            await fetch(`/admin/vouchers/api/check-code/${encodeURIComponent(code)}`, {
+                credentials: 'include',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+        } catch (e) {
+            // Silent fail for availability check
+        }
+    }
+
+
+
+    // Render vouchers
+    function renderVouchers(){
+        const container = document.getElementById('vouchersList');
+        const typeFilter = document.getElementById('typeFilter').value;
+        const statusFilter = (document.getElementById('statusFilter') && document.getElementById('statusFilter').value) || '';
+        const searchInput = document.getElementById('searchInput').value.toLowerCase();
+
+        let filteredVouchers = allVouchers;
+        if (typeFilter) {
+            filteredVouchers = filteredVouchers.filter(v => v.type === typeFilter);
+        }
+        if (statusFilter) {
+            filteredVouchers = filteredVouchers.filter(v => computeVoucherStatus(v) === statusFilter);
+        }
+        if (searchInput) {
+            filteredVouchers = filteredVouchers.filter(v =>
+                v.name.toLowerCase().includes(searchInput) ||
+                v.code.toLowerCase().includes(searchInput)
+            );
+        }
+
+        // Sort: Active vouchers first, then others
+        filteredVouchers.sort((a, b) => {
+            const aStatus = computeVoucherStatus(a);
+            const bStatus = computeVoucherStatus(b);
+
+            // Active vouchers come first
+            if (aStatus === 'active' && bStatus !== 'active') return -1;
+            if (aStatus !== 'active' && bStatus === 'active') return 1;
+
+            // If both have same status (or both not active), maintain original order (newest first)
+            // This preserves the ID-based sorting from fetchVouchers
+            return 0;
+        });
+
+        // Pagination slice
+        const totalPages = Math.max(1, Math.ceil(filteredVouchers.length / pageSize));
+        if (currentPage > totalPages) currentPage = totalPages;
+        const startIdx = (currentPage - 1) * pageSize;
+        const pageItems = filteredVouchers.slice(startIdx, startIdx + pageSize);
+
+        if (filteredVouchers.length === 0) {
+            container.innerHTML = `
+        <div class="text-center py-5">
+          <i class="bi bi-ticket-perforated fs-1 text-muted"></i>
+          <p class="text-muted mt-3">Chưa có voucher nào</p>
+        </div>
+      `;
+            renderPagination(1, 1);
+            return;
+        }
+
+        container.innerHTML = pageItems.map(voucher => {
+            const status = computeVoucherStatus(voucher);
+            const statusClass = `status-${status}`;
+            const statusText = {
+                'active': 'Đang hoạt động',
+                'inactive': 'Chưa hoạt động',
+                'expired': 'Đã hết hạn'
+            }[status] || status;
+
+            let discountText = '';
+            let discountIcon = '';
+            let discountClass = 'discount-badge';
+
+            if (voucher.type === 'percentage') {
+                discountText = `Giảm ${Number(voucher.discountValue || 0)}%`;
+                discountIcon = '<i class="bi bi-percent"></i>';
+                discountClass = 'discount-badge percent-badge';
+            } else if (voucher.type === 'fixed_amount') {
+                discountText = `Giảm ${Number(voucher.discountValue || 0).toLocaleString()}₫`;
+                discountIcon = '<i class="bi bi-currency-dollar"></i>';
+                discountClass = 'discount-badge amount-badge';
+            } else if (voucher.type === 'freeship') {
+                discountText = 'Miễn phí vận chuyển';
+                discountIcon = '<i class="bi bi-truck"></i>';
+                discountClass = 'discount-badge freeship-badge';
+            } else {
+                discountText = voucher.discountValue ? `${Number(voucher.discountValue).toLocaleString()}` : '';
+            }
+
+            const startDate = new Date(normalizeDateTime(voucher.startDate)).toLocaleString('vi-VN');
+            const endDate = new Date(normalizeDateTime(voucher.endDate)).toLocaleString('vi-VN');
+
+            const actionButtons = (function(){
+                if (status === 'active') {
+                    return `
+            <button class="btn btn-sm btn-outline-danger" onclick="endVoucherEarly(${voucher.id})" style="padding: 0.15rem 0.3rem; font-size: 0.7rem;">
+              <i class="bi bi-x-circle"></i> Kết thúc sớm
+            </button>`;
+                }
+                // Chỉ hiển thị nút "Bật lại" nếu voucher đã đến thời gian nhưng bị tắt (status = inactive trong DB)
+                if (status === 'inactive') {
+                    const now = new Date();
+                    const start = new Date(normalizeDateTime(voucher.startDate));
+                    // Nếu đã đến thời gian bắt đầu và status trong DB = inactive → có thể bật lại
+                    if (now >= start && voucher.status && String(voucher.status).toLowerCase() === 'inactive') {
+                        return `
+            <button class="btn btn-sm btn-outline-success" onclick="activateVoucher(${voucher.id})" style="padding: 0.15rem 0.3rem; font-size: 0.7rem;">
+              <i class="bi bi-check-circle"></i> Bật lại
+            </button>`;
+                    }
+                    // Chưa đến thời gian bắt đầu → không có nút
+                    return '';
+                }
+                // expired: không có nút nào (không thể bật lại)
+                return '<span class="text-muted small">Đã kết thúc</span>';
+            })();
+
+            return `
+        <div class="voucher-card">
+
+
+          <div class="voucher-header">
+            <div>
+              <div class="voucher-code">${voucher.code}</div>
+              <div class="voucher-title">${voucher.name}</div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="${discountClass}">${discountIcon} ${discountText}</span>
+              <span class="voucher-status ${statusClass}">${statusText}</span>
+            </div>
+          </div>
+
+          <div class="voucher-details">
+            <div class="voucher-detail">
+              <strong>Loại:</strong> ${getVoucherTypeText(voucher.type)}
+            </div>
+            <div class="voucher-detail">
+              <strong>Thời gian:</strong> ${startDate} - ${endDate}
+            </div>
+            ${voucher.minValue ? `<div class="voucher-detail"><strong>Đơn tối thiểu:</strong> ${Number(voucher.minValue).toLocaleString()} VNĐ</div>` : ''}
+            ${voucher.type === 'percentage' && voucher.maxValue ? `<div class="voucher-detail"><strong>Giảm tối đa:</strong> ${Number(voucher.maxValue).toLocaleString()} VNĐ</div>` : ''}
+            ${voucher.type === 'freeship' && voucher.maxValue ? `<div class="voucher-detail"><strong>Freeship tối đa:</strong> ${Number(voucher.maxValue).toLocaleString()} VNĐ</div>` : ''}
+          </div>
+
+          ${voucher.description ? `<div class="voucher-detail mb-2"><strong>Mô tả:</strong> ${voucher.description}</div>` : ''}
+
+          <div class="voucher-actions">
+
+            <button class="btn btn-sm btn-outline-secondary" onclick="showVoucherDetail(${voucher.id})" style="padding: 0.15rem 0.3rem; font-size: 0.7rem;">
+              <i class="bi bi-card-text"></i> Chi tiết
+            </button>
+            ${actionButtons}
+          </div>
+        </div>
+      `;
+        }).join('');
+        renderPagination(currentPage, totalPages);
+    }
+
+    function renderPagination(page, totalPages){
+        const ul = document.getElementById('pagination');
+        if (!ul) return;
+        let html = '';
+        const prevDisabled = page <= 1 ? ' disabled' : '';
+        const nextDisabled = page >= totalPages ? ' disabled' : '';
+        html += `<li class="page-item${prevDisabled}"><a class="page-link" href="#" data-page="prev">«</a></li>`;
+        for (let p = 1; p <= totalPages; p++){
+            const active = p === page ? ' active' : '';
+            html += `<li class="page-item${active}"><a class="page-link" href="#" data-page="${p}">${p}</a></li>`;
+        }
+        html += `<li class="page-item${nextDisabled}"><a class="page-link" href="#" data-page="next">»</a></li>`;
+        ul.innerHTML = html;
+        // bind clicks
+        ul.querySelectorAll('a.page-link').forEach(a => {
+            a.onclick = function(e){
+                e.preventDefault();
+                const val = this.getAttribute('data-page');
+                if (val === 'prev' && currentPage > 1) currentPage--;
+                else if (val === 'next') {
+                    const max = Math.max(1, Math.ceil((document.getElementById('typeFilter').value || document.getElementById('searchInput').value) ? 9999 : (allVouchers.length / pageSize)));
+                    // recompute properly via renderVouchers; here just increment
+                    currentPage++;
+                } else {
+                    currentPage = parseInt(val, 10);
+                }
+                renderVouchers();
+            };
+        });
+    }
+
+    function getVoucherTypeText(type) {
+        const types = {
+            'percentage': 'Giảm theo %',
+            'fixed_amount': 'Giảm số tiền',
+            'freeship': 'Miễn phí vận chuyển'
+        };
+        return types[type] || type;
+    }
+
+    // Lưu prefix mặc định cho tên voucher theo loại
+    let voucherNamePrefix = '';
+    let previousVoucherType = ''; // Lưu loại voucher trước đó
+
+    function getVoucherNamePrefix(type, discountValue) {
+        if (type === 'freeship') {
+            return 'Free Ship ';
+        } else if (type === 'percentage') {
+            const percent = discountValue ? Number(discountValue) : '';
+            return `Giảm ${percent}% `;
+        } else if (type === 'fixed_amount') {
+            const amount = discountValue ? Number(discountValue).toLocaleString() : '';
+            return `Giảm ${amount} VND `;
+        }
+        return '';
+    }
+
+    function applyTypeUI(type){
+        const discountGroup = document.getElementById('discountValueGroup');
+        const discountInput = document.getElementById('discountValue');
+        const discountLabel = document.getElementById('discountValueLabel');
+        const maxLabel = document.getElementById('maxValueLabel');
+        const maxInput = document.getElementById('maxValue');
+        const maxGroup = maxInput ? maxInput.closest('.col-md-6') : null;
+        const nameInput = document.getElementById('voucherName');
+        const nameGroup = document.getElementById('voucherNameGroup');
+
+        // Reset giá trị khi chuyển đổi giữa các loại voucher khác nhau
+        if (previousVoucherType && previousVoucherType !== type && discountInput) {
+            const currentValue = parseFloat(discountInput.value);
+            // Nếu chuyển từ fixed_amount sang percentage và giá trị > 100, reset
+            if (previousVoucherType === 'fixed_amount' && type === 'percentage') {
+                if (currentValue > 100 || isNaN(currentValue)) {
+                    discountInput.value = '';
+                }
+            }
+            // Nếu chuyển từ percentage sang fixed_amount, có thể giữ giá trị nhưng tốt nhất là reset
+            // Hoặc nếu chuyển sang freeship, luôn reset
+            if (previousVoucherType === 'percentage' && type === 'fixed_amount') {
+                // Có thể giữ giá trị nếu hợp lệ, nhưng để an toàn thì reset
+                // discountInput.value = ''; // Uncomment nếu muốn reset luôn
+            }
+            if (type === 'freeship') {
+                discountInput.value = '';
+            }
+        }
+
+        // Lưu loại voucher hiện tại
+        previousVoucherType = type;
+
+        // Hiển thị trường tên voucher khi đã chọn loại, ẩn khi chưa chọn
+        if (type && type !== '') {
+            if (nameGroup) nameGroup.style.display = '';
+        } else {
+            if (nameGroup) nameGroup.style.display = 'none';
+            if (nameInput) nameInput.value = '';
+            voucherNamePrefix = '';
+            previousVoucherType = '';
+            return;
+        }
+
+        if (type === 'freeship') {
+            // No discount value, require maxValue as shipping cap
+            if (discountGroup) discountGroup.style.display = 'none';
+            if (discountInput) { discountInput.required = false; discountInput.value = ''; discountInput.max = ''; }
+            if (maxLabel) maxLabel.textContent = 'Miễn phí vận chuyển tối đa';
+            if (maxInput) maxInput.required = true;
+            if (maxGroup) maxGroup.style.display = '';
+
+            // Set prefix cho tên voucher (có khoảng cách sau prefix)
+            voucherNamePrefix = 'Free Ship ';
+            if (nameInput && !nameInput.disabled) {
+                const currentValue = nameInput.value || '';
+                // Loại bỏ TẤT CẢ các prefix cũ có thể có (bao gồm cả các loại khác)
+                let remainingText = currentValue;
+                // Loại bỏ tất cả các prefix có thể có
+                remainingText = remainingText.replace(/^(Free Ship |Giảm\s+\d+([,.]\d+)*\s*%\s*|Giảm\s+[\d,.]+\s*VND\s*)/i, '').trim();
+
+                // Loại bỏ các prefix lặp lại ở đầu
+                while (remainingText.match(/^(Free Ship|Giảm\s+\d+([,.]\d+)*\s*%|Giảm\s+[\d,.]+\s*VND)\s*/i)) {
+                    remainingText = remainingText.replace(/^(Free Ship|Giảm\s+\d+([,.]\d+)*\s*%|Giảm\s+[\d,.]+\s*VND)\s*/i, '').trim();
+                }
+
+                // Set giá trị mới với prefix mới (đã có khoảng cách) và phần text còn lại
+                nameInput.value = voucherNamePrefix + remainingText;
+            }
+        } else if (type === 'fixed_amount') {
+            // Amount discount, hide maxValue
+            if (discountGroup) discountGroup.style.display = '';
+            if (discountInput) {
+                discountInput.required = true;
+                discountInput.max = ''; // Không giới hạn max cho số tiền
+            }
+            if (discountLabel) discountLabel.textContent = 'Số tiền giảm (VNĐ) *';
+            if (maxLabel) maxLabel.textContent = 'Giá trị giảm tối đa';
+            if (maxInput) maxInput.required = false;
+            if (maxGroup) maxGroup.style.display = 'none';
+
+            // Kiểm tra và reset giá trị nếu không hợp lệ khi chuyển từ percentage
+            if (discountInput && previousVoucherType === 'percentage') {
+                const currentValue = parseFloat(discountInput.value);
+                // Nếu giá trị quá nhỏ (có thể là phần trăm), reset
+                if (currentValue > 0 && currentValue <= 100) {
+                    // Có thể là giá trị phần trăm, reset để người dùng nhập lại số tiền
+                    discountInput.value = '';
+                }
+            }
+
+            // Cập nhật prefix ngay khi đổi loại
+            const discountValue = discountInput ? discountInput.value : '';
+            if (nameInput && !nameInput.disabled) {
+                const currentValue = nameInput.value || '';
+                // Loại bỏ TẤT CẢ các prefix cũ có thể có (bao gồm cả các loại khác)
+                let remainingText = currentValue;
+                // Loại bỏ tất cả các prefix có thể có
+                remainingText = remainingText.replace(/^(Free Ship |Giảm\s+\d+([,.]\d+)*\s*%\s*|Giảm\s+[\d,.]+\s*VND\s*)/i, '').trim();
+
+                // Loại bỏ các prefix lặp lại ở đầu
+                while (remainingText.match(/^(Free Ship|Giảm\s+\d+([,.]\d+)*\s*%|Giảm\s+[\d,.]+\s*VND)\s*/i)) {
+                    remainingText = remainingText.replace(/^(Free Ship|Giảm\s+\d+([,.]\d+)*\s*%|Giảm\s+[\d,.]+\s*VND)\s*/i, '').trim();
+                }
+
+                // Tạo prefix mới (có khoảng cách sau prefix)
+                if (discountValue && parseFloat(discountValue) > 0) {
+                    voucherNamePrefix = `Giảm ${Number(discountValue).toLocaleString()} VND `;
+                } else {
+                    voucherNamePrefix = 'Giảm 0 VND ';
+                }
+
+                // Set giá trị mới với prefix mới (đã có khoảng cách) và phần text còn lại
+                nameInput.value = voucherNamePrefix + remainingText;
+            }
+        } else if (type === 'percentage') {
+            // Percent discount, optional maxValue cap
+            if (discountGroup) discountGroup.style.display = '';
+            if (discountInput) {
+                discountInput.required = true;
+                discountInput.max = '100'; // Giới hạn tối đa 100%
+
+                // Reset giá trị nếu không hợp lệ khi chuyển từ fixed_amount
+                const currentValue = parseFloat(discountInput.value);
+                if (currentValue > 100 || isNaN(currentValue)) {
+                    discountInput.value = '';
+                }
+            }
+            if (discountLabel) discountLabel.textContent = 'Giá trị giảm (%) *';
+            if (maxLabel) maxLabel.textContent = 'Giá trị giảm tối đa';
+            if (maxInput) maxInput.required = false;
+            if (maxGroup) maxGroup.style.display = '';
+
+            // Cập nhật prefix ngay khi đổi loại
+            const discountValue = discountInput ? discountInput.value : '';
+            if (nameInput && !nameInput.disabled) {
+                const currentValue = nameInput.value || '';
+                // Loại bỏ TẤT CẢ các prefix cũ có thể có (bao gồm cả các loại khác)
+                let remainingText = currentValue;
+                // Loại bỏ tất cả các prefix có thể có
+                remainingText = remainingText.replace(/^(Free Ship |Giảm\s+\d+([,.]\d+)*\s*%\s*|Giảm\s+[\d,.]+\s*VND\s*)/i, '').trim();
+
+                // Loại bỏ các prefix lặp lại ở đầu
+                while (remainingText.match(/^(Free Ship|Giảm\s+\d+([,.]\d+)*\s*%|Giảm\s+[\d,.]+\s*VND)\s*/i)) {
+                    remainingText = remainingText.replace(/^(Free Ship|Giảm\s+\d+([,.]\d+)*\s*%|Giảm\s+[\d,.]+\s*VND)\s*/i, '').trim();
+                }
+
+                // Tạo prefix mới (có khoảng cách sau prefix)
+                if (discountValue && parseFloat(discountValue) > 0 && parseFloat(discountValue) <= 100) {
+                    voucherNamePrefix = `Giảm ${Number(discountValue)}% `;
+                } else {
+                    voucherNamePrefix = 'Giảm 0% ';
+                }
+
+                // Set giá trị mới với prefix mới (đã có khoảng cách) và phần text còn lại
+                nameInput.value = voucherNamePrefix + remainingText;
+            }
+        } else {
+            // Default
+            if (discountGroup) discountGroup.style.display = '';
+            if (discountInput) {
+                discountInput.required = true;
+                discountInput.max = '';
+            }
+            if (discountLabel) discountLabel.textContent = 'Giá trị giảm *';
+            if (maxLabel) maxLabel.textContent = 'Giá trị giảm tối đa';
+            if (maxInput) maxInput.required = false;
+            if (maxGroup) maxGroup.style.display = '';
+
+            voucherNamePrefix = '';
+            if (nameInput && !nameInput.disabled) {
+                nameInput.value = '';
+            }
+        }
+    }
+
+    // Cập nhật prefix cho tên voucher dựa trên loại và giá trị discount
+    function updateVoucherNamePrefix(type) {
+        const discountInput = document.getElementById('discountValue');
+        const nameInput = document.getElementById('voucherName');
+
+        if (!nameInput || nameInput.disabled) return;
+
+        const discountValue = discountInput ? discountInput.value : '';
+        let newPrefix = '';
+
+        if (type === 'percentage') {
+            if (discountValue && parseFloat(discountValue) > 0) {
+                newPrefix = `Giảm ${Number(discountValue)}% `;
+            } else {
+                newPrefix = 'Giảm 0% ';
+            }
+        } else if (type === 'fixed_amount') {
+            if (discountValue && parseFloat(discountValue) > 0) {
+                newPrefix = `Giảm ${Number(discountValue).toLocaleString()} VND `;
+            } else {
+                newPrefix = 'Giảm 0 VND ';
+            }
+        }
+
+        if (newPrefix) {
+            voucherNamePrefix = newPrefix;
+            const currentValue = nameInput.value || '';
+
+            // Loại bỏ TẤT CẢ các prefix cũ có thể có (bao gồm cả khoảng cách)
+            // Regex khớp với: "Free Ship ", "Giảm [số]% ", "Giảm [số có thể có dấu phẩy] VND "
+            const oldPrefixPattern = /^(Free Ship |Giảm\s+\d+([,.]\d+)*\s*%\s*|Giảm\s+[\d,.]+\s*VND\s*)/i;
+            let remainingText = currentValue.replace(oldPrefixPattern, '').trim();
+
+            // Nếu vẫn còn prefix cũ (do regex không khớp đúng), thử loại bỏ lại
+            // Loại bỏ tất cả các pattern có thể là prefix
+            remainingText = remainingText.replace(/^(Free Ship|Giảm\s+\d+([,.]\d+)*\s*%|Giảm\s+[\d,.]+\s*VND)\s*/i, '').trim();
+
+            // Loại bỏ các prefix lặp lại ở đầu
+            while (remainingText.match(/^(Free Ship|Giảm\s+\d+([,.]\d+)*\s*%|Giảm\s+[\d,.]+\s*VND)\s*/i)) {
+                remainingText = remainingText.replace(/^(Free Ship|Giảm\s+\d+([,.]\d+)*\s*%|Giảm\s+[\d,.]+\s*VND)\s*/i, '').trim();
+            }
+
+            // Set giá trị mới với prefix mới (đã có khoảng cách) và phần text còn lại
+            nameInput.value = newPrefix + remainingText;
+
+            // Đặt cursor sau prefix (sau khoảng cách)
+            const prefixLength = newPrefix.length;
+            nameInput.setSelectionRange(prefixLength, prefixLength);
+        }
+    }
+
+    // Bảo vệ prefix - ngăn không cho xóa phần prefix, nhưng cho phép xóa phần sau
+    function protectVoucherNamePrefix() {
+        const nameInput = document.getElementById('voucherName');
+        if (!nameInput || !voucherNamePrefix || nameInput.disabled) return;
+
+        const currentValue = nameInput.value || '';
+        const prefixLength = voucherNamePrefix.length;
+        const prefixWithoutSpace = voucherNamePrefix.trim();
+
+        // Chỉ khôi phục prefix khi prefix thực sự bị xóa (không bắt đầu bằng prefix hoặc prefix không có khoảng cách)
+        // Cho phép người dùng xóa khoảng cách sau prefix, nhưng không cho phép xóa phần prefix chính
+        if (!currentValue.startsWith(prefixWithoutSpace)) {
+            // Prefix chính bị xóa, cần khôi phục
+            // Lưu cursor position trước khi thay đổi
+            const selectionStart = nameInput.selectionStart || 0;
+
+            // Loại bỏ tất cả các prefix cũ có thể có (bao gồm cả khoảng cách, tránh lặp lại)
+            const oldPrefixPattern = /^(Free Ship |Giảm \d+% |Giảm [\d,]+ VND |Giảm \d+ |Free Ship|Giảm \d+%|Giảm [\d,]+ VND|Giảm \d+)\s*/g;
+            let remainingText = currentValue.replace(oldPrefixPattern, '').trim();
+
+            // Nếu remainingText vẫn bắt đầu bằng "Giảm", loại bỏ luôn để tránh lặp
+            while (remainingText.startsWith('Giảm')) {
+                remainingText = remainingText.replace(/^Giảm\s*/, '').trim();
+            }
+
+            // Khôi phục prefix chỉ một lần (prefix đã có khoảng cách)
+            const newValue = voucherNamePrefix + remainingText;
+            nameInput.value = newValue;
+
+            // Đặt lại cursor position
+            if (selectionStart < prefixLength) {
+                // Cursor ở trước hoặc trong prefix, đặt sau prefix và khoảng cách
+                nameInput.setSelectionRange(prefixLength, prefixLength);
+            } else {
+                // Cursor ở sau prefix, giữ nguyên vị trí sau khi khôi phục
+                const cursorOffset = selectionStart;
+                const newCursorPos = Math.min(prefixLength + remainingText.length, cursorOffset);
+                nameInput.setSelectionRange(newCursorPos, newCursorPos);
+            }
+        } else if (currentValue.startsWith(prefixWithoutSpace) && !currentValue.startsWith(voucherNamePrefix)) {
+            // Prefix chính còn, nhưng thiếu khoảng cách - có thể người dùng xóa khoảng cách
+            // Chỉ khôi phục khoảng cách nếu người dùng rời khỏi field (blur)
+            // Không can thiệp trong lúc đang nhập
+        }
+        // Nếu prefix đã đúng (bao gồm cả khoảng cách), KHÔNG làm gì cả - cho phép người dùng tự do xóa phần sau
+    }
+
+    // CRUD operations
+    async function createVoucher(voucherData) {
+        try {
+            console.log('Creating voucher with data:', voucherData);
+
+            const res = await fetch('/admin/vouchers/api', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                credentials: 'include', // Quan trọng: gửi cookies để authentication
+                body: JSON.stringify(voucherData)
+            });
+
+            console.log('Response status:', res.status);
+
+            if (!res.ok) {
+                let errorMessage = 'Server error: ' + res.status;
+                try {
+                    const errorText = await res.text();
+                    console.error('Server error response:', errorText);
+
+                    try {
+                        const errorJson = JSON.parse(errorText);
+                        if (errorJson.message) {
+                            errorMessage += ' - ' + errorJson.message;
+                        } else if (errorJson.error) {
+                            errorMessage += ' - ' + errorJson.error;
+                        } else {
+                            errorMessage += ' - ' + errorText;
+                        }
+                    } catch (parseError) {
+                        if (errorText) {
+                            errorMessage += ' - ' + errorText;
+                        }
+                    }
+                } catch (e) {
+                    console.error('Error reading error response:', e);
+                    errorMessage += ' - Không thể đọc thông tin lỗi';
+                }
+                throw new Error(errorMessage);
+            }
+
+            const result = await res.json();
+            console.log('Voucher created successfully:', result);
+            notify('success', 'Thêm voucher thành công');
+            // Đưa voucher mới lên đầu danh sách ngay và chuyển về trang 1
+            allVouchers = Array.isArray(allVouchers) ? allVouchers : [];
+            allVouchers.unshift(result);
+            currentPage = 1;
+            renderVouchers();
+            return result;
+        } catch (e) {
+            console.error('Create voucher error:', e);
+            notify('error', 'Thêm voucher thất bại: ' + e.message);
+        }
+    }
+
+    async function updateVoucher(id, voucherData) {
+        try {
+            console.log('Updating voucher:', id, voucherData);
+            const res = await fetch(`/admin/vouchers/api/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                credentials: 'include', // Quan trọng: gửi cookies để authentication
+                body: JSON.stringify(voucherData)
+            });
+
+            console.log('Update response status:', res.status);
+
+            if (!res.ok) {
+                let errorMessage = 'Server error: ' + res.status;
+                try {
+                    const errorText = await res.text();
+                    console.error('Server error response:', errorText);
+
+                    try {
+                        const errorJson = JSON.parse(errorText);
+                        if (errorJson.message) {
+                            errorMessage += ' - ' + errorJson.message;
+                        } else if (errorJson.error) {
+                            errorMessage += ' - ' + errorJson.error;
+                        } else {
+                            errorMessage += ' - ' + errorText;
+                        }
+                    } catch (parseError) {
+                        if (errorText) {
+                            errorMessage += ' - ' + errorText;
+                        }
+                    }
+                } catch (e) {
+                    console.error('Error reading error response:', e);
+                    errorMessage += ' - Không thể đọc thông tin lỗi';
+                }
+                throw new Error(errorMessage);
+            }
+
+            const result = await res.json();
+            console.log('Voucher updated successfully:', result);
+            notify('success', 'Cập nhật voucher thành công');
+            allVouchers = await fetchVouchers();
+            renderVouchers();
+            return result;
+        } catch (e) {
+            console.error('Update voucher error:', e);
+            notify('error', 'Cập nhật voucher thất bại: ' + e.message);
+            throw e;
+        }
+    }
+
+    async function updateVoucherStatus(id, status) {
+        try {
+            const res = await fetch(`/admin/vouchers/api/${id}/status?status=${encodeURIComponent(status)}`, {
+                method: 'PUT',
+                credentials: 'include', // Quan trọng: gửi cookies để authentication
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+            if (!res.ok) {
+                const errorText = await res.text();
+                throw new Error('Server error: ' + res.status + ' - ' + errorText);
+            }
+            notify('success', 'Cập nhật trạng thái thành công');
+            allVouchers = await fetchVouchers();
+            renderVouchers();
+        } catch (e) {
+            console.error('Update status error:', e);
+            notify('error', 'Cập nhật trạng thái thất bại: ' + e.message);
+        }
+    }
+
+    async function endVoucherEarly(id) {
+        const ok = await confirmAction('Kết thúc sớm voucher này? Voucher sẽ không thể bật lại sau khi kết thúc.');
+        if (!ok) return;
+        
+        try {
+            const res = await fetch(`/admin/vouchers/api/${id}/end-early`, {
+                method: 'PUT',
+                credentials: 'include',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+            if (!res.ok) {
+                const errorData = await res.json().catch(() => ({ error: 'Lỗi không xác định' }));
+                throw new Error(errorData.error || 'Server error: ' + res.status);
+            }
+            notify('success', 'Voucher đã được kết thúc sớm');
+            allVouchers = await fetchVouchers();
+            renderVouchers();
+        } catch (e) {
+            console.error('End voucher early error:', e);
+            notify('error', 'Kết thúc sớm voucher thất bại: ' + e.message);
+        }
+    }
+
+    async function activateVoucher(id) {
+        const ok = await confirmAction('Bật lại voucher này?');
+        if (!ok) return;
+        await updateVoucherStatus(id, 'active');
+    }
+
+
+
+    // Modal handlers
+    function editVoucher(id) {
+        const voucher = allVouchers.find(v => v.id === id);
+        if (!voucher) return;
+
+        document.getElementById('voucherModalLabel').textContent = 'Sửa Voucher';
+        document.getElementById('voucherCode').value = voucher.code;
+        document.getElementById('voucherName').value = voucher.name;
+        document.getElementById('voucherType').value = voucher.type;
+        // Disable immutable fields for editing
+        document.getElementById('voucherCode').disabled = true;
+        document.getElementById('voucherName').disabled = true;
+        document.getElementById('voucherType').disabled = true;
+
+        // Reset prefix khi edit (không áp dụng prefix protection cho edit mode)
+        voucherNamePrefix = '';
+        // Hide/disable generate code button in edit mode
+        (function(){
+            const codeInput = document.getElementById('voucherCode');
+            const group = codeInput ? codeInput.closest('.input-group') : null;
+            const genBtn = group ? group.querySelector('button') : null;
+            if (genBtn) { genBtn.style.display = 'none'; genBtn.disabled = true; }
+        })();
+        document.getElementById('discountValue').value = voucher.type === 'freeship' ? '' : (voucher.discountValue || '');
+        document.getElementById('minValue').value = voucher.minValue || '';
+        document.getElementById('maxValue').value = voucher.maxValue || '';
+        const now = new Date();
+        const oneMinuteAgo = new Date(now.getTime() - 60 * 1000);
+        const nowStr = formatForDatetimeLocalInput(oneMinuteAgo);
+        const startEl = document.getElementById('startDate');
+        const endEl = document.getElementById('endDate');
+        startEl.value = formatForDatetimeLocalInput(voucher.startDate);
+        endEl.value = formatForDatetimeLocalInput(voucher.endDate);
+        // Prevent selecting past times: min is current time
+        // Min is one minute ago: allow current time but block earlier than that
+        startEl.min = nowStr;
+        endEl.min = nowStr;
+        // Guard against manual changes into the past
+        const clampToMin = function(input){
+            if (!input || !input.min || !input.value) return;
+            if (new Date(input.value) < new Date(input.min)) {
+                input.value = input.min;
+            }
+        };
+        startEl.addEventListener('change', function(){ clampToMin(startEl); });
+        endEl.addEventListener('change', function(){ clampToMin(endEl); });
+        document.getElementById('voucherDescription').value = voucher.description || '';
+        // Apply UI for current type
+        applyTypeUI(voucher.type);
+
+        const modal = new bootstrap.Modal(document.getElementById('voucherModal'));
+        modal.show();
+
+        // Update save button handler
+        document.getElementById('saveVoucherBtn').onclick = async function() {
+            if (!validateForm()) return;
+            const modalEl = document.getElementById('voucherModal');
+            const bsModal = bootstrap.Modal.getInstance(modalEl);
+            const proceed = async function(){
+                const confirmed = await confirmAction('Bạn có chắc chắn muốn cập nhật voucher này?');
+                if (!confirmed) { notify('warning', 'Đã hủy cập nhật'); return; }
+                const formData = getFormData();
+                // Ensure immutable fields remain original values
+                formData.code = voucher.code;
+                formData.name = voucher.name;
+                formData.type = voucher.type;
+                await updateVoucher(id, formData);
+            };
+            if (modalEl.classList.contains('show')) {
+                const handler = function(){
+                    modalEl.removeEventListener('hidden.bs.modal', handler);
+                    proceed();
+                };
+                modalEl.addEventListener('hidden.bs.modal', handler);
+                bsModal.hide();
+            } else {
+                proceed();
+            }
+        };
+    }
+
+    function getFormData() {
+        const discountValue = document.getElementById('discountValue').value;
+        const minValue = document.getElementById('minValue').value;
+        const maxValue = document.getElementById('maxValue').value;
+        const type = document.getElementById('voucherType').value;
+
+        const formData = {
+            code: document.getElementById('voucherCode').value.trim(),
+            name: document.getElementById('voucherName').value.trim(),
+            type: type,
+            discountValue: (type === 'freeship') ? null : (discountValue ? parseFloat(discountValue) : 0),
+            minValue: minValue ? parseFloat(minValue) : null,
+            maxValue: (type === 'fixed_amount') ? null : (maxValue ? parseFloat(maxValue) : null),
+            startDate: document.getElementById('startDate').value,
+            endDate: document.getElementById('endDate').value,
+            description: document.getElementById('voucherDescription').value.trim()
+        };
+
+        console.log('Form data prepared:', formData);
+        return formData;
+    }
+
+    // Validation form
+    function validateForm() {
+        const code = document.getElementById('voucherCode').value.trim();
+        const name = document.getElementById('voucherName').value.trim();
+        const type = document.getElementById('voucherType').value;
+        const discountValueRaw = document.getElementById('discountValue').value;
+        const discountValue = discountValueRaw ? parseFloat(discountValueRaw) : 0;
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        const minValueRaw = document.getElementById('minValue').value;
+        const maxValueRaw = document.getElementById('maxValue').value;
+        const minValue = minValueRaw ? parseFloat(minValueRaw) : null;
+        const maxValue = maxValueRaw ? parseFloat(maxValueRaw) : null;
+
+        // Kiểm tra các trường bắt buộc
+        if (!code) {
+            notify('error', 'Mã voucher không được để trống');
+            return false;
+        }
+
+        if (!name) {
+            notify('error', 'Tên voucher không được để trống');
+            return false;
+        }
+
+        if (!type) {
+            notify('error', 'Vui lòng chọn loại voucher');
+            return false;
+        }
+
+        if (type === 'percentage') {
+            if (!discountValue || discountValue <= 0 || discountValue > 100) {
+                notify('error', 'Giảm theo % phải trong khoảng 1-100');
+                return false;
+            }
+            if (maxValue !== null && maxValue < 0) {
+                notify('error', 'Giá trị giảm tối đa không hợp lệ');
+                return false;
+            }
+        } else if (type === 'fixed_amount') {
+            if (!discountValue || discountValue <= 0) {
+                notify('error', 'Số tiền giảm phải lớn hơn 0');
+                return false;
+            }
+            // Validation: Số tiền giảm không được lớn hơn giá trị đơn hàng tối thiểu
+            if (minValue !== null && discountValue > minValue) {
+                notify('error', 'Số tiền giảm không được lớn hơn giá trị đơn hàng tối thiểu');
+                return false;
+            }
+        } else if (type === 'freeship') {
+            if (maxValue === null || maxValue <= 0) {
+                notify('error', 'Vui lòng nhập mức freeship tối đa (> 0)');
+                return false;
+            }
+        }
+
+        if (!startDate) {
+            notify('error', 'Vui lòng chọn ngày bắt đầu');
+            return false;
+        }
+
+        if (!endDate) {
+            notify('error', 'Vui lòng chọn ngày kết thúc');
+            return false;
+        }
+
+        // Kiểm tra ngày
+        const now = new Date();
+        const startDt = new Date(startDate);
+        const endDt = new Date(endDate);
+        // Allow current time, only block when earlier than now minus 1 minute
+        const oneMinuteAgo = new Date(now.getTime() - 60 * 1000);
+        if (startDt < oneMinuteAgo) {
+            notify('error', 'Ngày bắt đầu không được sớm hơn hiện tại');
+            return false;
+        }
+        if (endDt < oneMinuteAgo) {
+            notify('error', 'Ngày kết thúc phải không sớm hơn hiện tại');
+            return false;
+        }
+        if (startDt >= endDt) {
+            notify('error', 'Ngày bắt đầu phải trước ngày kết thúc');
+            return false;
+        }
+
+        // Kiểm tra loại voucher (đã kiểm tra ở trên cho non-freeship)
+
+        // Clear inline errors
+        document.getElementById('minValueError').textContent = '';
+        document.getElementById('maxValueError').textContent = '';
+
+        return true;
+    }
+
+    // Event listeners
+    document.getElementById('btnAddVoucher').addEventListener('click', function() {
+        document.getElementById('voucherModalLabel').textContent = 'Thêm Voucher mới';
+        document.getElementById('voucherForm').reset();
+        // Enable fields for creating new voucher
+        document.getElementById('voucherCode').disabled = false;
+        document.getElementById('voucherName').disabled = false;
+        document.getElementById('voucherType').disabled = false;
+
+        // Reset prefix và ẩn trường tên voucher khi mở form thêm mới
+        voucherNamePrefix = '';
+        previousVoucherType = ''; // Reset loại voucher trước đó
+        const nameGroup = document.getElementById('voucherNameGroup');
+        if (nameGroup) {
+            nameGroup.style.display = 'none';
+        }
+        // Show/enable generate button in add mode
+        (function(){
+            const codeInput = document.getElementById('voucherCode');
+            const group = codeInput ? codeInput.closest('.input-group') : null;
+            const genBtn = group ? group.querySelector('button') : null;
+            if (genBtn) { genBtn.style.display = ''; genBtn.disabled = false; }
+        })();
+
+        // Set default dates and min (cannot choose before current time)
+        const now = new Date();
+        const nextMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+        const oneMinuteAgo = new Date(now.getTime() - 60 * 1000);
+        const startInput = document.getElementById('startDate');
+        const endInput = document.getElementById('endDate');
+        // allow current time, disallow earlier than 1 minute ago
+        const nowStr = formatForDatetimeLocalInput(now);
+        const minStr = formatForDatetimeLocalInput(oneMinuteAgo);
+        startInput.value = nowStr;
+        startInput.min = minStr;
+        // Default end: one month later at 23:59
+        nextMonth.setHours(23,59,0,0);
+        endInput.value = formatForDatetimeLocalInput(nextMonth);
+        endInput.min = minStr;
+
+        const modal = new bootstrap.Modal(document.getElementById('voucherModal'));
+        modal.show();
+        // Apply UI according to current type
+        applyTypeUI(document.getElementById('voucherType').value);
+
+        document.getElementById('saveVoucherBtn').onclick = async function() {
+            if (isSavingVoucher) return;
+            // clear inline errors before validate
+            document.getElementById('minValueError').textContent = '';
+            document.getElementById('maxValueError').textContent = '';
+            if (!validateForm()) return;
+
+            const modalEl = document.getElementById('voucherModal');
+            const bsModal = bootstrap.Modal.getInstance(modalEl);
+
+            const proceed = async function() {
+                if (isSavingVoucher) return; // safety
+                const confirmed = await confirmAction('Bạn có chắc chắn muốn thêm voucher này?');
+                if (confirmed) {
+                    isSavingVoucher = true;
+                    const formData = getFormData();
+                    await createVoucher(formData);
+                    isSavingVoucher = false;
+                } else {
+                    notify('error', 'Thêm voucher thất bại');
+                    isSavingVoucher = false;
+                }
+            };
+
+            // Hide the add form first, then show confirmation
+            if (modalEl.classList.contains('show')) {
+                const handler = function() {
+                    modalEl.removeEventListener('hidden.bs.modal', handler);
+                    proceed();
+                };
+                modalEl.addEventListener('hidden.bs.modal', handler);
+                bsModal.hide();
+            } else {
+                proceed();
+            }
+        };
+    });
+
+    document.getElementById('typeFilter').addEventListener('change', renderVouchers);
+    document.getElementById('statusFilter').addEventListener('change', renderVouchers);
+    document.getElementById('searchInput').addEventListener('input', renderVouchers);
+    document.getElementById('voucherType').addEventListener('change', function(){
+        // Reset validation errors khi đổi loại voucher
+        const discountInput = document.getElementById('discountValue');
+        const minValueInput = document.getElementById('minValue');
+        const minValueError = document.getElementById('minValueError');
+        if (discountInput) discountInput.classList.remove('is-invalid');
+        if (minValueInput) minValueInput.classList.remove('is-invalid');
+        if (minValueError) {
+            minValueError.textContent = '';
+            minValueError.style.display = 'none';
+        }
+
+        // Validate lại nếu đổi sang fixed_amount
+        if (this.value === 'fixed_amount') {
+            setTimeout(validateDiscountVsMinValue, 100);
+        }
+        applyTypeUI(this.value);
+    });
+
+    // Bảo vệ prefix khi người dùng nhập vào trường tên voucher
+    const nameInput = document.getElementById('voucherName');
+    if (nameInput) {
+        // Chỉ kiểm tra prefix khi blur, không can thiệp mỗi lần input để tránh tự động thêm text
+        nameInput.addEventListener('blur', function() {
+            protectVoucherNamePrefix();
+        });
+
+        // Can thiệp trong input để xử lý trường hợp xóa khoảng cách và nhập text
+        nameInput.addEventListener('input', function() {
+            if (!voucherNamePrefix) return;
+
+            const currentValue = this.value || '';
+            const prefixWithoutSpace = voucherNamePrefix.trim();
+            const prefixLength = voucherNamePrefix.length;
+            const prefixLengthNoSpace = prefixWithoutSpace.length;
+
+            // Nếu prefix chính bị xóa, cần khôi phục ngay
+            if (!currentValue.startsWith(prefixWithoutSpace)) {
+                protectVoucherNamePrefix();
+                return;
+            }
+
+            // Nếu prefix chính còn nhưng có text ngay sau prefix (không có khoảng cách)
+            // Ví dụ: "Giảm 0 VNDfddff" -> cần chèn khoảng cách
+            if (currentValue.startsWith(prefixWithoutSpace)) {
+                const textAfterPrefix = currentValue.substring(prefixLengthNoSpace);
+
+                // Nếu có text ngay sau prefix (không có khoảng cách), chèn khoảng cách
+                if (textAfterPrefix.length > 0 && !textAfterPrefix.startsWith(' ')) {
+                    const selectionStart = this.selectionStart || 0;
+                    // Lấy phần text sau prefix
+                    const newValue = prefixWithoutSpace + ' ' + textAfterPrefix;
+                    this.value = newValue;
+
+                    // Đặt lại cursor position
+                    const newCursorPos = Math.min(selectionStart + 1, newValue.length);
+                    this.setSelectionRange(newCursorPos, newCursorPos);
+                }
+            }
+        });
+
+        // Ngăn không cho xóa prefix chính, nhưng cho phép xóa khoảng cách
+        nameInput.addEventListener('keydown', function(e) {
+            if (!voucherNamePrefix) return;
+
+            const selectionStart = this.selectionStart || 0;
+            const selectionEnd = this.selectionEnd || 0;
+            const prefixLength = voucherNamePrefix.length;
+            const prefixWithoutSpace = voucherNamePrefix.trim();
+            const prefixLengthNoSpace = prefixWithoutSpace.length;
+
+            // Chỉ ngăn xóa phần prefix chính (không bao gồm khoảng cách)
+            if (selectionStart < prefixLengthNoSpace && selectionEnd <= prefixLengthNoSpace) {
+                if (e.key === 'Backspace' || e.key === 'Delete') {
+                    e.preventDefault();
+                    // Di chuyển cursor đến sau prefix chính
+                    this.setSelectionRange(prefixLengthNoSpace, prefixLengthNoSpace);
+                    return;
+                }
+                // Ngăn không cho paste hoặc cut trong phần prefix chính
+                if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'x')) {
+                    e.preventDefault();
+                    this.setSelectionRange(prefixLengthNoSpace, prefixLengthNoSpace);
+                    return;
+                }
+            }
+
+            // Nếu selection bắt đầu trong prefix chính nhưng kéo ra ngoài
+            if (selectionStart < prefixLengthNoSpace && selectionEnd > prefixLengthNoSpace) {
+                if (e.key === 'Backspace' || e.key === 'Delete') {
+                    e.preventDefault();
+                    // Chỉ xóa phần sau prefix chính
+                    const value = this.value || '';
+                    const remainingText = value.substring(prefixLengthNoSpace);
+                    const newRemainingText = remainingText.substring(selectionEnd - prefixLengthNoSpace);
+                    // Cập nhật giá trị
+                    this.value = prefixWithoutSpace + newRemainingText;
+                    // Đặt cursor sau prefix chính
+                    this.setSelectionRange(prefixLengthNoSpace, prefixLengthNoSpace);
+                }
+            }
+
+            // Cho phép xóa khoảng cách (nếu có) - không ngăn khi cursor ở trong khoảng cách
+            // Nếu cursor hoặc selection hoàn toàn ở sau prefix chính, cho phép xóa bình thường (bao gồm khoảng cách)
+        });
+
+        // Bảo vệ khi paste - chỉ ngăn paste vào phần prefix chính
+        nameInput.addEventListener('paste', function(e) {
+            if (!voucherNamePrefix) return;
+
+            const selectionStart = this.selectionStart || 0;
+            const selectionEnd = this.selectionEnd || 0;
+            const prefixWithoutSpace = voucherNamePrefix.trim();
+            const prefixLengthNoSpace = prefixWithoutSpace.length;
+
+            // Chỉ ngăn khi paste vào phần prefix chính (không bao gồm khoảng cách)
+            if (selectionStart < prefixLengthNoSpace || selectionEnd < prefixLengthNoSpace) {
+                e.preventDefault();
+                // Di chuyển cursor đến sau prefix chính để paste vào đó
+                this.setSelectionRange(prefixLengthNoSpace, prefixLengthNoSpace);
+                // Cho phép paste sau khi di chuyển cursor
+                setTimeout(() => {
+                    protectVoucherNamePrefix();
+                }, 0);
+            }
+        });
+    }
+
+    // Tự động cập nhật tên voucher khi nhập giá trị giảm
+    const discountInput = document.getElementById('discountValue');
+    if (discountInput) {
+        // Giới hạn giá trị phần trăm không vượt quá 100
+        discountInput.addEventListener('input', function() {
+            const type = document.getElementById('voucherType').value;
+            if (type === 'percentage') {
+                const value = parseFloat(this.value);
+                if (value > 100) {
+                    this.value = 100;
+                    notify('warning', 'Giá trị giảm tối đa là 100%');
+                }
+            }
+            // Validation: Kiểm tra số tiền giảm với giá trị tối thiểu (fixed_amount)
+            if (type === 'fixed_amount') {
+                validateDiscountVsMinValue();
+            }
+            if (type === 'percentage' || type === 'fixed_amount') {
+                updateVoucherNamePrefix(type);
+            }
+        });
+
+        discountInput.addEventListener('blur', function() {
+            const type = document.getElementById('voucherType').value;
+            if (type === 'percentage') {
+                const value = parseFloat(this.value);
+                if (value > 100) {
+                    this.value = 100;
+                    notify('warning', 'Giá trị giảm tối đa là 100%');
+                }
+            }
+            // Validation: Kiểm tra số tiền giảm với giá trị tối thiểu (fixed_amount)
+            if (type === 'fixed_amount') {
+                validateDiscountVsMinValue();
+            }
+            if (type === 'percentage' || type === 'fixed_amount') {
+                updateVoucherNamePrefix(type);
+            }
+        });
+
+        // Ngăn không cho nhập giá trị lớn hơn 100 khi loại là percentage
+        discountInput.addEventListener('keydown', function(e) {
+            const type = document.getElementById('voucherType').value;
+            if (type === 'percentage') {
+                const currentValue = this.value;
+                const selectionStart = this.selectionStart || 0;
+                const selectionEnd = this.selectionEnd || 0;
+                const newValue = currentValue.substring(0, selectionStart) + e.key + currentValue.substring(selectionEnd);
+                const numValue = parseFloat(newValue);
+                if (!isNaN(numValue) && numValue > 100 && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab' && !e.ctrlKey && !e.metaKey) {
+                    e.preventDefault();
+                    notify('warning', 'Giá trị giảm tối đa là 100%');
+                }
+            }
+        });
+    }
+
+    // Validation: Kiểm tra số tiền giảm không được lớn hơn giá trị tối thiểu
+    function validateDiscountVsMinValue() {
+        const type = document.getElementById('voucherType').value;
+        const discountInput = document.getElementById('discountValue');
+        const minValueInput = document.getElementById('minValue');
+        const minValueError = document.getElementById('minValueError');
+
+        if (type === 'fixed_amount' && discountInput && minValueInput) {
+            const discountValue = parseFloat(discountInput.value) || 0;
+            const minValue = parseFloat(minValueInput.value) || null;
+
+            if (minValue !== null && discountValue > 0 && discountValue > minValue) {
+                if (minValueError) {
+                    minValueError.textContent = 'Số tiền giảm không được lớn hơn giá trị đơn hàng tối thiểu';
+                    minValueError.style.display = 'block';
+                }
+                discountInput.classList.add('is-invalid');
+                minValueInput.classList.add('is-invalid');
+            } else {
+                if (minValueError) {
+                    minValueError.textContent = '';
+                    minValueError.style.display = 'none';
+                }
+                discountInput.classList.remove('is-invalid');
+                minValueInput.classList.remove('is-invalid');
+            }
+        }
+    }
+
+    // Thêm event listener cho minValue để validate real-time
+    const minValueInput = document.getElementById('minValue');
+    if (minValueInput) {
+        minValueInput.addEventListener('input', function() {
+            const type = document.getElementById('voucherType').value;
+            if (type === 'fixed_amount') {
+                validateDiscountVsMinValue();
+            }
+        });
+
+        minValueInput.addEventListener('blur', function() {
+            const type = document.getElementById('voucherType').value;
+            if (type === 'fixed_amount') {
+                validateDiscountVsMinValue();
+            }
+        });
+    }
+
+    // Prevent selecting past time for start and end in general
+    (function(){
+        const startEl = document.getElementById('startDate');
+        const endEl = document.getElementById('endDate');
+        const enforce = function(input){
+            if (!input) return;
+            const now = new Date();
+            const oneMinuteAgo = new Date(now.getTime() - 60 * 1000);
+            const minStr = formatForDatetimeLocalInput(oneMinuteAgo);
+            input.min = minStr;
+            if (input.value && new Date(input.value) < new Date(minStr)) {
+                input.value = minStr;
+            }
+        };
+        ['focus', 'click'].forEach(function(evt){
+            if (startEl) startEl.addEventListener(evt, function(){ enforce(startEl); });
+            if (endEl) endEl.addEventListener(evt, function(){ enforce(endEl); });
+        });
+    })();
+    document.getElementById('btnClearFilter').addEventListener('click', function() {
+        document.getElementById('typeFilter').value = '';
+        document.getElementById('statusFilter').value = '';
+        document.getElementById('searchInput').value = '';
+        renderVouchers();
+    });
+    document.getElementById('btnRefresh').addEventListener('click', async function() {
+        try {
+            allVouchers = await fetchVouchers();
+            renderVouchers();
+            notify('success', 'Đã làm mới dữ liệu');
+        } catch (e) {
+            notify('error', 'Không thể làm mới dữ liệu');
+        }
+    });
+
+    // Initialize
+    async function init() {
+        try {
+            allVouchers = await fetchVouchers();
+            renderVouchers();
+
+            const btnNow = document.getElementById('btnSetStartNow');
+            if (btnNow) {
+                btnNow.addEventListener('click', function(){
+                    const now = new Date();
+                    document.getElementById('startDate').value = formatForDatetimeLocalInput(now);
+                });
+            }
+
+            // Nút +1 tháng cho ngày kết thúc
+            const btnAddOneMonth = document.getElementById('btnAddOneMonth');
+            if (btnAddOneMonth) {
+                btnAddOneMonth.addEventListener('click', function(){
+                    const endDateInput = document.getElementById('endDate');
+                    const startDateInput = document.getElementById('startDate');
+
+                    let baseDate;
+
+                    // Ưu tiên: Lấy ngày kết thúc hiện tại (nếu có) để cộng thêm
+                    if (endDateInput && endDateInput.value) {
+                        baseDate = new Date(endDateInput.value);
+                    }
+                    // Nếu không có ngày kết thúc, dùng ngày bắt đầu
+                    else if (startDateInput && startDateInput.value) {
+                        baseDate = new Date(startDateInput.value);
+                    }
+                    // Nếu không có gì, dùng ngày hiện tại
+                    else {
+                        baseDate = new Date();
+                    }
+
+                    // Cộng thêm 1 tháng (tự động xử lý năm mới, ví dụ: 12/2025 → 1/2026)
+                    const currentMonth = baseDate.getMonth();
+                    const currentYear = baseDate.getFullYear();
+
+                    // Tính tháng mới và năm mới
+                    let newMonth = currentMonth + 1;
+                    let newYear = currentYear;
+
+                    // Nếu tháng > 11 (tháng 12), chuyển sang năm mới
+                    if (newMonth > 11) {
+                        newMonth = 0; // Tháng 1 (0-indexed)
+                        newYear = currentYear + 1;
+                    }
+
+                    // Set tháng và năm mới
+                    baseDate.setFullYear(newYear, newMonth, baseDate.getDate());
+
+                    // Set giờ là 23:59:00
+                    baseDate.setHours(23, 59, 0, 0);
+
+                    endDateInput.value = formatForDatetimeLocalInput(baseDate);
+
+                    // Đảm bảo min date vẫn hợp lệ
+                    const now = new Date();
+                    const oneMinuteAgo = new Date(now.getTime() - 60 * 1000);
+                    if (baseDate < oneMinuteAgo) {
+                        const minStr = formatForDatetimeLocalInput(oneMinuteAgo);
+                        endDateInput.value = minStr;
+                    }
+                });
+            }
+
+            // Add event listener for voucher code input
+            document.getElementById('voucherCode').addEventListener('input', function() {
+                const code = this.value.trim();
+                if (code.length > 0) {
+                    // Debounce the check
+                    clearTimeout(this.checkTimeout);
+                    this.checkTimeout = setTimeout(() => {
+                        checkVoucherCodeAvailability(code);
+                    }, 500);
+                } else {
+                    document.getElementById('codeStatus').innerHTML = '';
+                }
+            });
+        } catch (e) {
+            notify('error', 'Không tải được dữ liệu');
+        }
+    }
+
+    // Global functions for onclick handlers
+    window.editVoucher = editVoucher;
+    window.showVoucherDetail = function(id){
+        const v = allVouchers.find(x => x.id === id);
+        if (!v) return;
+        const form = document.getElementById('voucherDetailForm');
+        const start = new Date(normalizeDateTime(v.startDate)).toLocaleString('vi-VN');
+        const end = new Date(normalizeDateTime(v.endDate)).toLocaleString('vi-VN');
+        const status = computeVoucherStatus(v);
+        const statusText = {
+            'active': 'Đang hoạt động',
+            'inactive': 'Chưa hoạt động',
+            'expired': 'Đã hết hạn'
+        }[status] || 'Không xác định';
+
+        // Prepare discount display based on type
+        let discountDisplay = '';
+        if (v.type === 'percentage') {
+            discountDisplay = `
+        <div class="alert alert-info mb-0">
+          <i class="bi bi-percent"></i> Giảm <strong>${Number(v.discountValue || 0)}%</strong>
+          ${v.maxValue ? `<br><small>Giảm tối đa: ${Number(v.maxValue).toLocaleString()} VNĐ</small>` : ''}
+        </div>
+      `;
+        } else if (v.type === 'fixed_amount') {
+            discountDisplay = `
+        <div class="alert alert-warning mb-0">
+          <i class="bi bi-currency-dollar"></i> Giảm <strong>${Number(v.discountValue || 0).toLocaleString()} VNĐ</strong>
+        </div>
+      `;
+        } else if (v.type === 'freeship') {
+            discountDisplay = `
+        <div class="alert alert-success mb-0">
+          <i class="bi bi-truck"></i> <strong>Miễn phí vận chuyển</strong>
+          ${v.maxValue ? `<br><small>Freeship tối đa: ${Number(v.maxValue).toLocaleString()} VNĐ</small>` : ''}
+        </div>
+      `;
+        }
+
+        form.innerHTML = `
+      <!-- Header Info -->
+      <div class="col-12 mb-3">
+        <div class="card bg-light">
+          <div class="card-body">
+            <div class="d-flex align-items-center justify-content-between">
+              <div>
+                <h6 class="card-title mb-1"><code class="text-primary">${v.code || ''}</code></h6>
+                <p class="card-text text-muted mb-0">${v.name || ''}</p>
+              </div>
+              <span class="badge ${status === 'active' ? 'bg-success' : status === 'expired' ? 'bg-secondary' : 'bg-warning'} fs-6 px-3 py-2">
+                ${statusText}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Discount Value -->
+      <div class="col-12 mb-3">
+        <label class="form-label fw-bold">Giá trị khuyến mãi</label>
+        ${discountDisplay}
+      </div>
+
+      <!-- Time Period -->
+      <div class="col-md-6 mb-3">
+        <label class="form-label fw-bold"><i class="bi bi-calendar-event"></i> Ngày bắt đầu</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-calendar-check"></i></span>
+          <input type="text" class="form-control" value="${start}" disabled>
+        </div>
+      </div>
+      <div class="col-md-6 mb-3">
+        <label class="form-label fw-bold"><i class="bi bi-calendar-x"></i> Ngày kết thúc</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-calendar-check"></i></span>
+          <input type="text" class="form-control" value="${end}" disabled>
+        </div>
+      </div>
+
+      <!-- Min & Max -->
+      ${v.minValue || (v.maxValue && v.type !== 'fixed_amount') ? `
+      <div class="col-md-6 mb-3">
+        <label class="form-label fw-bold"><i class="bi bi-coin"></i> Đơn hàng tối thiểu</label>
+        <input type="text" class="form-control" value="${v.minValue ? Number(v.minValue).toLocaleString() + ' VNĐ' : 'Không có'}" disabled>
+      </div>
+      ${v.maxValue && v.type !== 'fixed_amount' ? `
+      <div class="col-md-6 mb-3">
+        <label class="form-label fw-bold"><i class="bi bi-graph-up-arrow"></i> ${v.type === 'percentage' ? 'Giảm tối đa' : 'Freeship tối đa'}</label>
+        <input type="text" class="form-control" value="${Number(v.maxValue).toLocaleString() + ' VNĐ'}" disabled>
+      </div>
+      ` : ''}
+      ` : ''}
+      
+      <!-- Description -->
+      ${v.description ? `
+      <div class="col-12 mb-3">
+        <label class="form-label fw-bold"><i class="bi bi-file-text"></i> Mô tả</label>
+        <div class="alert alert-light border">
+          <p class="mb-0">${v.description}</p>
+        </div>
+      </div>
+      ` : ''}
+    `;
+        const modal = new bootstrap.Modal(document.getElementById('voucherDetailModal'));
+        modal.show();
+    };
+    window.endVoucherEarly = endVoucherEarly;
+    window.activateVoucher = activateVoucher;
+
+    window.generateVoucherCode = generateVoucherCode;
+
+    // Initialize on load
+    init();
+
+    // Helpers
+    function computeVoucherStatus(voucher) {
+        try {
+            const now = new Date();
+            const start = new Date(normalizeDateTime(voucher.startDate));
+            const end = new Date(normalizeDateTime(voucher.endDate));
+            
+            // Nếu status = expired (đã kết thúc sớm), luôn là expired
+            if (voucher.status) {
+                const s = String(voucher.status).toLowerCase();
+                if (s === 'expired') return 'expired';
+            }
+            
+            // Kiểm tra thời gian thực tế trước
+            // Nếu chưa đến thời gian bắt đầu → chưa hoạt động
+            if (now < start) return 'inactive';
+            
+            // Nếu đã qua thời gian kết thúc → hết hạn
+            if (now > end) return 'expired';
+            
+            // Trong khoảng thời gian: kiểm tra status từ database
+            if (voucher.status) {
+                const s = String(voucher.status).toLowerCase();
+                if (s === 'active') return 'active';
+                if (s === 'inactive') return 'inactive';
+            }
+            
+            // Mặc định: nếu trong khoảng thời gian và không có status → active
+            return 'active';
+        } catch (e) {
+            return 'inactive';
+        }
+    }
+
+    function formatForDatetimeLocalInput(value){
+        const d = (value instanceof Date) ? value : new Date(normalizeDateTime(value));
+        const pad = n => String(n).padStart(2, '0');
+        const year = d.getFullYear();
+        const month = pad(d.getMonth() + 1);
+        const day = pad(d.getDate());
+        const hours = pad(d.getHours());
+        const minutes = pad(d.getMinutes());
+        return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+
+    function formatForDateInput(value){
+        const d = (value instanceof Date) ? value : new Date(normalizeDateTime(value));
+        const pad = n => String(n).padStart(2, '0');
+        const year = d.getFullYear();
+        const month = pad(d.getMonth() + 1);
+        const day = pad(d.getDate());
+        return `${year}-${month}-${day}`;
+    }
+
+    function normalizeDateTime(value){
+        if (!value) return new Date();
+        // If value is date-only like YYYY-MM-DD, append T00:00 to ensure correct parsing
+        if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+            return `${value}T00:00:00`;
+        }
+        return value;
+    }
+</script>
+</body>
+</html>

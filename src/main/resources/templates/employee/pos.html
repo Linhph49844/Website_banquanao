@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bán hàng tại quầy - META SHOP (Nhân viên)</title>
+
+    <!-- Fonts & CSS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;900&display=swap&subset=vietnamese" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/pos.css}">
+    <link rel="stylesheet" th:href="@{/css/toast.css}">
+</head>
+
+<body>
+<div class="container-fluid">
+    <div class="row g-0">
+
+        <!-- SIDEBAR NHÂN VIÊN -->
+        <div th:replace="Layout/employeesidebar :: employeesidebar(${fullName})"></div>
+
+        <!-- MAIN -->
+        <main class="col-12 col-md-9">
+<!--            <header th:replace="Layout/dashheader :: dashheader(${fullName})"></header>-->
+
+            <div id="posRoot">
+                <div class="pos-shell" th:attr="data-default-ship=${shipFee}">
+                    <section id="startPanel" class="pos-card text-center">
+                        <h3 class="fw-semibold mb-2">Bán hàng tại quầy</h3>
+                        <p class="text-muted mb-4">Nhấn nút bên dưới để bắt đầu phiên giao dịch mới.</p>
+                        <button id="btnStartOrder" class="btn btn-primary btn-lg px-4">
+                            <i class="bi bi-cart-plus me-2"></i>Bắt đầu bán hàng
+                        </button>
+                    </section>
+
+                    <section id="workspace" style="display:none;">
+                        <div class="pos-card mb-3">
+                            <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-3">
+                                <div id="invoiceTabBar" class="invoice-tabs">
+                                    <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-2">Chưa có hóa đơn</span>
+                                </div>
+                                <div class="ms-lg-auto d-flex flex-wrap gap-2">
+                                    <button id="btnNewInvoice" class="btn btn-primary">
+                                        <i class="bi bi-plus-circle me-1"></i>Tạo thêm hóa đơn
+                                    </button>
+                                    <button id="btnHoldInvoice" class="btn btn-outline-secondary">
+                                        <i class="bi bi-clock-history me-1"></i>Đưa vào hóa đơn chờ
+                                    </button>
+                                    <button id="btnViewPending" class="btn btn-outline-primary">
+                                        <i class="bi bi-list-check me-1"></i>Xem hóa đơn chờ
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-xxl-7">
+                                <div class="pos-card h-100 d-flex flex-column gap-3">
+                                    <div class="d-flex flex-column flex-lg-row gap-3 align-items-lg-center">
+                                        <div class="flex-grow-1">
+                                            <div class="input-group input-group-lg search-box">
+                                                    <span class="input-group-text">
+                                                        <i class="bi bi-search"></i>
+                                                    </span>
+                                                <input id="search" class="form-control"
+                                                       placeholder="Tìm theo tên, mã, thương hiệu...">
+                                                <button id="btnSearch" class="btn" type="button">
+                                                    <i class="bi bi-search"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="filter-box" style="min-width: 220px;">
+                                            <div class="input-group input-group-lg">
+                                                    <span class="input-group-text">
+                                                        <i class="bi bi-funnel-fill"></i>
+                                                    </span>
+                                                <select id="brandFilter" class="form-select">
+                                                    <option value="">Tất cả thương hiệu</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div id="productList" class="row row-cols-2 row-cols-sm-3 row-cols-md-3 row-cols-lg-3 g-2"></div>
+                                    <div id="emptyState" class="empty-state text-center" style="display:none;">
+                                        <i class="bi bi-boxes display-6 d-block mb-2"></i>
+                                        <p class="mb-0">Không tìm thấy sản phẩm phù hợp.</p>
+                                        <small>Hãy thử từ khóa khác hoặc kiểm tra trạng thái sản phẩm.</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xxl-5">
+                                <div class="order-summary">
+                                    <div class="pos-card">
+                                        <div class="d-flex justify-content-between align-items-start mb-3">
+                                            <div>
+                                                <h5 class="mb-1">Giỏ hàng</h5>
+                                                <small class="text-muted">F9: xác nhận thanh toán nhanh</small>
+                                            </div>
+                                            <button id="btnClearCart" class="btn btn-link text-danger p-0">Xóa giỏ</button>
+                                        </div>
+                                        <div class="table-responsive mb-3">
+                                            <table class="table table-sm table-hover table-cart mb-0">
+                                                <thead class="table-light">
+                                                <tr>
+                                                    <th>STT</th>
+                                                    <th>Tên hàng</th>
+                                                    <th class="text-center" style="width:120px;">Số lượng</th>
+                                                    <th class="text-end">Đơn giá</th>
+                                                    <th class="text-end">Thành tiền</th>
+                                                    <th class="text-center">Thao tác</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody id="cartBody">
+                                                <tr class="text-center text-muted">
+                                                    <td colspan="6">Chưa có sản phẩm</td>
+                                                </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="summary-box">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span>Tạm tính: </span>
+                                                <strong id="subTotal">0 đ</strong>
+                                            </div>
+                                            <div class="voucher-select-wrapper mb-2">
+                                                <label class="form-label small fw-semibold mb-1 d-block">
+                                                    <i class="bi bi-ticket-perforated me-1 text-primary"></i>Voucher giảm giá
+                                                </label>
+                                                <select id="voucherSelect" class="form-select form-select-sm voucher-select" size="1">
+                                                    <option value="">-- Chọn voucher --</option>
+                                                </select>
+                                            </div>
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <small id="voucherHelper" class="text-muted">Chưa chọn voucher</small>
+                                                <small id="voucherDiscount" class="fw-semibold text-success">0 đ</small>
+                                            </div>
+                                            <div id="cashPaymentSection">
+                                                <div class="amount-received-wrapper">
+                                                    <span>Khách đưa: <span class="text-danger">*</span></span>
+                                                    <div class="amount-received-input-group">
+                                                        <input id="amountReceived" min="0" value="" required
+                                                               class="form-control form-control-sm">
+                                                        <span class="currency-label">đ</span>
+                                                    </div>
+
+                                                    <!-- Quick amount buttons -->
+                                                    <div class="quick-amount-buttons mt-2">
+                                                        <div class="d-flex flex-wrap gap-1 mb-2">
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm quick-amount" data-amount="10000">10K</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm quick-amount" data-amount="20000">20K</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm quick-amount" data-amount="50000">50K</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm quick-amount" data-amount="100000">100K</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm quick-amount" data-amount="200000">200K</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm quick-amount" data-amount="500000">500K</button>
+                                                            <button type="button" id="btnResetAmount" class="btn btn-outline-danger btn-sm quick-reset">
+                                                                <i class="bi bi-arrow-counterclockwise me-1"></i>Đặt lại
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <div class="d-flex justify-content-between text-success">
+                                                    <small>Tiền thừa: </small>
+                                                    <small id="changeAmount">0 đ</small>
+                                                </div>
+                                            </div>
+                                            <hr class="my-2">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="fw-semibold">Thành tiền: </span>
+                                                <span id="grandTotal" class="fs-4 fw-bold text-primary">0 đ</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="pos-card">
+                                        <h6 class="fw-semibold mb-3">Khách hàng: </h6>
+                                        <div class="btn-group btn-group-sm w-100" role="group">
+                                            <input type="radio" class="btn-check" name="customerMode" id="customerExisting"
+                                                   value="existing" checked>
+                                            <label class="btn btn-outline-primary" for="customerExisting">Có sẵn</label>
+                                            <input type="radio" class="btn-check" name="customerMode" id="customerNew" value="new">
+                                            <label class="btn btn-outline-primary" for="customerNew">Khách mới</label>
+                                        </div>
+                                        <div id="existingCustomerBox" class="mt-3">
+                                            <div class="input-group input-group-sm mb-2">
+                                                <input id="customerSearch" class="form-control" placeholder="Tìm kiếm theo số điện thoại khách hàng">
+                                                <button id="btnFindCustomer" class="btn btn-outline-secondary">Tìm</button>
+                                            </div>
+                                            <div class="table-responsive" style="max-height:180px; overflow:auto;">
+                                                <table class="table table-sm align-middle mb-0 table-hover">
+                                                    <thead class="table-light">
+                                                    <tr>
+                                                        <th style="width: 40px;">STT</th>
+                                                        <th>Tên</th>
+                                                        <th style="width: 100px;">SĐT</th>
+                                                        <th>Địa chỉ</th>
+                                                        <th style="width: 90px;">Trạng thái</th>
+                                                    </tr>
+                                                    </thead>
+                                                    <tbody id="customerResultBody">
+                                                    <tr class="text-center text-muted">
+                                                        <td colspan="5">Chưa tìm kiếm</td>
+                                                    </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            <small class="text-muted">💡 Click vào hàng để chọn khách hàng</small>
+                                            <div id="selectedCustomerInfo" class="alert alert-info mt-2 py-2 px-3"
+                                                 style="display:none;"></div>
+                                        </div>
+                                        <div id="newCustomerBox" class="mt-3" style="display:none;">
+                                            <input id="customerName" class="form-control form-control-sm mb-2"
+                                                   placeholder="Tên khách hàng">
+                                            <input id="customerPhone" class="form-control form-control-sm mb-2"
+                                                   placeholder="Số điện thoại">
+                                            <input id="customerEmail" class="form-control form-control-sm mb-2"
+                                                   placeholder="Email (nếu có)">
+                                            <input id="customerStreet" class="form-control form-control-sm mb-2"
+                                                   placeholder="Số nhà, tên đường">
+                                            <select id="customerProvince" class="form-select form-select-sm mb-2">
+                                                <option value="">Chọn Tỉnh/Thành phố</option>
+                                            </select>
+                                            <select id="customerDistrict" class="form-select form-select-sm mb-2" disabled>
+                                                <option value="">Chọn Quận/Huyện</option>
+                                            </select>
+                                            <select id="customerWard" class="form-select form-select-sm mb-2" disabled>
+                                                <option value="">Chọn Phường/Xã</option>
+                                            </select>
+                                            <input type="hidden" id="customerAddress" value="">
+                                        </div>
+                                        <input type="hidden" id="selectedCustomerId">
+                                    </div>
+
+                                    <div class="pos-card">
+                                        <button id="btnOpenPaymentModal" class="btn btn-dark w-100 btn-lg">
+                                            <i class="bi bi-cash-coin me-1"></i> THANH TOÁN
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="receipt" class="receipt">
+                        <div class="text-center">
+                            <h6 class="mb-1" th:text="${shopName}">THỜI TRANG NAM CAO CẤP META</h6>
+                            <div th:text="${shopAddress}">13 Trịnh Văn Bô, Nam Từ Liêm, Hà Nội</div>
+                            <div th:text="${shopPhone}">SĐT: 012345678</div>
+                            <hr>
+                        </div>
+                        <div class="d-flex justify-content-between"><span>Mã hóa đơn</span><strong id="rcptCode">INV0001</strong>
+                        </div>
+                        <div class="d-flex justify-content-between"><span>Thời gian</span><span id="rcptTime">--</span></div>
+                        <div class="d-flex justify-content-between"><span>Khách hàng</span><span id="rcptCustomer">Khách lẻ</span>
+                        </div>
+                        <div class="d-flex justify-content-between" id="rcptPhoneRow" style="display: none;"><span>Số điện thoại</span><span id="rcptPhone">--</span>
+                        </div>
+                        <hr>
+                        <div id="rcptBody" class="mb-2"></div>
+                        <div class="d-flex justify-content-between"><span>Tạm tính</span><span id="rcptSubtotal">0 đ</span></div>
+                        <div class="d-flex justify-content-between" id="rcptVoucherValueRow"><span>Voucher giảm</span><span
+                                id="rcptVoucherValue">0 đ</span></div>
+                        <div class="d-flex justify-content-between"><span>Mã voucher</span><span id="rcptVoucher">Không</span></div>
+                        <div class="d-flex justify-content-between fw-semibold"><span>Tổng cộng</span><span
+                                id="rcptTotal">0 đ</span></div>
+                        <div class="d-flex justify-content-between" id="rcptPaymentMethodRow"><span>Hình thức TT</span><span id="rcptPaymentMethod">Tiền mặt</span></div>
+                        <div class="d-flex justify-content-between" id="rcptCashRow" style="display: none;"><span>Tiền mặt</span><span id="rcptCashAmount">0 đ</span></div>
+                        <div class="d-flex justify-content-between" id="rcptBankRow" style="display: none;"><span>Chuyển khoản</span><span id="rcptBankAmount">0 đ</span></div>
+                        <div class="d-flex justify-content-between"><span>Khách đưa</span><span id="rcptReceived">0 đ</span></div>
+                        <div class="d-flex justify-content-between"><span>Tiền thừa</span><span id="rcptChange">0 đ</span></div>
+                        <hr>
+                        <div class="text-center"><small>Cảm ơn quý khách. Hẹn gặp lại!</small></div>
+                    </div>
+                </div>
+
+                <!-- Modals -->
+                <div class="modal fade" id="productChooserModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="bi bi-bag"></i> Chọn sản phẩm</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row g-2 mb-3">
+                                    <div class="col-md-5">
+                                        <input id="modalProductName" class="form-control" placeholder="Tên sản phẩm">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input id="modalBrandName" class="form-control" placeholder="Tên thương hiệu">
+                                    </div>
+                                    <div class="col-md-2 d-grid">
+                                        <button id="btnModalFetch" class="btn btn-primary">Tìm kiếm</button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle">
+                                        <thead class="table-light">
+                                        <tr>
+                                            <th>STT</th>
+                                            <th>Mã SP</th>
+                                            <th>Tên SP</th>
+                                            <th>Danh mục</th>
+                                            <th>Thương hiệu</th>
+                                            <th>Màu sắc</th>
+                                            <th>Kích thước</th>
+                                            <th class="text-end">Giá bán</th>
+                                            <th class="text-center">Số lượng</th>
+                                            <th class="text-center">Thao tác</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody id="modalProductBody">
+                                        <tr class="text-center text-muted">
+                                            <td colspan="10">Đang tải dữ liệu...</td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal fade" id="pendingInvoiceModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="bi bi-clock-history"></i> Hóa đơn chờ</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row g-3">
+                                    <div class="col-lg-7">
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-hover align-middle mb-0">
+                                                <thead class="table-light">
+                                                <tr>
+                                                    <th>STT</th>
+                                                    <th>Loại</th>
+                                                    <th>Mã hóa đơn</th>
+                                                    <th>Khách hàng</th>
+                                                    <th class="text-end">Tổng tiền</th>
+                                                    <th class="text-center">Thao tác</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody id="pendingInvoiceBody">
+                                                <tr class="text-center text-muted">
+                                                    <td colspan="6">Chưa có hóa đơn chờ</td>
+                                                </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-5">
+                                        <div id="pendingDetailPanel" class="pending-detail-panel" style="display:none;">
+                                            <div class="pending-detail-header mb-2">
+                                                <h6 class="mb-0">Chi tiết hóa đơn</h6>
+                                                <small class="text-muted">Chọn "Xem" để hiển thị thông tin chi tiết</small>
+                                            </div>
+                                            <div id="pendingDetailContent" class="pending-detail-body"></div>
+                                            <div id="pendingDetailActions"
+                                                 class="pending-detail-actions mt-3 d-flex flex-wrap gap-2"></div>
+                                        </div>
+                                        <div id="pendingDetailPlaceholder" class="pending-detail-placeholder text-center text-muted"
+                                             style="display:block;">
+                                            <i class="bi bi-info-circle display-6 d-block mb-2"></i>
+                                            <p class="mb-0">Chọn một hóa đơn ở danh sách bên trái để xem chi tiết.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Modal -->
+                <div class="modal fade" id="paymentModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="bi bi-credit-card me-2"></i>Thanh toán</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Phương thức thanh toán</label>
+                                    <div class="btn-group w-100" role="group">
+                                        <input type="radio" class="btn-check" name="paymentMethod" id="pmCash" value="cash" checked>
+                                        <label class="btn btn-outline-primary" for="pmCash">Tiền mặt</label>
+                                        <input type="radio" class="btn-check" name="paymentMethod" id="pmBank" value="bank_transfer">
+                                        <label class="btn btn-outline-primary" for="pmBank">Chuyển khoản</label>
+                                    </div>
+                                </div>
+
+                                <div id="bankNotice" class="alert alert-warning py-2 px-3 small" style="display:none;">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                    Khi thanh toán chuyển khoản, hãy xác nhận sau khi khách đã quét QR.
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Ghi chú</label>
+                                    <textarea id="orderNote" class="form-control" rows="2" placeholder="Ghi chú thêm cho hóa đơn"></textarea>
+                                </div>
+
+                                <!-- Summary -->
+                                <div class="border-top pt-3">
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span>Tổng tiền hàng:</span>
+                                        <strong id="paymentModalSubtotal">0 đ</strong>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span>Giảm giá:</span>
+                                        <strong id="paymentModalDiscount" class="text-danger">0 đ</strong>
+                                    </div>
+                                    <div class="d-flex justify-content-between fs-5 fw-bold text-primary border-top pt-2">
+                                        <span>Tổng thanh toán:</span>
+                                        <span id="paymentModalGrandTotal">0 đ</span>
+                                    </div>
+                                </div>
+
+                                <!-- Print Invoice Option -->
+                                <div class="form-check mt-3">
+                                    <input class="form-check-input" type="checkbox" id="printInvoiceCheckbox" checked>
+                                    <label class="form-check-label" for="printInvoiceCheckbox">
+                                        <i class="bi bi-printer me-1"></i>In hóa đơn sau khi thanh toán
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                                <button id="btnConfirmPayment" class="btn btn-primary btn-lg">
+                                    <i class="bi bi-check-circle me-1"></i> Xác nhận thanh toán
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div> <!-- END row -->
+</div> <!-- END container-fluid -->
+
+<!-- MODAL: PRODUCT DETAIL -->
+<div class="modal fade" id="productDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-semibold">
+                    <i class="bi bi-tag me-1"></i> Chi tiết sản phẩm
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <div id="productDetailBody">Đang tải...</div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button id="btnAddToCart" class="btn btn-primary">
+                    <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: PENDING INVOICE LIST -->
+<div class="modal fade" id="pendingInvoiceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-semibold">
+                    <i class="bi bi-clock-history me-1"></i> Hóa đơn chờ
+                </h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Mã HĐ</th>
+                        <th>Khách hàng</th>
+                        <th>Ngày tạo</th>
+                        <th>Tổng</th>
+                        <th>Thao tác</th>
+                    </tr>
+                    </thead>
+
+                    <tbody id="pendingInvoiceBody">
+                    <tr class="text-center text-muted">
+                        <td colspan="5">Đang tải...</td>
+                    </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: PAYMENT -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-md">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-semibold">
+                    <i class="bi bi-cash-coin me-1"></i> Xác nhận thanh toán
+                </h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Tổng tiền hàng:</span>
+                    <strong id="pmSubTotal">0 đ</strong>
+                </div>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Giảm giá (voucher):</span>
+                    <strong id="pmVoucherDiscount">0 đ</strong>
+                </div>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Khách đưa:</span>
+                    <strong id="pmCash">0 đ</strong>
+                </div>
+
+                <hr>
+
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="fw-semibold">Thành tiền:</span>
+                    <span class="fw-bold text-primary fs-4" id="pmTotal">0 đ</span>
+                </div>
+
+                <div id="pmChangeBox" class="alert alert-success py-2 px-3 mt-3" style="display:none;">
+                    <div class="d-flex justify-content-between">
+                        <span>Tiền thừa:</span>
+                        <strong id="pmChange">0 đ</strong>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+
+                <button id="btnConfirmPayment" class="btn btn-primary">
+                    <i class="bi bi-check-circle me-1"></i> Hoàn tất thanh toán
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: CONFIRM DELETE PENDING -->
+<div class="modal fade" id="deletePendingModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-semibold">Xóa hóa đơn chờ</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                Bạn có chắc muốn xóa hóa đơn chờ này không?
+                <input type="hidden" id="pendingDeleteId">
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button id="btnDeletePendingConfirm" class="btn btn-danger">Xóa</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+<!-- MODAL: CHỌN PHIÊN BẢN SẢN PHẨM -->
+<div class="modal fade" id="productSelectionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-semibold">
+                    <i class="bi bi-ui-checks-grid me-1"></i> Chọn phiên bản sản phẩm
+                </h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Mã SP</th>
+                        <th>Màu sắc</th>
+                        <th>Kích thước</th>
+                        <th>Tồn kho</th>
+                        <th>Giá</th>
+                        <th>Chọn</th>
+                    </tr>
+                    </thead>
+
+                    <tbody id="modalProductBody">
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-3">
+                            Đang tải dữ liệu...
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- SCRIPTS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/toast.js}"></script>
+<script th:src="@{/js/payment-notification.js(v=${#temporals.format(#temporals.createNow(), 'yyyyMMddHHmmss')})}"></script>
+<script th:src="@{/js/sepay-checker.js(v=${#temporals.format(#temporals.createNow(), 'yyyyMMddHHmmss')})}"></script>
+<script th:src="@{/js/pos.js(v=${#temporals.format(#temporals.createNow(), 'yyyyMMddHHmmss')})}"></script>
+<!-- POS MAIN SCRIPT -->
+<script th:src="@{/js/pos.js}"></script>
+
+</body>
+
+<script>
+    (function () {
+        const els = {
+            modeNew: document.getElementById('customerNew'),
+            modeExisting: document.getElementById('customerExisting'),
+            newBox: document.getElementById('newCustomerBox'),
+
+            name: document.getElementById('customerName'),
+            phone: document.getElementById('customerPhone'),
+            email: document.getElementById('customerEmail'),
+            street: document.getElementById('customerStreet'),
+            province: document.getElementById('customerProvince'),
+            district: document.getElementById('customerDistrict'),
+            ward: document.getElementById('customerWard'),
+            addressHidden: document.getElementById('customerAddress'),
+
+            btnPay: document.getElementById('btnOpenPaymentModal'),
+            btnConfirm: document.getElementById('btnConfirmPayment')
+        };
+
+        if (!els.newBox || !els.name || !els.phone) return;
+
+        function isNewCustomerMode() {
+            return !!(els.modeNew && els.modeNew.checked);
+        }
+
+        function isBoxVisible(el) {
+            return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+        }
+
+        function getOrCreateErrAfter(input) {
+            let err = input.nextElementSibling;
+            if (!err || !err.classList || !err.classList.contains('field-err')) {
+                err = document.createElement('div');
+                err.className = 'field-err text-danger small mt-1';
+                err.style.display = 'none';
+                input.insertAdjacentElement('afterend', err);
+            }
+            return err;
+        }
+
+        function setErr(input, msg) {
+            const err = getOrCreateErrAfter(input);
+            input.classList.add('is-invalid');
+            err.textContent = msg;
+            err.style.display = 'block';
+            return false;
+        }
+
+        function clearErr(input) {
+            const err = getOrCreateErrAfter(input);
+            input.classList.remove('is-invalid');
+            err.textContent = '';
+            err.style.display = 'none';
+        }
+
+        function normalizeName(v) {
+            return (v || '').trim().replace(/\s+/g, ' ');
+        }
+
+        function validateName() {
+            const v = normalizeName(els.name.value);
+            els.name.value = v;
+
+            if (!v) return setErr(els.name, 'Vui lòng nhập tên khách hàng.');
+            if (v.length < 2) return setErr(els.name, 'Tên tối thiểu 2 ký tự.');
+            if (v.length > 50) return setErr(els.name, 'Tên tối đa 50 ký tự.');
+            // chữ + khoảng trắng + . ' -
+            if (!/^[\p{L} .'-]+$/u.test(v)) return setErr(els.name, 'Tên chỉ được chứa chữ và khoảng trắng.');
+
+            clearErr(els.name);
+            return true;
+        }
+
+        function validatePhone() {
+            const v = (els.phone.value || '').trim().replace(/\s+/g, '');
+            els.phone.value = v;
+
+            if (!v) return setErr(els.phone, 'Vui lòng nhập số điện thoại.');
+            // VN: 10 số, bắt đầu 03/05/07/08/09
+            if (!/^(0(3|5|7|8|9))[0-9]{8}$/.test(v)) {
+                return setErr(els.phone, 'SĐT không hợp lệ (VD: 0391234567).');
+            }
+
+            clearErr(els.phone);
+            return true;
+        }
+
+        function validateEmailOptional() {
+            if (!els.email) return true;
+            const v = (els.email.value || '').trim();
+            els.email.value = v;
+            if (!v) { clearErr(els.email); return true; }
+            // email basic
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return setErr(els.email, 'Email không hợp lệ.');
+            clearErr(els.email);
+            return true;
+        }
+
+        // ✅ OFFLINE/POS: địa chỉ là tùy chọn => không bắt buộc
+        // Nếu bạn muốn bắt buộc địa chỉ khi có giao hàng, hãy đổi hàm này theo orderType.
+        function validateAddressOptional() {
+            // luôn hợp lệ ở POS
+            if (els.street) clearErr(els.street);
+            if (els.province) clearErr(els.province);
+            if (els.district) clearErr(els.district);
+            if (els.ward) clearErr(els.ward);
+            return true;
+        }
+
+        function validateNewCustomer() {
+            // chỉ validate khi đang ở mode "Khách mới" và box đang hiện
+            if (!isNewCustomerMode() || !isBoxVisible(els.newBox)) return true;
+
+            const ok1 = validateName();
+            const ok2 = validatePhone();
+            const ok3 = validateEmailOptional();
+            const ok4 = validateAddressOptional();
+
+            return !!(ok1 & ok2 & ok3 & ok4);
+        }
+
+        // realtime clear
+        els.name.addEventListener('input', () => clearErr(els.name));
+        els.phone.addEventListener('input', () => clearErr(els.phone));
+        els.name.addEventListener('blur', () => { if (isNewCustomerMode()) validateName(); });
+        els.phone.addEventListener('blur', () => { if (isNewCustomerMode()) validatePhone(); });
+        if (els.email) {
+            els.email.addEventListener('input', () => clearErr(els.email));
+            els.email.addEventListener('blur', () => { if (isNewCustomerMode()) validateEmailOptional(); });
+        }
+
+        // ✅ chặn mở modal nếu KH mới sai
+        els.btnPay?.addEventListener('click', function (e) {
+            if (!validateNewCustomer()) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, true);
+
+        // ✅ chặn confirm payment nếu KH mới sai (kể cả mở modal bằng F9)
+        els.btnConfirm?.addEventListener('click', function (e) {
+            if (!validateNewCustomer()) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, true);
+
+        // expose nếu pos.js muốn gọi
+        window.validateNewCustomerPOS = validateNewCustomer;
+    })();
+</script>
+<script>
+    (function () {
+        const newRadio = document.getElementById('customerNew');
+        const oldRadio = document.getElementById('customerExisting');
+
+        const elEmail = document.getElementById('customerEmail');
+        const elStreet = document.getElementById('customerStreet');
+        const elProvince = document.getElementById('customerProvince');
+        const elDistrict = document.getElementById('customerDistrict');
+        const elWard = document.getElementById('customerWard');
+        const elAddressHidden = document.getElementById('customerAddress');
+
+        const hideList = [elEmail, elStreet, elProvince, elDistrict, elWard].filter(Boolean);
+
+        function applyForNewCustomer(isNew) {
+            // Khách mới: ẩn hết email + địa chỉ
+            hideList.forEach(el => el.style.display = isNew ? 'none' : '');
+
+            if (isNew) {
+                // clear để không ảnh hưởng thanh toán / submit / logic khác
+                if (elEmail) elEmail.value = '';
+                if (elStreet) elStreet.value = '';
+                if (elProvince) elProvince.value = '';
+                if (elDistrict) { elDistrict.value = ''; elDistrict.disabled = true; }
+                if (elWard) { elWard.value = ''; elWard.disabled = true; }
+                if (elAddressHidden) elAddressHidden.value = '';
+            }
+        }
+
+        function sync() {
+            applyForNewCustomer(!!(newRadio && newRadio.checked));
+        }
+
+        newRadio?.addEventListener('change', sync);
+        oldRadio?.addEventListener('change', sync);
+        sync(); // chạy ngay lần đầu
+    })();
+</script>
+</html>

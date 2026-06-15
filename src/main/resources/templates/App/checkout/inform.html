@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+<div th:fragment="infoForm" class="card shadow-sm">
+    <div class="card-body">
+        <h5 class="card-title mb-3">Thông tin nhận hàng</h5>
+
+        <form method="post" th:object="${user}">
+            <div class="row g-3">
+                <!-- Họ & Tên -->
+                <div class="col-md-6 form-icon">
+                    <label class="form-label">Họ & Tên</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                        <input type="text" class="form-control" placeholder="Ví dụ: Nguyễn Văn A"
+                               th:value="${user != null ? (user.fullname ?: user.name) : ''}">
+                    </div>
+                </div>
+
+                <!-- Số Điện Thoại -->
+                <div class="col-md-6 form-icon">
+                    <label class="form-label">Số Điện Thoại</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                        <input type="text" class="form-control" placeholder="09xx xxx xxx"
+                               th:value="${user != null ? user.phone : ''}">
+                    </div>
+                </div>
+
+                <!-- Địa chỉ -->
+                <div class="col-12 form-icon">
+                    <label class="form-label">Địa chỉ giao hàng</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+
+                        <input type="text" class="form-control" placeholder="Chọn địa chỉ"
+                               th:value="${selectedAddressText != null
+                               ? selectedAddressText
+                               : (defaultAddress != null
+                                   ? defaultAddress.street + ', ' + defaultAddress.ward + ', ' +
+                                     defaultAddress.district + ', ' + defaultAddress.city
+                                   : '')}"
+                               readonly>
+
+                        <button class="btn btn-outline-secondary" type="button"
+                                data-bs-toggle="modal" data-bs-target="#addressModal">Chọn</button>
+                    </div>
+
+                    <div class="form-text" th:if="${defaultAddress != null}">
+                        Mặc định:
+                        <span th:text="${defaultAddress.street + ', ' + defaultAddress.ward + ', ' +
+                            defaultAddress.district + ', ' + defaultAddress.city}"></span>
+                    </div>
+                </div>
+
+                <div>
+                    <button class="btn btn-primary" type="submit">Lưu Thông Tin</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Đăng nhập</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body {
+            height: 100vh;
+            margin: 0;
+        }
+        .marquee {
+            width: 100%;
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+            padding: 8px;
+            font-size: 18px;
+            position: fixed; /* luôn nằm trên cùng */
+            top: 0;
+            left: 0;
+            z-index: 1000;
+        }
+        .marquee span {
+            display: inline-block;
+            white-space: nowrap;
+            animation: marquee 10s linear infinite;
+        }
+        @keyframes marquee {
+            0%   { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .left-side {
+            background: url('/images/background.jpg') no-repeat center center;
+            background-size: cover;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-align: center;
+            flex-direction: column;
+        }
+        .left-side h1 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        .w-45 {
+            width: 45%; /* Custom class for button width */
+        }
+        
+        /* Tắt validation styling mặc định của browser */
+        .form-control:invalid {
+            box-shadow: none !important;
+            border-color: #ced4da !important;
+        }
+        
+        .form-control:valid {
+            box-shadow: none !important;
+            border-color: #ced4da !important;
+        }
+        
+        .form-control:focus {
+            border-color: #86b7fe !important;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25) !important;
+        }
+        
+        /* Toast notification ở góc trên */
+        .toast-notification {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+            max-width: 400px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            padding: 1rem;
+            display: none;
+            animation: slideInRight 0.3s ease-out;
+            border-left: 4px solid;
+        }
+        
+        .toast-notification.show {
+            display: block;
+        }
+        
+        .toast-notification.error {
+            border-left-color: #dc3545;
+        }
+        
+        .toast-notification.error .toast-icon {
+            color: #dc3545;
+        }
+        
+        .toast-notification.success {
+            border-left-color: #198754;
+        }
+        
+        .toast-notification.success .toast-icon {
+            color: #198754;
+        }
+        
+        .toast-notification.warning {
+            border-left-color: #ffc107;
+        }
+        
+        .toast-notification.warning .toast-icon {
+            color: #ffc107;
+        }
+        
+        .toast-content {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .toast-icon {
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+        
+        .toast-message {
+            flex: 1;
+            font-size: 0.9rem;
+            color: #333;
+            margin: 0;
+        }
+        
+        .toast-close {
+            background: none;
+            border: none;
+            font-size: 1.25rem;
+            color: #999;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        
+        .toast-close:hover {
+            color: #333;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes slideOutRight {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+        
+        .toast-notification.hide {
+            animation: slideOutRight 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid h-100">
+    <div class="row h-100">
+        <div class="marquee">
+            <span>🚀 Chào mừng bạn đến với Meta Shopping - Đẹp cho bạn, dầy túi tiền cho chúng tôi 🎉</span>
+        </div>
+        <!-- Bên trái 60% -->
+        <div class="col-md-7 left-side">
+            <img src="/images/logo.jpg" alt="Logo" style="width:300px;">
+
+            <h1>Meta Shopping </h1>
+            <p>Đẹp cho bạn, dầy túi tiền cho chúng tôi</p>
+        </div>
+
+        <!-- Bên phải 40% -->
+        <div class="col-md-5 d-flex justify-content-center align-items-center">
+            <div class="card shadow-lg p-4 w-100" style="max-width: 400px;">
+                <!-- Thông báo -->
+                <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+                <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+                <div th:if="${param.error}" class="alert alert-danger">Sai tài khoản hoặc mật khẩu!</div>
+                <div th:if="${param.logout}" class="alert alert-info">Bạn đã đăng xuất.</div>
+
+                <!-- Form login -->
+                <form th:action="@{/auth/login}" method="post" novalidate>
+                    <h4 class="text-center mb-4">Đăng nhập</h4>
+                    <div class="mb-3">
+                        <label class="form-label">Tài Khoản</label>
+                        <input type="text" id="username" name="username" class="form-control" placeholder="Nhập tên người dùng" required/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mật Khẩu</label>
+                        <input type="password" id="password" name="password" class="form-control" placeholder="Nhập mật khẩu" required/>
+                        <div class="mt-2 text-end">
+                            <a th:href="@{/auth/forgot-password}" class="text-decoration-none small">Quên mật khẩu?</a>
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="remember-me" id="remember-me">
+                        <label class="form-check-label" for="remember-me">Ghi nhớ đăng nhập</label>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">Đăng nhập</button>
+                        <a th:href="@{/auth/register}" class="btn btn-outline-success">Đăng ký</a>
+                    </div>
+                </form>
+
+                <!-- Social login -->
+                <hr class="my-3">
+                <div class="text-center">
+                    <p class="mb-2">Hoặc đăng nhập bằng</p>
+                    <a href="/oauth2/authorization/google" class="btn btn-danger w-100">
+                        <i class="bi bi-google me-2"></i> Google
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toastNotification" class="toast-notification">
+    <div class="toast-content">
+        <i class="toast-icon bi"></i>
+        <p class="toast-message"></p>
+        <button class="toast-close" onclick="hideToast()">&times;</button>
+    </div>
+</div>
+
+<script>
+    // Toast notification functions
+    function showToast(message, type = 'error') {
+        const toast = document.getElementById('toastNotification');
+        const icon = toast.querySelector('.toast-icon');
+        const messageEl = toast.querySelector('.toast-message');
+        
+        toast.className = `toast-notification ${type} show`;
+        messageEl.textContent = message;
+        
+        // Set icon based on type
+        if (type === 'error') {
+            icon.className = 'toast-icon bi bi-exclamation-circle-fill';
+        } else if (type === 'success') {
+            icon.className = 'toast-icon bi bi-check-circle-fill';
+        } else if (type === 'warning') {
+            icon.className = 'toast-icon bi bi-exclamation-triangle-fill';
+        }
+        
+        // Auto hide after 4 seconds
+        setTimeout(() => {
+            hideToast();
+        }, 4000);
+    }
+    
+    function hideToast() {
+        const toast = document.getElementById('toastNotification');
+        toast.classList.add('hide');
+        setTimeout(() => {
+            toast.classList.remove('show', 'hide');
+        }, 300);
+    }
+    
+    // Form validation với toast notification
+    const form = document.querySelector('form');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    
+    // Validate on submit
+    form.addEventListener('submit', function(e) {
+        e.preventDefault(); // Always prevent default first
+        
+        let isValid = true;
+        let errorMessage = '';
+        
+        // Check username
+        if (!usernameInput.value.trim()) {
+            isValid = false;
+            errorMessage = 'Vui lòng nhập tài khoản';
+            usernameInput.focus();
+        }
+        // Check password
+        else if (!passwordInput.value.trim()) {
+            isValid = false;
+            errorMessage = 'Vui lòng nhập mật khẩu';
+            passwordInput.focus();
+        }
+        
+        if (!isValid) {
+            showToast(errorMessage, 'error');
+            return false;
+        }
+        
+        // If all valid, submit form
+        form.submit();
+    });
+    
+    // Real-time validation (chỉ hiển thị toast khi blur, không spam)
+    let lastToastField = null;
+    
+    usernameInput.addEventListener('blur', function() {
+        if (!this.value.trim() && lastToastField !== 'username') {
+            showToast('Vui lòng nhập tài khoản', 'error');
+            lastToastField = 'username';
+        }
+    });
+    
+    passwordInput.addEventListener('blur', function() {
+        if (!this.value.trim() && lastToastField !== 'password') {
+            showToast('Vui lòng nhập mật khẩu', 'error');
+            lastToastField = 'password';
+        }
+    });
+</script>
+</body>
+</html>

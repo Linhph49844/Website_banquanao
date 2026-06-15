@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head><meta charset="UTF-8"><title>Thanh toán thất bại</title></head>
+<body>
+<h2>Thanh toán thất bại</h2>
+<p th:text="${message != null ? message : 'Có lỗi xảy ra.'}">Có lỗi xảy ra.</p>
+<a th:href="@{/cart}">Quay lại giỏ hàng</a>
+</body>
+</html>
+
